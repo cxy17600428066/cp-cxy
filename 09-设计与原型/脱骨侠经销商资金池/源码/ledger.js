@@ -278,7 +278,14 @@
     const c=customer(s,b.customerId),gross=amount(b.gross,"订单金额"),id=next(s,"ORD");
     if(b.reference)assert(!s.orders.some(o=>normalized(o.reference)===normalized(b.reference)),"该发货来源单号已经入账");
     const disc=entitlement(s,c.id,b.policyId,b.discountItemId,"discount");
-    const rebate=entitlement(s,c.id,b.policyId,b.rebateItemId,"rebate");
+    // 本地样例中的季度政策覆盖该客户全部适用商品，满足条件的发货自动累计。
+    const quarterlyPolicies = s.policies.filter(policy => policy.customerId === c.id && open(policy));
+    const rebateGrant = quarterlyPolicies.find(policy => policy.items.some(item =>
+      item.type === "rebate" && (!b.rebateItemId || item.id === b.rebateItemId)
+    ));
+    if (b.rebateItemId) assert(rebateGrant, "指定季度返利已失效或与客户不符");
+    const rebateItem = rebateGrant?.items.find(item => item.type === "rebate");
+    const rebate = rebateItem ? { p: rebateGrant, it: rebateItem } : null;
     let discount=0;
     if(disc){
       assert(!s.orders.some(o=>o.customerId===c.id),"客户已有发货记录，不符合首单资格");
@@ -290,7 +297,7 @@
     const total=Math.round(net*0.03), shares=[Math.round(total*.1),Math.round(total*.2),Math.round(total*.3)];
     shares.push(total-shares.reduce((a,x)=>a+x,0));
     const allocation=["CO",c.centerPoolId,c.regionPoolId,c.provincePoolId].map((poolId,j)=>({poolId,amount:shares[j],returned:0}));
-    const o={id,reference:String(b.reference||id),date:s.date,customerId:c.id,gross,net,discount,returned:0,returnedNet:0,returnedDiscount:0,status:"shipped",policyId:b.policyId||"",discountItemId:b.discountItemId||"",rebateItemId:b.rebateItemId||"",quarter:quarter(s.date),allocation,returns:[]};
+    const o={id,reference:String(b.reference||id),date:s.date,customerId:c.id,gross,net,discount,returned:0,returnedNet:0,returnedDiscount:0,status:"shipped",policyId:b.policyId||"",discountItemId:b.discountItemId||"",rebatePolicyId:rebate?.p.id||"",rebateItemId:rebate?.it.id||"",quarter:quarter(s.date),allocation,returns:[]};
     s.orders.push(o);allocation.forEach(a=>post(s,a.poolId,a.amount,0,0,"订单入池",id,"发货净额×3%"));
     if(rebate)applyRebate(s,rebate.p,rebate.it,o.quarter,id);
     return id;
@@ -321,7 +328,7 @@
     o.returned=sum;o.returnedNet=net;o.returnedDiscount=discount;o.status=sum===o.gross?"returned":"partial";o.returns.push({id:rid,date:s.date,amount:n,reference:b.reference||rid});
     o.allocation.forEach(a=>{const cumulative=Math.round(a.amount*sum/o.gross),delta=cumulative-a.returned;a.returned=cumulative;post(s,a.poolId,-delta,0,0,"退货冲回",rid,"原发货 "+o.id,{orderId:o.id});});
     if(o.discountItemId){const p=policy(s,o.policyId);undoUse(s,p,itemOf(p,o.discountItemId),undo,rid,"订单折让冲回");}
-    if(o.rebateItemId){const p=policy(s,o.policyId);applyRebate(s,p,itemOf(p,o.rebateItemId),o.quarter,rid);}
+    if(o.rebateItemId){const p=policy(s,o.rebatePolicyId||o.policyId);applyRebate(s,p,itemOf(p,o.rebateItemId),o.quarter,rid);}
     return rid;
   };
   ops.settleRebate=(s,b)=>{

@@ -115,7 +115,10 @@ test('季度限额、新周期重新占用、已付追回',f=>{
   f.run('returnOrder',{id,amount:300000});
   assert.equal(f.pool('PR3').used,24000);
   const claim=f.state().recoveries.find(r=>r.policyId===p.id);
+  f.run('advanceDate',{date:'2027-01-01'});
+  f.deny('closePolicy',{id:p.id},/待追回/);
   f.run('confirmRecovery',{id:claim.id});assert.equal(f.pool('PR3').used,0);
+  f.run('closePolicy',{id:p.id});
 });
 test('已开季返自动累计，无需销售逐单勾选',f=>{
   const p=grant(f,'C03',[{templateId:'quarter',cap:100000,rate:200,threshold:900000}]);

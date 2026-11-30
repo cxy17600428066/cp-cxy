@@ -293,6 +293,7 @@
     const p = policy(s, b.id);
     assert(p.status === "expired", "请先终止政策或等待到期");
     assert(p.items.every(i => i.held === 0), "尚有费用或返利待结算，请先核销或撤销");
+    assert(!s.recoveries.some(row => row.policyId === p.id && row.status === "pending"), "尚有待追回款项，请完成财务确认后再结案");
     const n = p.items.reduce((a, i) => a + i.available, 0);
     release(s, p.poolId, n, p.transferId, p.id, "政策结案");
     p.items.forEach(i => {
@@ -352,6 +353,8 @@
     assert(t.mode === "special" && t.status === "approved", "仅已批准的专项可收回");
     assert(!s.policies.some(p => p.transferId === t.id && !["closed", "rejected"].includes(p.status)), "专项仍有关联政策待结案");
     assert(!s.expenses.some(e => e.transferId === t.id && !["settled", "rejected"].includes(e.status)), "专项仍有关联费用待结清");
+    const linkedPolicyIds = new Set(s.policies.filter(p => p.transferId === t.id).map(p => p.id));
+    assert(!s.recoveries.some(row => linkedPolicyIds.has(row.policyId) && row.status === "pending"), "专项仍有关联款项待追回");
     const n = t.remaining;
     assert(pool(s, t.toId).available >= n, "目标池有缺口，须补足再收回");
     t.status = "recovered";

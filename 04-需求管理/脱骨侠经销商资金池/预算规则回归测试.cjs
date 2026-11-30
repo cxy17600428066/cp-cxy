@@ -117,5 +117,21 @@ test('季度限额、新周期重新占用、已付追回',f=>{
   const claim=f.state().recoveries.find(r=>r.policyId===p.id);
   f.run('confirmRecovery',{id:claim.id});assert.equal(f.pool('PR3').used,0);
 });
+test('已开季返自动累计，无需销售逐单勾选',f=>{
+  const p=grant(f,'C03',[{templateId:'quarter',cap:100000,rate:200,threshold:900000}]);
+  const id=f.run('shipOrder',{customerId:'C03',gross:950000});
+  let pol=f.state().policies.find(row=>row.id===p.id);
+  assert.equal(pol.items[0].held,19000);
+  f.run('returnOrder',{id,amount:60000});
+  pol=f.state().policies.find(row=>row.id===p.id);
+  assert.equal(pol.items[0].held,0);
+});
+test('普通经费不足不可借用受限专项',f=>{
+  const regular=f.pool('PR3').free;
+  const id=f.run('submitTransfer',{fromId:'CO',toId:'PR3',mode:'special',purpose:'仅项目A',amount:300000});
+  f.run('approveTransfer',{id});
+  assert.equal(f.pool('PR3').free,regular);
+  f.deny('submitExpense',independent('普通事项',regular+100),/普通预算不足/);
+});
 console.log(passed+' 项通过');
 

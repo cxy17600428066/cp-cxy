@@ -1,26 +1,1107 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#173631"><title>脱骨侠 · 经销商资金工作台</title><style>
+:root {
+  color-scheme:light;
+  --ink:#172c2a;
+  --muted:#546762;
+  --line:#dbe3dc;
+  --green:#106658;
+  --dark:#172f2d;
+  --paper:#f5f6f2;
+  --white:#fff;
+  --mint:#dff0e8;
+  --amber:#986019;
+  --red:#a03833;
+  --sidebar:218px;
+  font:16px/1.55 "Inter","Segoe UI","Microsoft YaHei",Arial,sans-serif
+}
 
-:root{color-scheme:light;--ink:#172c2a;--muted:#546762;--line:#dbe3dc;--green:#106658;--dark:#172f2d;--paper:#f5f6f2;--white:#fff;--mint:#dff0e8;--amber:#986019;--red:#a03833;--sidebar:218px;font:16px/1.55 "Inter","Segoe UI","Microsoft YaHei",Arial,sans-serif}
-*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font-variant-numeric:tabular-nums}button,input,select,textarea{font:inherit}button,select,input,textarea{outline-offset:3px}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #168b78}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.55}button{color:inherit}h1,h2,h3,p{margin:0}.layout{display:grid;grid-template-columns:var(--sidebar) minmax(0,1fr);min-height:100vh}aside{position:sticky;top:0;height:100vh;background:var(--dark);color:#edf6ef;display:flex;flex-direction:column;padding:25px 15px;z-index:3}aside:before{content:"";position:absolute;inset:0;background:linear-gradient(155deg,#28504a55,transparent 190px);pointer-events:none}.brand{display:flex;align-items:center;gap:11px;padding:0 5px 26px;border-bottom:1px solid #ffffff22;position:relative}.brand strong{font-size:23px;letter-spacing:.06em;display:block;line-height:1.2}.brand small{font-size:12px;color:#bbcfc7}.mark{width:39px;height:39px;border-radius:12px;background:#b6e1bd;color:#14382d;display:grid;place-items:center;font-size:23px;font-weight:900;transform:rotate(-4deg)}.navLabel{color:#a6beb4;font-size:12px;letter-spacing:.1em;margin:26px 12px 9px}.navList{display:grid;gap:5px}.navList button{background:transparent;color:#d6e3dc;border:0;min-height:44px;border-radius:8px;display:flex;align-items:center;text-align:left;gap:12px;padding:8px 12px;font-size:15px}.navList button:hover{background:#ffffff0d}.navList button.on{background:#31574d;color:#f3fff3;box-shadow:inset 3px 0 #a1d8a8}.asideFoot{margin-top:auto;display:flex;gap:10px;align-items:center;border-top:1px solid #ffffff24;padding:17px 5px 0}.avatar{width:34px;height:34px;border-radius:50%;background:#dce9dc;color:#244535;font-size:15px;display:grid;place-items:center;font-weight:700}.asideFoot b,.asideFoot small{display:block}.asideFoot b{font-size:14px}.asideFoot small{font-size:12px;color:#b2c7bc}.body{min-width:0}#bar{height:66px;border-bottom:1px solid var(--line);background:#fbfcf9;display:flex;align-items:center;justify-content:space-between;gap:15px;padding:0 clamp(18px,3vw,44px)}.crumb,.barRight{display:flex;align-items:center;gap:12px}.crumb{font-size:14px;color:var(--muted)}.crumb b{font-weight:600;color:var(--ink)}.barRight{font-size:13px;color:#50665d}.barRight .sep{height:18px;width:1px;background:var(--line)}.demo{background:#e7efe6;border-radius:99px;padding:3px 10px;color:#3b5c46;font-size:12px}.mobileMenu{display:none!important}main{padding:27px clamp(18px,3vw,44px) 52px;max-width:1720px;margin:0 auto}.heading,.panelHead,.actionLine,.rowBetween,.tools,.navTools{display:flex;align-items:center;justify-content:space-between;gap:12px}.heading{align-items:flex-end;margin-bottom:22px}.heading h1{font-size:clamp(25px,2.5vw,37px);letter-spacing:-.04em;line-height:1.2}.heading p{color:var(--muted);font-size:14px;margin-top:7px}.icon{width:19px;height:19px;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}.btn,.txtBtn,.btnIcon,.tab{border:none;display:inline-flex;gap:7px;align-items:center;justify-content:center;line-height:1.3;font-size:14px;white-space:nowrap}.btn,.btnIcon{background:var(--white);border:1px solid #cbd7cf;border-radius:8px;min-height:39px;padding:8px 13px;font-weight:600}.btn:hover,.btnIcon:hover{border-color:#56867a;background:#eff6ee}.btn.primary{background:var(--green);border-color:var(--green);color:white}.btn.primary:hover{background:#094d43}.btnIcon{padding:8px;min-width:38px}.txtBtn{background:transparent;color:var(--green);font-weight:650;padding:8px 3px;white-space:normal}.txtBtn:hover{text-decoration:underline}.danger{color:var(--red)}.navTools{justify-content:flex-start;flex-wrap:wrap}.tools{justify-content:flex-start;flex-wrap:wrap;margin:4px 0 16px}.statGrid{display:grid;grid-template-columns:1.28fr 1fr 1fr;gap:14px;margin:0 0 20px}.stat,.card{border:1px solid var(--line);border-radius:14px;background:white}.stat{padding:18px 21px;position:relative;overflow:hidden}.stat .value{font-size:clamp(22px,2.35vw,40px);font-weight:650;letter-spacing:-.04em;margin:7px 0 4px;line-height:1.3;font-family:Inter,"Segoe UI",sans-serif}.stat .value small{font-size:.54em;font-weight:500;letter-spacing:0}.statLabel{font-size:14px;z-index:1}.statIcon{display:grid;place-items:center;background:#edf1e9;color:#536f5c;width:34px;height:34px;border-radius:9px}.stat:nth-child(2) .statIcon{background:#f5ebd6;color:#8c661d}.stat small{color:var(--muted);font-size:12px}.stat.hero{background:#174e43;border-color:#174e43;color:#fff}.hero .statIcon{background:#ffffff19;color:#d5f3d5}.hero small{color:#c6dfcc}.hero:before,.hero:after{content:"";width:145px;height:145px;border-radius:50%;border:1px solid #b8d9bb22;position:absolute;right:-69px;bottom:-94px;pointer-events:none}.hero:after{width:190px;height:190px;right:-83px;bottom:-119px}.dashGrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(245px,1fr);gap:18px;margin-bottom:20px}.card{min-width:0;padding:20px}.panelHead{margin-bottom:16px}.panelHead h2,.card h2{font-size:19px;letter-spacing:-.03em}.panelHead small,.sub,.muted{color:var(--muted);font-size:13px}.metricNames{display:flex;gap:15px;flex-wrap:wrap;margin:0 0 17px;font-size:12px;color:var(--muted)}.key{display:inline-flex;align-items:center;gap:5px}.sw{width:9px;height:9px;background:#2f7462;border-radius:2px}.sw.f{background:#c3a65e}.sw.u{background:#a8b8a9}.barRow{display:grid;grid-template-columns:38px minmax(50px,1fr) minmax(80px,auto);align-items:center;gap:12px;margin:13px 0;font-size:14px}.barTrack{height:11px;background:#f1f3ee;border-radius:5px;overflow:hidden;display:flex}.barTrack i{display:block;height:100%}.barRow b{text-align:right;font-size:13px}.taskRow{display:flex;align-items:center;gap:11px;padding:9px 0;border-bottom:1px solid #edf0ea;background:none;border-top:0;border-left:0;border-right:0;width:100%;color:var(--ink);text-align:left}.taskRow:last-child{border-bottom:0}.taskRow:hover{background:#f7f9f5}.taskRow .taskIcon{display:grid;place-items:center;background:#eef3ec;border-radius:9px;width:34px;height:34px;color:#486754}.taskRow .grow{flex:1;font-size:14px}.taskRow strong{font-size:19px}.taskRow .icon:last-child{width:15px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.rowList,.tableArea{overflow-x:auto}.tableCard{padding:0;overflow:hidden}.tableCard .panelHead{padding:17px 20px;margin:0}.tableArea table{width:100%;border-collapse:collapse;font-size:14px}.tableArea th{font-size:12px;color:#52655b;font-weight:650;white-space:nowrap;background:#eff3ed;text-align:left}.tableArea th,.tableArea td{padding:11px 13px;vertical-align:middle;border-bottom:1px solid #e6ebe4}.tableArea tr:last-child td{border-bottom:none}.tableArea tbody tr:hover{background:#fafbf8}.tableArea small,.stack small{display:block;font-size:12px;color:var(--muted);margin-top:2px}.money{white-space:nowrap;text-align:right!important}.stack b{font-weight:600}.badge{display:inline-flex;align-items:center;border-radius:5px;padding:2px 7px;font-size:12px;font-weight:600;white-space:nowrap;background:#edf0ed;color:#506259}.badge.active,.badge.approved,.badge.settled,.badge.shipped{background:#e3f0e7;color:#346640}.badge.pending,.badge.partial,.badge.expired{background:#f5ebd5;color:#805418}.badge.rejected{background:#fae8e4;color:#93483b}.filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.filters input,.filters select,.field input,.field select,.field textarea{width:100%;border:1px solid #cbd6ce;border-radius:7px;background:white;color:var(--ink);min-height:39px;padding:7px 10px;font-size:14px}.filters input{width:230px}.filters select{width:auto}.tabGroup{display:flex;flex-wrap:wrap;gap:4px;padding:4px;background:#e9eee6;border-radius:8px;width:fit-content}.tab{padding:7px 13px;border-radius:6px;background:transparent;color:#52665a}.tab.on{background:white;color:var(--green);font-weight:650;box-shadow:0 1px 4px #182d2014}.empty{padding:27px;text-align:center;color:var(--muted);font-size:14px}.positive{color:#126754}.negative{color:#964437}.inlineActions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.divider{width:1px;height:20px;background:var(--line)}.pill{border:1px solid var(--line);padding:3px 8px;border-radius:20px;display:inline-block;font-size:12px}.gapTop{margin-top:18px}.caption{color:var(--muted);font-size:13px}.emptyBlock{background:#f4f6f1;border-radius:8px;padding:16px}.templateRow{padding:12px 0;border-bottom:1px solid var(--line)}.templateRow:last-child{border:0}.templateRow p{font-size:14px;color:var(--muted)}.skip{position:fixed;left:-400px;top:4px}.skip:focus{left:4px;z-index:15;background:white;padding:7px;color:var(--green)}
-dialog{width:min(640px,calc(100% - 28px));max-height:90dvh;overflow:auto;padding:0;border:1px solid var(--line);border-radius:14px;color:var(--ink);box-shadow:0 20px 80px #14282155;background:#fff}dialog::backdrop{background:#13282370}.modalHead{position:sticky;top:0;background:#fff;z-index:1;border-bottom:1px solid var(--line);padding:16px 21px;display:flex;align-items:center;justify-content:space-between;gap:12px}.modalHead h2{font-size:20px}.modalBody{padding:21px}.modalFoot{display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--line);padding:15px 21px;background:#f9faf7}.formGrid,.detailGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{min-width:0;display:grid;gap:5px;align-content:start;font-size:14px;font-weight:600}.field.full,.full{grid-column:1/-1}.field textarea{min-height:68px;resize:vertical}.field small,.hint{font-size:13px;font-weight:400;color:var(--muted)}.hint{margin-top:9px}.inset{padding:13px;background:#f0f6f1;margin:10px 0;border-radius:8px;font-size:14px}.formError{display:none;background:#fff0ed;border:1px solid #e3b8ad;color:#8a342e;padding:10px;border-radius:7px;font-size:14px;margin:12px 0 0}.formError:not(:empty){display:block}.chk{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}.chk input{width:17px;height:17px;accent-color:var(--green)}.optionItem{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:8px}.optionParams{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:8px}.detailGrid>div{border-bottom:1px solid var(--line);padding-bottom:6px}.detailGrid dt{font-size:12px;color:var(--muted)}.detailGrid dd{margin:3px 0 0;font-size:15px;overflow-wrap:anywhere}.success{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:20;background:#174e43;color:white;border-radius:8px;padding:12px 18px;box-shadow:0 4px 20px #17342626;font-size:14px}.hidden,[hidden]{display:none!important}
-@media(max-width:1090px){:root{--sidebar:180px}aside{padding:23px 10px}.stat{padding:15px}.dashGrid{grid-template-columns:minmax(0,1.35fr) minmax(210px,1fr)}.card{padding:15px}.tableCard{padding:0}.barRight{gap:8px}.tableArea td,.tableArea th{padding:9px}}
-@media(max-width:760px){.layout{display:block}aside{position:fixed;width:220px;height:100dvh;left:-230px;transition:left .16s ease;box-shadow:0 10px 30px #16322533}body.menuOpen aside{left:0}.mobileMenu{display:inline-flex!important}.barRight .sep,.barRight .dateLab{display:none}#bar{height:54px}.heading{align-items:start;flex-wrap:wrap}.statGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat.hero{grid-column:1/-1}.stat .value{font-size:26px}.dashGrid,.grid2{grid-template-columns:1fr}.tabGroup{max-width:100%}.tab{padding:7px 9px}.formGrid{gap:10px}.mobileShade{display:none}body.menuOpen .mobileShade{display:block;position:fixed;inset:0;background:#152c2255;border:0;z-index:2}main{padding:18px 14px 38px}.navTools{gap:6px}.filters input{width:175px}.panelHead{flex-wrap:wrap}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+* {
+  box-sizing:border-box
+}
 
+body {
+  margin:0;
+  color:var(--ink);
+  background:var(--paper);
+  font-variant-numeric:tabular-nums
+}
 
-.mobileShade{display:none}.modalFoot{flex-wrap:wrap}.field select,.filters select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#476557 50%),linear-gradient(135deg,#476557 50%,transparent 50%);background-position:calc(100% - 15px) 51%,calc(100% - 10px) 51%;background-repeat:no-repeat;background-size:5px 5px;padding-right:31px}
-@media(max-width:760px){body.menuOpen .mobileShade{display:block}}
+button,input,select,textarea {
+  font:inherit
+}
+
+button,select,input,textarea {
+  outline-offset:3px
+}
+
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible {
+  outline:3px solid #168b78
+}
+
+button {
+  cursor:pointer
+}
+
+button:disabled {
+  cursor:not-allowed;
+  opacity:.55
+}
+
+button {
+  color:inherit
+}
+
+h1,h2,h3,p {
+  margin:0
+}
+
+.layout {
+  display:grid;
+  grid-template-columns:var(--sidebar) minmax(0,1fr);
+  min-height:100vh
+}
+
+aside {
+  position:sticky;
+  top:0;
+  height:100vh;
+  background:var(--dark);
+  color:#edf6ef;
+  display:flex;
+  flex-direction:column;
+  padding:25px 15px;
+  z-index:3
+}
+
+aside:before {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(155deg,#28504a55,transparent 190px);
+  pointer-events:none
+}
+
+.brand {
+  display:flex;
+  align-items:center;
+  gap:11px;
+  padding:0 5px 26px;
+  border-bottom:1px solid #ffffff22;
+  position:relative
+}
+
+.brand strong {
+  font-size:23px;
+  letter-spacing:.06em;
+  display:block;
+  line-height:1.2
+}
+
+.brand small {
+  font-size:12px;
+  color:#bbcfc7
+}
+
+.mark {
+  width:39px;
+  height:39px;
+  border-radius:12px;
+  background:#b6e1bd;
+  color:#14382d;
+  display:grid;
+  place-items:center;
+  font-size:23px;
+  font-weight:900;
+  transform:rotate(-4deg)
+}
+
+.navLabel {
+  color:#a6beb4;
+  font-size:12px;
+  letter-spacing:.1em;
+  margin:26px 12px 9px
+}
+
+.navList {
+  display:grid;
+  gap:5px
+}
+
+.navList button {
+  background:transparent;
+  color:#d6e3dc;
+  border:0;
+  min-height:44px;
+  border-radius:8px;
+  display:flex;
+  align-items:center;
+  text-align:left;
+  gap:12px;
+  padding:8px 12px;
+  font-size:15px
+}
+
+.navList button:hover {
+  background:#ffffff0d
+}
+
+.navList button.on {
+  background:#31574d;
+  color:#f3fff3;
+  box-shadow:inset 3px 0 #a1d8a8
+}
+
+.asideFoot {
+  margin-top:auto;
+  display:flex;
+  gap:10px;
+  align-items:center;
+  border-top:1px solid #ffffff24;
+  padding:17px 5px 0
+}
+
+.avatar {
+  width:34px;
+  height:34px;
+  border-radius:50%;
+  background:#dce9dc;
+  color:#244535;
+  font-size:15px;
+  display:grid;
+  place-items:center;
+  font-weight:700
+}
+
+.asideFoot b,.asideFoot small {
+  display:block
+}
+
+.asideFoot b {
+  font-size:14px
+}
+
+.asideFoot small {
+  font-size:12px;
+  color:#b2c7bc
+}
+
+.body {
+  min-width:0
+}
+
+#bar {
+  height:66px;
+  border-bottom:1px solid var(--line);
+  background:#fbfcf9;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:15px;
+  padding:0 clamp(18px,3vw,44px)
+}
+
+.crumb,.barRight {
+  display:flex;
+  align-items:center;
+  gap:12px
+}
+
+.crumb {
+  font-size:14px;
+  color:var(--muted)
+}
+
+.crumb b {
+  font-weight:600;
+  color:var(--ink)
+}
+
+.barRight {
+  font-size:13px;
+  color:#50665d
+}
+
+.barRight .sep {
+  height:18px;
+  width:1px;
+  background:var(--line)
+}
+
+.demo {
+  background:#e7efe6;
+  border-radius:99px;
+  padding:3px 10px;
+  color:#3b5c46;
+  font-size:12px
+}
+
+.mobileMenu {
+  display:none!important
+}
+
+main {
+  padding:27px clamp(18px,3vw,44px) 52px;
+  max-width:1720px;
+  margin:0 auto
+}
+
+.heading,.panelHead,.actionLine,.rowBetween,.tools,.navTools {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px
+}
+
+.heading {
+  align-items:flex-end;
+  margin-bottom:22px
+}
+
+.heading h1 {
+  font-size:clamp(25px,2.5vw,37px);
+  letter-spacing:-.04em;
+  line-height:1.2
+}
+
+.heading p {
+  color:var(--muted);
+  font-size:14px;
+  margin-top:7px
+}
+
+.icon {
+  width:19px;
+  height:19px;
+  stroke:currentColor;
+  stroke-width:1.7;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  fill:none;
+  flex:none
+}
+
+.btn,.txtBtn,.btnIcon,.tab {
+  border:none;
+  display:inline-flex;
+  gap:7px;
+  align-items:center;
+  justify-content:center;
+  line-height:1.3;
+  font-size:14px;
+  white-space:nowrap
+}
+
+.btn,.btnIcon {
+  background:var(--white);
+  border:1px solid #cbd7cf;
+  border-radius:8px;
+  min-height:39px;
+  padding:8px 13px;
+  font-weight:600
+}
+
+.btn:hover,.btnIcon:hover {
+  border-color:#56867a;
+  background:#eff6ee
+}
+
+.btn.primary {
+  background:var(--green);
+  border-color:var(--green);
+  color:white
+}
+
+.btn.primary:hover {
+  background:#094d43
+}
+
+.btnIcon {
+  padding:8px;
+  min-width:38px
+}
+
+.txtBtn {
+  background:transparent;
+  color:var(--green);
+  font-weight:650;
+  padding:8px 3px;
+  white-space:normal
+}
+
+.txtBtn:hover {
+  text-decoration:underline
+}
+
+.danger {
+  color:var(--red)
+}
+
+.navTools {
+  justify-content:flex-start;
+  flex-wrap:wrap
+}
+
+.tools {
+  justify-content:flex-start;
+  flex-wrap:wrap;
+  margin:4px 0 16px
+}
+
+.statGrid {
+  display:grid;
+  grid-template-columns:1.28fr 1fr 1fr;
+  gap:14px;
+  margin:0 0 20px
+}
+
+.stat,.card {
+  border:1px solid var(--line);
+  border-radius:14px;
+  background:white
+}
+
+.stat {
+  padding:18px 21px;
+  position:relative;
+  overflow:hidden
+}
+
+.stat .value {
+  font-size:clamp(22px,2.35vw,40px);
+  font-weight:650;
+  letter-spacing:-.04em;
+  margin:7px 0 4px;
+  line-height:1.3;
+  font-family:Inter,"Segoe UI",sans-serif
+}
+
+.stat .value small {
+  font-size:.54em;
+  font-weight:500;
+  letter-spacing:0
+}
+
+.statLabel {
+  font-size:14px;
+  z-index:1
+}
+
+.statIcon {
+  display:grid;
+  place-items:center;
+  background:#edf1e9;
+  color:#536f5c;
+  width:34px;
+  height:34px;
+  border-radius:9px
+}
+
+.stat:nth-child(2) .statIcon {
+  background:#f5ebd6;
+  color:#8c661d
+}
+
+.stat small {
+  color:var(--muted);
+  font-size:12px
+}
+
+.stat.hero {
+  background:#174e43;
+  border-color:#174e43;
+  color:#fff
+}
+
+.hero .statIcon {
+  background:#ffffff19;
+  color:#d5f3d5
+}
+
+.hero small {
+  color:#c6dfcc
+}
+
+.hero:before,.hero:after {
+  content:"";
+  width:145px;
+  height:145px;
+  border-radius:50%;
+  border:1px solid #b8d9bb22;
+  position:absolute;
+  right:-69px;
+  bottom:-94px;
+  pointer-events:none
+}
+
+.hero:after {
+  width:190px;
+  height:190px;
+  right:-83px;
+  bottom:-119px
+}
+
+.dashGrid {
+  display:grid;
+  grid-template-columns:minmax(0,1.6fr) minmax(245px,1fr);
+  gap:18px;
+  margin-bottom:20px
+}
+
+.card {
+  min-width:0;
+  padding:20px
+}
+
+.panelHead {
+  margin-bottom:16px
+}
+
+.panelHead h2,.card h2 {
+  font-size:19px;
+  letter-spacing:-.03em
+}
+
+.panelHead small,.sub,.muted {
+  color:var(--muted);
+  font-size:13px
+}
+
+.metricNames {
+  display:flex;
+  gap:15px;
+  flex-wrap:wrap;
+  margin:0 0 17px;
+  font-size:12px;
+  color:var(--muted)
+}
+
+.key {
+  display:inline-flex;
+  align-items:center;
+  gap:5px
+}
+
+.sw {
+  width:9px;
+  height:9px;
+  background:#2f7462;
+  border-radius:2px
+}
+
+.sw.f {
+  background:#c3a65e
+}
+
+.sw.u {
+  background:#a8b8a9
+}
+
+.barRow {
+  display:grid;
+  grid-template-columns:38px minmax(50px,1fr) minmax(80px,auto);
+  align-items:center;
+  gap:12px;
+  margin:13px 0;
+  font-size:14px
+}
+
+.barTrack {
+  height:11px;
+  background:#f1f3ee;
+  border-radius:5px;
+  overflow:hidden;
+  display:flex
+}
+
+.barTrack i {
+  display:block;
+  height:100%
+}
+
+.barRow b {
+  text-align:right;
+  font-size:13px
+}
+
+.taskRow {
+  display:flex;
+  align-items:center;
+  gap:11px;
+  padding:9px 0;
+  border-bottom:1px solid #edf0ea;
+  background:none;
+  border-top:0;
+  border-left:0;
+  border-right:0;
+  width:100%;
+  color:var(--ink);
+  text-align:left
+}
+
+.taskRow:last-child {
+  border-bottom:0
+}
+
+.taskRow:hover {
+  background:#f7f9f5
+}
+
+.taskRow .taskIcon {
+  display:grid;
+  place-items:center;
+  background:#eef3ec;
+  border-radius:9px;
+  width:34px;
+  height:34px;
+  color:#486754
+}
+
+.taskRow .grow {
+  flex:1;
+  font-size:14px
+}
+
+.taskRow strong {
+  font-size:19px
+}
+
+.taskRow .icon:last-child {
+  width:15px
+}
+
+.grid2 {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:16px
+}
+
+.rowList,.tableArea {
+  overflow-x:auto
+}
+
+.tableCard {
+  padding:0;
+  overflow:hidden
+}
+
+.tableCard .panelHead {
+  padding:17px 20px;
+  margin:0
+}
+
+.tableArea table {
+  width:100%;
+  border-collapse:collapse;
+  font-size:14px
+}
+
+.tableArea th {
+  font-size:12px;
+  color:#52655b;
+  font-weight:650;
+  white-space:nowrap;
+  background:#eff3ed;
+  text-align:left
+}
+
+.tableArea th,.tableArea td {
+  padding:11px 13px;
+  vertical-align:middle;
+  border-bottom:1px solid #e6ebe4
+}
+
+.tableArea tr:last-child td {
+  border-bottom:none
+}
+
+.tableArea tbody tr:hover {
+  background:#fafbf8
+}
+
+.tableArea small,.stack small {
+  display:block;
+  font-size:12px;
+  color:var(--muted);
+  margin-top:2px
+}
+
+.money {
+  white-space:nowrap;
+  text-align:right!important
+}
+
+.stack b {
+  font-weight:600
+}
+
+.badge {
+  display:inline-flex;
+  align-items:center;
+  border-radius:5px;
+  padding:2px 7px;
+  font-size:12px;
+  font-weight:600;
+  white-space:nowrap;
+  background:#edf0ed;
+  color:#506259
+}
+
+.badge.active,.badge.approved,.badge.settled,.badge.shipped {
+  background:#e3f0e7;
+  color:#346640
+}
+
+.badge.pending,.badge.partial,.badge.expired {
+  background:#f5ebd5;
+  color:#805418
+}
+
+.badge.rejected {
+  background:#fae8e4;
+  color:#93483b
+}
+
+.filters {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap
+}
+
+.filters input,.filters select,.field input,.field select,.field textarea {
+  width:100%;
+  border:1px solid #cbd6ce;
+  border-radius:7px;
+  background:white;
+  color:var(--ink);
+  min-height:39px;
+  padding:7px 10px;
+  font-size:14px
+}
+
+.filters input {
+  width:230px
+}
+
+.filters select {
+  width:auto
+}
+
+.tabGroup {
+  display:flex;
+  flex-wrap:wrap;
+  gap:4px;
+  padding:4px;
+  background:#e9eee6;
+  border-radius:8px;
+  width:fit-content
+}
+
+.tab {
+  padding:7px 13px;
+  border-radius:6px;
+  background:transparent;
+  color:#52665a
+}
+
+.tab.on {
+  background:white;
+  color:var(--green);
+  font-weight:650;
+  box-shadow:0 1px 4px #182d2014
+}
+
+.empty {
+  padding:27px;
+  text-align:center;
+  color:var(--muted);
+  font-size:14px
+}
+
+.positive {
+  color:#126754
+}
+
+.negative {
+  color:#964437
+}
+
+.inlineActions {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  flex-wrap:wrap
+}
+
+.divider {
+  width:1px;
+  height:20px;
+  background:var(--line)
+}
+
+.pill {
+  border:1px solid var(--line);
+  padding:3px 8px;
+  border-radius:20px;
+  display:inline-block;
+  font-size:12px
+}
+
+.gapTop {
+  margin-top:18px
+}
+
+.caption {
+  color:var(--muted);
+  font-size:13px
+}
+
+.emptyBlock {
+  background:#f4f6f1;
+  border-radius:8px;
+  padding:16px
+}
+
+.templateRow {
+  padding:12px 0;
+  border-bottom:1px solid var(--line)
+}
+
+.templateRow:last-child {
+  border:0
+}
+
+.templateRow p {
+  font-size:14px;
+  color:var(--muted)
+}
+
+.skip {
+  position:fixed;
+  left:-400px;
+  top:4px
+}
+
+.skip:focus {
+  left:4px;
+  z-index:15;
+  background:white;
+  padding:7px;
+  color:var(--green)
+}
+
+dialog {
+  width:min(640px,calc(100% - 28px));
+  max-height:90dvh;
+  overflow:auto;
+  padding:0;
+  border:1px solid var(--line);
+  border-radius:14px;
+  color:var(--ink);
+  box-shadow:0 20px 80px #14282155;
+  background:#fff
+}
+
+dialog::backdrop {
+  background:#13282370
+}
+
+.modalHead {
+  position:sticky;
+  top:0;
+  background:#fff;
+  z-index:1;
+  border-bottom:1px solid var(--line);
+  padding:16px 21px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px
+}
+
+.modalHead h2 {
+  font-size:20px
+}
+
+.modalBody {
+  padding:21px
+}
+
+.modalFoot {
+  display:flex;
+  justify-content:flex-end;
+  gap:8px;
+  border-top:1px solid var(--line);
+  padding:15px 21px;
+  background:#f9faf7
+}
+
+.formGrid,.detailGrid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:14px
+}
+
+.field {
+  min-width:0;
+  display:grid;
+  gap:5px;
+  align-content:start;
+  font-size:14px;
+  font-weight:600
+}
+
+.field.full,.full {
+  grid-column:1/-1
+}
+
+.field textarea {
+  min-height:68px;
+  resize:vertical
+}
+
+.field small,.hint {
+  font-size:13px;
+  font-weight:400;
+  color:var(--muted)
+}
+
+.hint {
+  margin-top:9px
+}
+
+.inset {
+  padding:13px;
+  background:#f0f6f1;
+  margin:10px 0;
+  border-radius:8px;
+  font-size:14px
+}
+
+.formError {
+  display:none;
+  background:#fff0ed;
+  border:1px solid #e3b8ad;
+  color:#8a342e;
+  padding:10px;
+  border-radius:7px;
+  font-size:14px;
+  margin:12px 0 0
+}
+
+.formError:not(:empty) {
+  display:block
+}
+
+.chk {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-size:14px;
+  font-weight:600
+}
+
+.chk input {
+  width:17px;
+  height:17px;
+  accent-color:var(--green)
+}
+
+.optionItem {
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:10px 12px;
+  margin-top:8px
+}
+
+.optionParams {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:9px;
+  margin-top:8px
+}
+
+.detailGrid>div {
+  border-bottom:1px solid var(--line);
+  padding-bottom:6px
+}
+
+.detailGrid dt {
+  font-size:12px;
+  color:var(--muted)
+}
+
+.detailGrid dd {
+  margin:3px 0 0;
+  font-size:15px;
+  overflow-wrap:anywhere
+}
+
+.success {
+  position:fixed;
+  bottom:22px;
+  left:50%;
+  transform:translateX(-50%);
+  z-index:20;
+  background:#174e43;
+  color:white;
+  border-radius:8px;
+  padding:12px 18px;
+  box-shadow:0 4px 20px #17342626;
+  font-size:14px
+}
+
+.hidden,[hidden] {
+  display:none!important
+}
+
+@media(max-width:1090px) {
+  :root {
+    --sidebar:180px
+  }
+  aside {
+    padding:23px 10px
+  }
+  .stat {
+    padding:15px
+  }
+  .dashGrid {
+    grid-template-columns:minmax(0,1.35fr) minmax(210px,1fr)
+  }
+  .card {
+    padding:15px
+  }
+  .tableCard {
+    padding:0
+  }
+  .barRight {
+    gap:8px
+  }
+  .tableArea td,.tableArea th {
+    padding:9px
+  }
+}
+
+@media(max-width:760px) {
+  .layout {
+    display:block
+  }
+  aside {
+    position:fixed;
+    width:220px;
+    height:100dvh;
+    left:-230px;
+    transition:left .16s ease;
+    box-shadow:0 10px 30px #16322533
+  }
+  body.menuOpen aside {
+    left:0
+  }
+  .mobileMenu {
+    display:inline-flex!important
+  }
+  .barRight .sep,.barRight .dateLab {
+    display:none
+  }
+  #bar {
+    height:54px
+  }
+  .heading {
+    align-items:start;
+    flex-wrap:wrap
+  }
+  .statGrid {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:9px
+  }
+  .stat.hero {
+    grid-column:1/-1
+  }
+  .stat .value {
+    font-size:26px
+  }
+  .dashGrid,.grid2 {
+    grid-template-columns:1fr
+  }
+  .tabGroup {
+    max-width:100%
+  }
+  .tab {
+    padding:7px 9px
+  }
+  .formGrid {
+    gap:10px
+  }
+  .mobileShade {
+    display:none
+  }
+  body.menuOpen .mobileShade {
+    display:block;
+    position:fixed;
+    inset:0;
+    background:#152c2255;
+    border:0;
+    z-index:2
+  }
+  main {
+    padding:18px 14px 38px
+  }
+  .navTools {
+    gap:6px
+  }
+  .filters input {
+    width:175px
+  }
+  .panelHead {
+    flex-wrap:wrap
+  }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after {
+    scroll-behavior:auto!important;
+    animation:none!important;
+    transition:none!important
+  }
+}
+
+.mobileShade {
+  display:none
+}
+
+.modalFoot {
+  flex-wrap:wrap
+}
+
+.field select,.filters select {
+  appearance:none;
+  background-image:linear-gradient(45deg,transparent 50%,#476557 50%),linear-gradient(135deg,#476557 50%,transparent 50%);
+  background-position:calc(100% - 15px) 51%,calc(100% - 10px) 51%;
+  background-repeat:no-repeat;
+  background-size:5px 5px;
+  padding-right:31px
+}
+
+@media(max-width:760px) {
+  body.menuOpen .mobileShade {
+    display:block
+  }
+}
+
 
 </style></head>
 <body><a class="skip" href="#main">跳至工作区</a><div class="layout"><aside id="sidebar"></aside><div class="body"><header id="bar"></header><main id="main" tabindex="-1"></main></div></div><div id="announce" role="status" aria-live="polite"></div><dialog id="panel" aria-labelledby="dialogTitle"><div id="modalContent"></div></dialog><noscript>请启用 JavaScript 以加载本地工作台。</noscript><script>
 /* 脱骨侠经销商预算原型。金额单位为分，比例单位为基点。 */
 (function (host) {
   "use strict";
+
   const STORAGE_KEY = "tgx.offline.budget.v2.0";
   const TYPES = ["促销费用", "陈列费用", "经销商返利", "价格促销", "进场费用"];
   const copy = value => JSON.parse(JSON.stringify(value));
-  const assert = (ok, message) => { if (!ok) throw new Error(message); };
+  const assert = (ok, message) => {
+    if (!ok) throw new Error(message);
+  };
   const amount = (n, title = "金额", allowZero = false) => {
     assert(Number.isSafeInteger(n) && n >= (allowZero ? 0 : 1) && n <= 1e12, title + "请填写有效金额");
     return n;
@@ -30,521 +1111,1571 @@ dialog{width:min(640px,calc(100% - 28px));max-height:90dvh;overflow:auto;padding
     assert(value, "未找到" + title);
     return value;
   };
-  const dateValid = v => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v;
-  const afterDays = (date, n) => new Date(Date.parse(date) + n * 86400000).toISOString().slice(0,10);
-  const normalized = value => String(value || "").trim().replace(/\s+/g," ").toLowerCase();
-  const next = (s, prefix) => prefix + "-" + String(++s.sequence).padStart(5,"0");
+  const dateValid = v => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v;
+  const afterDays = (date, n) => new Date(Date.parse(date) + n * 86400000).toISOString().slice(0, 10);
+  const normalized = value => String(value || "").trim().replace(/\s+/g, " ").toLowerCase();
+  const next = (s, prefix) => prefix + "-" + String(++s.sequence).padStart(5, "0");
   function base() {
-    const s = {version:4,date:"2026-11-30",sequence:0,customers:[],pools:[],templates:[],policies:[],expenses:[],transfers:[],orders:[],ledger:[],recoveries:[],events:{},opening:[]};
-    s.templates = [
-      {id:"first",name:"首单进货优惠",type:"discount",rate:500,threshold:0},
-      {id:"quarter",name:"季度累计采购返利",type:"rebate",rate:200,threshold:900000},
-      {id:"display",name:"门店陈列补贴",type:"display",rate:5000,threshold:0,shopCap:50000}
-    ];
-    const addPool = (id,name,sector,level,balance) => {
-      s.pools.push({id,name,sector,level,available:balance,frozen:0,used:0,restricted:0,free:balance});
-      s.opening.push({id,balance});
+    const s = {
+      version: 4,
+      date: "2026-11-30",
+      sequence: 0,
+      customers: [],
+      pools: [],
+      templates: [],
+      policies: [],
+      expenses: [],
+      transfers: [],
+      orders: [],
+      ledger: [],
+      recoveries: [],
+      events: {},
+      opening: []
     };
-    addPool("CO","公司统筹池","公司","公司",18000000);
-    const names = ["江苏悦食商贸","江苏丰味餐饮供应链","江苏汇采商贸","江苏邻里优选"];
-    ["休食","餐饮","大客","私域"].forEach((sector,i) => {
-      const key = String(i+1);
-      const centerPoolId="CT"+key, regionPoolId="RG"+key, provincePoolId="PR"+key;
-      addPool(centerPoolId,sector+"中心池",sector,"中心",2200000+i*250000);
-      addPool(regionPoolId,sector+"华东大区池",sector,"大区",1500000+i*100000);
-      addPool(provincePoolId,sector+"江苏省区池",sector,"省区",900000+i*80000);
-      s.customers.push({id:"C0"+key,name:names[i],sector,centerPoolId,regionPoolId,provincePoolId,region:"华东",province:"江苏"});
+    s.templates = [{
+      id: "first",
+      name: "首单进货优惠",
+      type: "discount",
+      rate: 500,
+      threshold: 0
+    }, {
+      id: "quarter",
+      name: "季度累计采购返利",
+      type: "rebate",
+      rate: 200,
+      threshold: 900000
+    }, {
+      id: "display",
+      name: "门店陈列补贴",
+      type: "display",
+      rate: 5000,
+      threshold: 0,
+      shopCap: 50000
+    }];
+    const addPool = (id, name, sector, level, balance) => {
+      s.pools.push({
+        id,
+        name,
+        sector,
+        level,
+        available: balance,
+        frozen: 0,
+        used: 0,
+        restricted: 0,
+        free: balance
+      });
+      s.opening.push({
+        id,
+        balance
+      });
+    };
+    addPool("CO", "公司统筹池", "公司", "公司", 18000000);
+    const names = ["江苏悦食商贸", "江苏丰味餐饮供应链", "江苏汇采商贸", "江苏邻里优选"];
+    ["休食", "餐饮", "大客", "私域"].forEach((sector, i) => {
+      const key = String(i + 1);
+      const centerPoolId = "CT" + key,
+        regionPoolId = "RG" + key,
+        provincePoolId = "PR" + key;
+      addPool(centerPoolId, sector + "中心池", sector, "中心", 2200000 + i * 250000);
+      addPool(regionPoolId, sector + "华东大区池", sector, "大区", 1500000 + i * 100000);
+      addPool(provincePoolId, sector + "江苏省区池", sector, "省区", 900000 + i * 80000);
+      s.customers.push({
+        id: "C0" + key,
+        name: names[i],
+        sector,
+        centerPoolId,
+        regionPoolId,
+        provincePoolId,
+        region: "华东",
+        province: "江苏"
+      });
     });
     return s;
   }
-  function pool(s,id){return find(s.pools,id,"资金池");}
-  function customer(s,id){return find(s.customers,id,"经销商");}
-  function policy(s,id){return find(s.policies,id,"政策开通单");}
-  function expense(s,id){return find(s.expenses,id,"费用单");}
-  function transfer(s,id){return find(s.transfers,id,"调拨单");}
-  function itemOf(p,id){return find(p.items,id,"政策项目");}
-  function open(p){return p.status==="active";}
-  function refresh(s){
-    s.pools.forEach(p=>{
-      p.restricted=s.transfers.filter(t=>t.mode==="special" && t.status==="approved" && t.toId===p.id).reduce((a,t)=>a+t.remaining,0);
-      p.free=p.available-p.restricted;
+  function pool(s, id) {
+    return find(s.pools, id, "资金池");
+  }
+  function customer(s, id) {
+    return find(s.customers, id, "经销商");
+  }
+  function policy(s, id) {
+    return find(s.policies, id, "政策开通单");
+  }
+  function expense(s, id) {
+    return find(s.expenses, id, "费用单");
+  }
+  function transfer(s, id) {
+    return find(s.transfers, id, "调拨单");
+  }
+  function itemOf(p, id) {
+    return find(p.items, id, "政策项目");
+  }
+  function open(p) {
+    return p.status === "active";
+  }
+  function refresh(s) {
+    s.pools.forEach(p => {
+      p.restricted = s.transfers.filter(t => t.mode === "special" && t.status === "approved" && t.toId === p.id).reduce((a, t) => a + t.remaining, 0);
+      p.free = p.available - p.restricted;
     });
   }
-  function post(s, id, da, df, du, kind, sourceId, note, refs={}) {
-    const p=pool(s,id);
-    const before={available:p.available,frozen:p.frozen,used:p.used};
-    p.available+=da; p.frozen+=df; p.used+=du;
-    assert(p.frozen>=0 && p.used>=0,"流水异常：冻结或已用为负");
-    s.ledger.push({id:next(s,"L"),date:s.date,kind,sourceId,poolId:id,note:note||"",deltaAvailable:da,deltaFrozen:df,deltaUsed:du,available:p.available,frozen:p.frozen,used:p.used,before,...refs});
+  function post(s, id, da, df, du, kind, sourceId, note, refs = {}) {
+    const p = pool(s, id);
+    const before = {
+      available: p.available,
+      frozen: p.frozen,
+      used: p.used
+    };
+    p.available += da;
+    p.frozen += df;
+    p.used += du;
+    assert(p.frozen >= 0 && p.used >= 0, "流水异常：冻结或已用为负");
+    s.ledger.push({
+      id: next(s, "L"),
+      date: s.date,
+      kind,
+      sourceId,
+      poolId: id,
+      note: note || "",
+      deltaAvailable: da,
+      deltaFrozen: df,
+      deltaUsed: du,
+      available: p.available,
+      frozen: p.frozen,
+      used: p.used,
+      before,
+      ...refs
+    });
   }
-  function reserve(s,poolId,value,grantId,sourceId,reason) {
+  function reserve(s, poolId, value, grantId, sourceId, reason) {
     refresh(s);
-    const p=pool(s,poolId);
-    if(grantId){
-      const t=transfer(s,grantId);
-      assert(t.mode==="special" && t.status==="approved" && t.toId===poolId,"专项调拨与出资池不匹配");
-      assert(t.remaining>=value,"专项未用额度不足");
-      assert(p.available>=value,"资金池可用额不足");
-      t.remaining-=value;
-    }else assert(p.free>=value,"普通预算不足，缺口 "+((value-p.free)/100).toFixed(2)+" 元");
-    post(s,poolId,-value,value,0,reason,sourceId,"冻结预算",{transferId:grantId||""});
+    const p = pool(s, poolId);
+    if (grantId) {
+      const t = transfer(s, grantId);
+      assert(t.mode === "special" && t.status === "approved" && t.toId === poolId, "专项调拨与出资池不匹配");
+      assert(t.remaining >= value, "专项未用额度不足");
+      assert(p.available >= value, "资金池可用额不足");
+      t.remaining -= value;
+    } else assert(p.free >= value, "普通预算不足，缺口 " + ((value - p.free) / 100).toFixed(2) + " 元");
+    post(s, poolId, -value, value, 0, reason, sourceId, "冻结预算", {
+      transferId: grantId || ""
+    });
   }
-  function release(s,poolId,value,grantId,sourceId,reason) {
-    if(!value)return;
-    if(grantId){const t=transfer(s,grantId);assert(t.status==="approved","专项调拨已关闭");t.remaining+=value;}
-    post(s,poolId,value,-value,0,reason,sourceId,"原路释放",{transferId:grantId||""});
+  function release(s, poolId, value, grantId, sourceId, reason) {
+    if (!value) return;
+    if (grantId) {
+      const t = transfer(s, grantId);
+      assert(t.status === "approved", "专项调拨已关闭");
+      t.remaining += value;
+    }
+    post(s, poolId, value, -value, 0, reason, sourceId, "原路释放", {
+      transferId: grantId || ""
+    });
   }
-  function internal(s,p,it,sourceId,kind,value){
-    post(s,p.poolId,0,0,0,kind,sourceId,"子项金额 "+(value/100).toFixed(2)+" 元，池内原冻结保持",{policyId:p.id,itemId:it.id,innerAmount:value});
+  function internal(s, p, it, sourceId, kind, value) {
+    post(s, p.poolId, 0, 0, 0, kind, sourceId, "子项金额 " + (value / 100).toFixed(2) + " 元，池内原冻结保持", {
+      policyId: p.id,
+      itemId: it.id,
+      innerAmount: value
+    });
   }
-  function freezeItem(s,p,it,n,source,kind){
-    assert(it.available>=n,"政策子额度不足，缺口 "+((n-it.available)/100).toFixed(2)+" 元");
-    it.available-=n;it.held+=n;
-    internal(s,p,it,source,kind,n);
+  function freezeItem(s, p, it, n, source, kind) {
+    assert(it.available >= n, "政策子额度不足，缺口 " + ((n - it.available) / 100).toFixed(2) + " 元");
+    it.available -= n;
+    it.held += n;
+    internal(s, p, it, source, kind, n);
   }
-  function unhold(s,p,it,n,source){
-    if(!n)return;
-    it.held-=n;it.available+=n;internal(s,p,it,source,"退回政策子额度",n);
+  function unhold(s, p, it, n, source) {
+    if (!n) return;
+    it.held -= n;
+    it.available += n;
+    internal(s, p, it, source, "退回政策子额度", n);
   }
-  function useItem(s,p,it,n,source){
-    assert(n<=it.held,"超出原预留权益");
-    it.held-=n;it.used+=n;
-    post(s,p.poolId,0,-n,n,"政策兑现",source,it.name,{policyId:p.id,itemId:it.id});
+  function useItem(s, p, it, n, source) {
+    assert(n <= it.held, "超出原预留权益");
+    it.held -= n;
+    it.used += n;
+    post(s, p.poolId, 0, -n, n, "政策兑现", source, it.name, {
+      policyId: p.id,
+      itemId: it.id
+    });
   }
-  function syncDates(s){
-    for(const p of s.policies){
-      if(p.status==="scheduled" && p.start<=s.date)p.status="active";
-      if(p.status==="active" && p.end<s.date)p.status="expired";
+  function syncDates(s) {
+    for (const p of s.policies) {
+      if (p.status === "scheduled" && p.start <= s.date) p.status = "active";
+      if (p.status === "active" && p.end < s.date) p.status = "expired";
     }
   }
-  const ops={};
-  ops.submitPolicy=(s,b)=>{
-    const c=customer(s,b.customerId);
-    const poolId=b.poolId||c.provincePoolId;
-    assert([c.provincePoolId,c.regionPoolId,c.centerPoolId,"CO"].includes(poolId),"出资池与客户归属不符");
-    assert(dateValid(b.start) && dateValid(b.end) && b.start<=b.end && b.end>=s.date,"请检查有效期");
-    assert(Array.isArray(b.items) && b.items.length,"至少选择一项政策");
-    assert(new Set(b.items.map(x=>x.templateId)).size===b.items.length,"同一模板不可重复选取");
-    const id=next(s,"POL");
-    const items=b.items.map((v,i)=>{
-      const tpl=find(s.templates,v.templateId,"模板"), cap=amount(v.cap,"子额度");
-      const rate=v.rate??tpl.rate;
-      assert(Number.isInteger(rate)&&rate>0&&rate<=10000,"比例须大于0且不超过100%");
-      const threshold=amount(v.threshold??tpl.threshold,"门槛",true);
-      const shopCap=tpl.type==="display"?amount(v.shopCap??tpl.shopCap,"单店上限"):0;
-      return {id:id+"-"+(i+1),templateId:tpl.id,name:tpl.name,type:tpl.type,cap,rate,threshold,shopCap,available:0,held:0,used:0,released:0,periods:{}};
+  const ops = {};
+  ops.submitPolicy = (s, b) => {
+    const c = customer(s, b.customerId);
+    const poolId = b.poolId || c.provincePoolId;
+    assert([c.provincePoolId, c.regionPoolId, c.centerPoolId, "CO"].includes(poolId), "出资池与客户归属不符");
+    assert(dateValid(b.start) && dateValid(b.end) && b.start <= b.end && b.end >= s.date, "请检查有效期");
+    assert(Array.isArray(b.items) && b.items.length, "至少选择一项政策");
+    assert(new Set(b.items.map(x => x.templateId)).size === b.items.length, "同一模板不可重复选取");
+    const id = next(s, "POL");
+    const items = b.items.map((v, i) => {
+      const tpl = find(s.templates, v.templateId, "模板"),
+        cap = amount(v.cap, "子额度");
+      const rate = v.rate ?? tpl.rate;
+      assert(Number.isInteger(rate) && rate > 0 && rate <= 10000, "比例须大于0且不超过100%");
+      const threshold = amount(v.threshold ?? tpl.threshold, "门槛", true);
+      const shopCap = tpl.type === "display" ? amount(v.shopCap ?? tpl.shopCap, "单店上限") : 0;
+      return {
+        id: id + "-" + (i + 1),
+        templateId: tpl.id,
+        name: tpl.name,
+        type: tpl.type,
+        cap,
+        rate,
+        threshold,
+        shopCap,
+        available: 0,
+        held: 0,
+        used: 0,
+        released: 0,
+        periods: {}
+      };
     });
     if (items.some(item => item.type === "rebate")) {
       assert(quarter(b.start) === quarter(b.end), "季返须按自然季度开通，下季度请重新申请并锁定额度");
     }
-    const graceDays=b.graceDays??7; assert(Number.isInteger(graceDays)&&graceDays>=0&&graceDays<=90,"宽限期应为0至90天");
-    s.policies.push({id,name:String(b.name||items.map(i=>i.name).join("＋")),date:s.date,customerId:c.id,poolId,status:"pending",start:b.start,end:b.end,graceDays,transferId:b.transferId||"",cap:items.reduce((a,i)=>a+i.cap,0),items});
+    const graceDays = b.graceDays ?? 7;
+    assert(Number.isInteger(graceDays) && graceDays >= 0 && graceDays <= 90, "宽限期应为0至90天");
+    s.policies.push({
+      id,
+      name: String(b.name || items.map(i => i.name).join("＋")),
+      date: s.date,
+      customerId: c.id,
+      poolId,
+      status: "pending",
+      start: b.start,
+      end: b.end,
+      graceDays,
+      transferId: b.transferId || "",
+      cap: items.reduce((a, i) => a + i.cap, 0),
+      items
+    });
     return id;
   };
-  ops.approvePolicy=(s,b)=>{
-    const p=policy(s,b.id);assert(p.status==="pending"&&s.date<=p.end,"只有有效期内的待审单可以批准");
-    for(const other of s.policies){
-      if(other.id!==p.id && other.customerId===p.customerId && ["scheduled","active"].includes(other.status) && other.start<=p.end && p.start<=other.end)
-        assert(!other.items.some(i=>p.items.some(j=>j.templateId===i.templateId)),"同客户、同模板有效期重叠，请调整条件");
+  ops.approvePolicy = (s, b) => {
+    const p = policy(s, b.id);
+    assert(p.status === "pending" && s.date <= p.end, "只有有效期内的待审单可以批准");
+    for (const other of s.policies) {
+      if (other.id !== p.id && other.customerId === p.customerId && ["scheduled", "active"].includes(other.status) && other.start <= p.end && p.start <= other.end) assert(!other.items.some(i => p.items.some(j => j.templateId === i.templateId)), "同客户、同模板有效期重叠，请调整条件");
     }
-    reserve(s,p.poolId,p.cap,p.transferId,p.id,"开通政策");
-    p.items.forEach(i=>i.available=i.cap);
-    p.status=p.start>s.date?"scheduled":"active";return p.id;
+    reserve(s, p.poolId, p.cap, p.transferId, p.id, "开通政策");
+    p.items.forEach(i => i.available = i.cap);
+    p.status = p.start > s.date ? "scheduled" : "active";
+    return p.id;
   };
-  ops.rejectPolicy=(s,b)=>{const p=policy(s,b.id);assert(p.status==="pending","单据状态不支持驳回");p.status="rejected";return p.id;};
-  ops.expirePolicy=(s,b)=>{const p=policy(s,b.id);assert(["active","scheduled"].includes(p.status),"当前政策不可终止");p.end=s.date;p.status="expired";return p.id;};
-  ops.closePolicy=(s,b)=>{
-    const p=policy(s,b.id);assert(p.status==="expired","请先终止政策或等待到期");
-    assert(p.items.every(i=>i.held===0),"尚有费用或返利待结算，请先核销或撤销");
-    const n=p.items.reduce((a,i)=>a+i.available,0);
-    release(s,p.poolId,n,p.transferId,p.id,"政策结案");p.items.forEach(i=>{i.released+=i.available;i.available=0;});p.status="closed";return p.id;
+  ops.rejectPolicy = (s, b) => {
+    const p = policy(s, b.id);
+    assert(p.status === "pending", "单据状态不支持驳回");
+    p.status = "rejected";
+    return p.id;
   };
-  ops.advanceDate=(s,b)=>{assert(dateValid(b.date)&&b.date>=s.date,"演示日期只允许前进");s.date=b.date;syncDates(s);return b.date;};
-  ops.submitTransfer=(s,b)=>{
-    pool(s,b.fromId);pool(s,b.toId);assert(b.fromId!==b.toId,"来源和目标池必须不同");
-    assert(["general","special"].includes(b.mode),"请选择调拨类型");const n=amount(b.amount);
-    assert(String(b.purpose||"").trim(),"请填写调拨用途");
-    const t={id:next(s,"TR"),date:s.date,fromId:b.fromId,toId:b.toId,mode:b.mode,purpose:b.purpose,amount:n,status:"pending",remaining:0,recovered:0};
-    s.transfers.push(t);return t.id;
+  ops.expirePolicy = (s, b) => {
+    const p = policy(s, b.id);
+    assert(["active", "scheduled"].includes(p.status), "当前政策不可终止");
+    p.end = s.date;
+    p.status = "expired";
+    return p.id;
   };
-  ops.approveTransfer=(s,b)=>{
-    const t=transfer(s,b.id);assert(t.status==="pending","当前调拨单不可审批");refresh(s);
-    assert(pool(s,t.fromId).free>=t.amount,"来源池可调出余额不足");
-    t.status="approved";t.remaining=t.mode==="special"?t.amount:0;
-    post(s,t.fromId,-t.amount,0,0,"调拨转出",t.id,t.purpose);
-    post(s,t.toId,t.amount,0,0,"调拨转入",t.id,t.purpose);return t.id;
+  ops.closePolicy = (s, b) => {
+    const p = policy(s, b.id);
+    assert(p.status === "expired", "请先终止政策或等待到期");
+    assert(p.items.every(i => i.held === 0), "尚有费用或返利待结算，请先核销或撤销");
+    const n = p.items.reduce((a, i) => a + i.available, 0);
+    release(s, p.poolId, n, p.transferId, p.id, "政策结案");
+    p.items.forEach(i => {
+      i.released += i.available;
+      i.available = 0;
+    });
+    p.status = "closed";
+    return p.id;
   };
-  ops.rejectTransfer=(s,b)=>{const t=transfer(s,b.id);assert(t.status==="pending","当前调拨单不可驳回");t.status="rejected";return t.id;};
-  ops.recoverTransfer=(s,b)=>{
-    const t=transfer(s,b.id);assert(t.mode==="special"&&t.status==="approved","仅已批准的专项可收回");
-    assert(!s.policies.some(p=>p.transferId===t.id&&!["closed","rejected"].includes(p.status)),"专项仍有关联政策待结案");
-    assert(!s.expenses.some(e=>e.transferId===t.id&&!["settled","rejected"].includes(e.status)),"专项仍有关联费用待结清");
-    const n=t.remaining;assert(pool(s,t.toId).available>=n,"目标池有缺口，须补足再收回");
-    t.status="recovered";t.remaining=0;t.recovered=n;
-    post(s,t.toId,-n,0,0,"专项结余退回",t.id,t.purpose);post(s,t.fromId,n,0,0,"专项结余收回",t.id,t.purpose);
+  ops.advanceDate = (s, b) => {
+    assert(dateValid(b.date) && b.date >= s.date, "演示日期只允许前进");
+    s.date = b.date;
+    syncDates(s);
+    return b.date;
+  };
+  ops.submitTransfer = (s, b) => {
+    pool(s, b.fromId);
+    pool(s, b.toId);
+    assert(b.fromId !== b.toId, "来源和目标池必须不同");
+    assert(["general", "special"].includes(b.mode), "请选择调拨类型");
+    const n = amount(b.amount);
+    assert(String(b.purpose || "").trim(), "请填写调拨用途");
+    const t = {
+      id: next(s, "TR"),
+      date: s.date,
+      fromId: b.fromId,
+      toId: b.toId,
+      mode: b.mode,
+      purpose: b.purpose,
+      amount: n,
+      status: "pending",
+      remaining: 0,
+      recovered: 0
+    };
+    s.transfers.push(t);
     return t.id;
   };
-  function receiptOK(s,e){
-    if(!e.proof)return;
+  ops.approveTransfer = (s, b) => {
+    const t = transfer(s, b.id);
+    assert(t.status === "pending", "当前调拨单不可审批");
+    refresh(s);
+    assert(pool(s, t.fromId).free >= t.amount, "来源池可调出余额不足");
+    t.status = "approved";
+    t.remaining = t.mode === "special" ? t.amount : 0;
+    post(s, t.fromId, -t.amount, 0, 0, "调拨转出", t.id, t.purpose);
+    post(s, t.toId, t.amount, 0, 0, "调拨转入", t.id, t.purpose);
+    return t.id;
+  };
+  ops.rejectTransfer = (s, b) => {
+    const t = transfer(s, b.id);
+    assert(t.status === "pending", "当前调拨单不可驳回");
+    t.status = "rejected";
+    return t.id;
+  };
+  ops.recoverTransfer = (s, b) => {
+    const t = transfer(s, b.id);
+    assert(t.mode === "special" && t.status === "approved", "仅已批准的专项可收回");
+    assert(!s.policies.some(p => p.transferId === t.id && !["closed", "rejected"].includes(p.status)), "专项仍有关联政策待结案");
+    assert(!s.expenses.some(e => e.transferId === t.id && !["settled", "rejected"].includes(e.status)), "专项仍有关联费用待结清");
+    const n = t.remaining;
+    assert(pool(s, t.toId).available >= n, "目标池有缺口，须补足再收回");
+    t.status = "recovered";
+    t.remaining = 0;
+    t.recovered = n;
+    post(s, t.toId, -n, 0, 0, "专项结余退回", t.id, t.purpose);
+    post(s, t.fromId, n, 0, 0, "专项结余收回", t.id, t.purpose);
+    return t.id;
+  };
+  function receiptOK(s, e) {
+    if (!e.proof) return;
     amount(e.proofGross, "本笔凭证分摊的费用原值");
     assert(e.proofGross <= e.gross, "本笔凭证分摊原值超过所报费用原额");
-    const same = s.expenses.filter(row =>
-      row.id !== e.id && row.status !== "rejected" && normalized(row.proof) === normalized(e.proof)
-    );
+    const same = s.expenses.filter(row => row.id !== e.id && row.status !== "rejected" && normalized(row.proof) === normalized(e.proof));
     assert(!same.some(row => row.proofTotal !== e.proofTotal), "该凭证已登记，面额不一致");
     const allocated = same.reduce((sum, row) => sum + row.proofGross, 0);
     assert(allocated + e.proofGross <= e.proofTotal, "同一凭证累计费用原值超过面额，请核对已分摊事项");
-
   }
-  ops.submitExpense=(s,b)=>{
-    const c=customer(s,b.customerId), n=amount(b.amount), gross=amount(b.gross??n,"原费用");
-    assert(TYPES.includes(b.type),"费用类型无效");assert(n<=gross,"公司承担额超过费用原额");
-    const fact=normalized(b.fact);assert(fact,"请填写实际事项唯一编号");
-    const prev=s.expenses.find(x=>x.status!=="rejected" && normalized(x.fact)===fact);
-    assert(!prev,"事项已登记"+(prev?"："+prev.id:""));
-    assert(!s.orders.some(o=>normalized(o.id)===fact||normalized(o.reference)===fact),"原订单已记录优惠，请核对来源");
-    assert(!s.policies.some(p=>p.items.some(i=>Object.values(i.periods).some(q=>normalized(q.settlementId)===fact))),"返利已生成结算明细");
-    const receipt=String(b.proof||"").trim(),period=String(b.period||s.date.slice(0,7));
-    const shop=String(b.shop||"").trim(), id=next(s,"EXP");
-    const e={id,date:s.date,customerId:c.id,poolId:b.poolId||c.provincePoolId,type:b.type,amount:n,gross,held:n,used:0,status:"pending",fact:String(b.fact).trim(),proof:receipt,proofGross:amount(b.proofGross??gross,"本笔凭证费用原值"),proofTotal:amount(b.proofTotal??gross,"凭证面额"),shop,period,policyId:b.policyId||"",itemId:b.itemId||"",transferId:b.transferId||"",overrideReason:String(b.overrideReason||"").trim(),supplement:"",released:0};
-    if(e.policyId){
-      const p=policy(s,e.policyId), it=itemOf(p,e.itemId);
-      assert(open(p)&&p.customerId===c.id,"引用政策未生效或与客户不匹配");
-      assert(e.type==="陈列费用"&&it.type==="display","该政策仅支持陈列费用申请");
-      e.poolId=p.poolId;e.transferId=p.transferId;assert(shop,"请填写门店名称或编号");
-      assert(n<=Math.round(gross*it.rate/10000),"申请超过按政策比例计算的可支持额");
-      const taken=s.expenses.filter(x=>x.itemId===it.id&&normalized(x.shop)===normalized(shop)&&x.period===period).reduce((a,x)=>a+x.used+x.held,0);
-      assert(n+taken<=it.shopCap,"该门店本期累计超出支持上限");
-      freezeItem(s,p,it,n,id,"政策内申请");
-    }else{
-      assert(!e.itemId,"请选择关联政策");assert([c.provincePoolId,c.regionPoolId,c.centerPoolId,"CO"].includes(e.poolId),"出资池与客户归属不符");
-      if(e.type==="陈列费用" && s.policies.some(p=>p.customerId===c.id&&open(p)&&p.items.some(i=>i.type==="display")))
-        assert(e.overrideReason,"已命中陈列政策。独立出资须填写例外审批依据");
-      reserve(s,e.poolId,n,e.transferId,id,"独立费用提交");
+  ops.submitExpense = (s, b) => {
+    const c = customer(s, b.customerId),
+      n = amount(b.amount),
+      gross = amount(b.gross ?? n, "原费用");
+    assert(TYPES.includes(b.type), "费用类型无效");
+    assert(n <= gross, "公司承担额超过费用原额");
+    const fact = normalized(b.fact);
+    assert(fact, "请填写实际事项唯一编号");
+    const prev = s.expenses.find(x => x.status !== "rejected" && normalized(x.fact) === fact);
+    assert(!prev, "事项已登记" + (prev ? "：" + prev.id : ""));
+    assert(!s.orders.some(o => normalized(o.id) === fact || normalized(o.reference) === fact), "原订单已记录优惠，请核对来源");
+    assert(!s.policies.some(p => p.items.some(i => Object.values(i.periods).some(q => normalized(q.settlementId) === fact))), "返利已生成结算明细");
+    const receipt = String(b.proof || "").trim(),
+      period = String(b.period || s.date.slice(0, 7));
+    const shop = String(b.shop || "").trim(),
+      id = next(s, "EXP");
+    const e = {
+      id,
+      date: s.date,
+      customerId: c.id,
+      poolId: b.poolId || c.provincePoolId,
+      type: b.type,
+      amount: n,
+      gross,
+      held: n,
+      used: 0,
+      status: "pending",
+      fact: String(b.fact).trim(),
+      proof: receipt,
+      proofGross: amount(b.proofGross ?? gross, "本笔凭证费用原值"),
+      proofTotal: amount(b.proofTotal ?? gross, "凭证面额"),
+      shop,
+      period,
+      policyId: b.policyId || "",
+      itemId: b.itemId || "",
+      transferId: b.transferId || "",
+      overrideReason: String(b.overrideReason || "").trim(),
+      supplement: "",
+      released: 0
+    };
+    if (e.policyId) {
+      const p = policy(s, e.policyId),
+        it = itemOf(p, e.itemId);
+      assert(open(p) && p.customerId === c.id, "引用政策未生效或与客户不匹配");
+      assert(e.type === "陈列费用" && it.type === "display", "该政策仅支持陈列费用申请");
+      e.poolId = p.poolId;
+      e.transferId = p.transferId;
+      assert(shop, "请填写门店名称或编号");
+      assert(n <= Math.round(gross * it.rate / 10000), "申请超过按政策比例计算的可支持额");
+      const taken = s.expenses.filter(x => x.itemId === it.id && normalized(x.shop) === normalized(shop) && x.period === period).reduce((a, x) => a + x.used + x.held, 0);
+      assert(n + taken <= it.shopCap, "该门店本期累计超出支持上限");
+      freezeItem(s, p, it, n, id, "政策内申请");
+    } else {
+      assert(!e.itemId, "请选择关联政策");
+      assert([c.provincePoolId, c.regionPoolId, c.centerPoolId, "CO"].includes(e.poolId), "出资池与客户归属不符");
+      if (e.type === "陈列费用" && s.policies.some(p => p.customerId === c.id && open(p) && p.items.some(i => i.type === "display"))) assert(e.overrideReason, "已命中陈列政策。独立出资须填写例外审批依据");
+      reserve(s, e.poolId, n, e.transferId, id, "独立费用提交");
     }
-    receiptOK(s,e);s.expenses.push(e);return id;
-  };
-  ops.approveExpense=(s,b)=>{const e=expense(s,b.id);assert(e.status==="pending","只有待审费用可以批准");e.status="approved";return e.id;};
-  function releaseExpense(s,e,n){
-    if(!n)return;
-    if(e.policyId){const p=policy(s,e.policyId);unhold(s,p,itemOf(p,e.itemId),n,e.id);}
-    else release(s,e.poolId,n,e.transferId,e.id,"费用解冻");
-    e.held-=n;e.released+=n;
-  }
-  ops.rejectExpense=(s,b)=>{const e=expense(s,b.id);assert(["pending","approved","partial"].includes(e.status),"当前费用已完结");releaseExpense(s,e,e.held);e.status=e.used?"settled":"rejected";return e.id;};
-  ops.attachProof=(s,b)=>{
-    const e=expense(s,b.id);assert(["pending","approved","partial"].includes(e.status),"当前单据不可补证");
-    if(e.policyId){const p=policy(s,e.policyId);assert(s.date<=afterDays(p.end,p.graceDays),"已超补证宽限期，须处理原在途责任");}
-    assert(!e.used,"已核销的凭证不可替换");assert(String(b.proof||"").trim(),"请填写凭证编号");
-    e.proof=String(b.proof).trim();e.proofGross=amount(b.proofGross??e.proofGross,"本笔凭证费用原值");e.proofTotal=amount(b.proofTotal??e.proofTotal,"凭证面额");receiptOK(s,e);return e.id;
-  };
-  ops.settleExpense=(s,b)=>{
-    const e=expense(s,b.id);assert(["approved","partial"].includes(e.status),"仅已批准费用可核销");
-    const n=amount(b.amount,"本次核销额",b.final===true);
-    assert(n<=e.held,"超出剩余预留，须补批差额");if(n)assert(e.proof,"请先补齐凭证");
-    if(n){
-      const item=e.policyId?itemOf(policy(s,e.policyId),e.itemId):null;
-      const limit=item?Math.round(e.proofGross*item.rate/10000):e.proofGross;
-      assert(e.used+n<=limit,"超过本笔凭证可核金额，按实际分摊费用及支持比例最多核销 "+(limit/100).toFixed(2)+" 元");
-    }
-    if(n && e.policyId){const p=policy(s,e.policyId);useItem(s,p,itemOf(p,e.itemId),n,e.id);}
-    else if(n)post(s,e.poolId,0,-n,n,"独立费用核销",e.id,e.type);
-    e.held-=n;e.used+=n;
-    if(b.final===true)releaseExpense(s,e,e.held);
-    e.status=e.held?"partial":"settled";return e.id;
-  };
-  ops.supplementExpense=(s,b)=>{
-    const e=expense(s,b.id);assert(["approved","partial"].includes(e.status),"仅未结清费用可申请补批");assert(!e.supplement,"已有待审批追加额");
-    const n=amount(b.amount);assert(n+e.amount<=e.gross,"累计超过原费用，须复核原单");
-    e.supplement={amount:n,reason:String(b.reason||"金额追加")};return e.id;
-  };
-  ops.approveSupplement=(s,b)=>{
-    const e=expense(s,b.id);assert(e.supplement&&["approved","partial"].includes(e.status),"无有效待补批申请");const n=e.supplement.amount;
-    if(e.policyId){
-      const p=policy(s,e.policyId),it=itemOf(p,e.itemId);assert(open(p),"政策已到期，不能新增支持额");
-      const taken=s.expenses.filter(x=>x.itemId===it.id&&normalized(x.shop)===normalized(e.shop)&&x.period===e.period).reduce((a,x)=>a+x.used+x.held,0);
-      assert(e.amount+n<=Math.round(e.gross*it.rate/10000)&&taken+n<=it.shopCap,"追加后超过政策支持上限");
-      freezeItem(s,p,it,n,e.id,"政策费用追加");
-    }else reserve(s,e.poolId,n,e.transferId,e.id,"独立费用追加");
-    e.amount+=n;e.held+=n;e.supplement="";receiptOK(s,e);return e.id;
-  };
-  function entitlement(s, customerId, pId, iId, type){
-    if(!iId)return null;
-    const p=policy(s,pId),it=itemOf(p,iId);
-    assert(open(p)&&p.customerId===customerId&&it.type===type,"所选政策与订单不匹配或已到期");
-    return {p,it};
-  }
-  function quarter(date){return date.slice(0,4)+"Q"+Math.ceil(Number(date.slice(5,7))/3);}
-  function applyRebate(s,p,it,period,source){
-    const sales=s.orders.filter(o=>o.rebateItemId===it.id&&o.quarter===period).reduce((a,o)=>a+o.net-o.returnedNet,0);
-    const rec=it.periods[period]||(it.periods[period]={period,held:0,used:0,base:0,settlementId:""});
-    const outstanding=s.recoveries.find(x=>x.itemId===it.id&&x.period===period&&x.status==="pending");
-    const otherCommitted=Object.values(it.periods).filter(q=>q!==rec).reduce((a,q)=>a+q.held+q.used,0);
-    const target=sales>=it.threshold?Math.min(Math.max(0,it.cap-otherCommitted),Math.round(sales*it.rate/10000)):0;
-    rec.base=sales;
-    const hold=Math.max(0,target-rec.used), delta=hold-rec.held;
-    if(delta>0){assert(!["closed","rejected"].includes(p.status),"已结案政策不能新增预留");freezeItem(s,p,it,delta,source,"累计采购返利预提");}
-    if(delta<0)unhold(s,p,it,-delta,source);
-    rec.held=hold;
-    const excess=Math.max(0,rec.used-target);
-    if(outstanding){outstanding.amount=excess;if(!excess)outstanding.status="cancelled";}
-    else if(excess)s.recoveries.push({id:next(s,"RC"),customerId:p.customerId,policyId:p.id,itemId:it.id,period,amount:excess,status:"pending",date:s.date,sourceId:source});
-  }
-  ops.shipOrder=(s,b)=>{
-    const c=customer(s,b.customerId),gross=amount(b.gross,"订单金额"),id=next(s,"ORD");
-    if(b.reference)assert(!s.orders.some(o=>normalized(o.reference)===normalized(b.reference)),"该发货来源单号已经入账");
-    const disc=entitlement(s,c.id,b.policyId,b.discountItemId,"discount");
-    const rebate=entitlement(s,c.id,b.policyId,b.rebateItemId,"rebate");
-    let discount=0;
-    if(disc){
-      assert(!s.orders.some(o=>o.customerId===c.id),"客户已有发货记录，不符合首单资格");
-      assert(gross>=disc.it.threshold,"订单未达到首单优惠门槛");
-      discount=Math.round(gross*disc.it.rate/10000);
-      if(discount){freezeItem(s,disc.p,disc.it,discount,id,"订单优惠预留");useItem(s,disc.p,disc.it,discount,id);}
-    }
-    const net=gross-discount;
-    const total=Math.round(net*0.03), shares=[Math.round(total*.1),Math.round(total*.2),Math.round(total*.3)];
-    shares.push(total-shares.reduce((a,x)=>a+x,0));
-    const allocation=["CO",c.centerPoolId,c.regionPoolId,c.provincePoolId].map((poolId,j)=>({poolId,amount:shares[j],returned:0}));
-    const o={id,reference:String(b.reference||id),date:s.date,customerId:c.id,gross,net,discount,returned:0,returnedNet:0,returnedDiscount:0,status:"shipped",policyId:b.policyId||"",discountItemId:b.discountItemId||"",rebateItemId:b.rebateItemId||"",quarter:quarter(s.date),allocation,returns:[]};
-    s.orders.push(o);allocation.forEach(a=>post(s,a.poolId,a.amount,0,0,"订单入池",id,"发货净额×3%"));
-    if(rebate)applyRebate(s,rebate.p,rebate.it,o.quarter,id);
+    receiptOK(s, e);
+    s.expenses.push(e);
     return id;
   };
-  function undoUse(s,p,it,n,source,kind){
-    if(!n)return;
-    assert(it.used>=n,"冲回额超过已用");it.used-=n;
-    if(p.status==="closed"){
-      it.released+=n;
-      const t=p.transferId?transfer(s,p.transferId):null;
-      post(s,p.poolId,n,0,-n,kind,source,"已结案权益冲回",{policyId:p.id,itemId:it.id});
-      if(t && t.status==="approved")t.remaining+=n;
-      else if(t && t.status==="recovered"){
-        post(s,p.poolId,-n,0,0,"专项追加退回",source,t.purpose);
-        post(s,t.fromId,n,0,0,"专项追加收回",source,t.purpose);
-        t.recovered+=n;
+  ops.approveExpense = (s, b) => {
+    const e = expense(s, b.id);
+    assert(e.status === "pending", "只有待审费用可以批准");
+    e.status = "approved";
+    return e.id;
+  };
+  function releaseExpense(s, e, n) {
+    if (!n) return;
+    if (e.policyId) {
+      const p = policy(s, e.policyId);
+      unhold(s, p, itemOf(p, e.itemId), n, e.id);
+    } else release(s, e.poolId, n, e.transferId, e.id, "费用解冻");
+    e.held -= n;
+    e.released += n;
+  }
+  ops.rejectExpense = (s, b) => {
+    const e = expense(s, b.id);
+    assert(["pending", "approved", "partial"].includes(e.status), "当前费用已完结");
+    releaseExpense(s, e, e.held);
+    e.status = e.used ? "settled" : "rejected";
+    return e.id;
+  };
+  ops.attachProof = (s, b) => {
+    const e = expense(s, b.id);
+    assert(["pending", "approved", "partial"].includes(e.status), "当前单据不可补证");
+    if (e.policyId) {
+      const p = policy(s, e.policyId);
+      assert(s.date <= afterDays(p.end, p.graceDays), "已超补证宽限期，须处理原在途责任");
+    }
+    assert(!e.used, "已核销的凭证不可替换");
+    assert(String(b.proof || "").trim(), "请填写凭证编号");
+    e.proof = String(b.proof).trim();
+    e.proofGross = amount(b.proofGross ?? e.proofGross, "本笔凭证费用原值");
+    e.proofTotal = amount(b.proofTotal ?? e.proofTotal, "凭证面额");
+    receiptOK(s, e);
+    return e.id;
+  };
+  ops.settleExpense = (s, b) => {
+    const e = expense(s, b.id);
+    assert(["approved", "partial"].includes(e.status), "仅已批准费用可核销");
+    const n = amount(b.amount, "本次核销额", b.final === true);
+    assert(n <= e.held, "超出剩余预留，须补批差额");
+    if (n) assert(e.proof, "请先补齐凭证");
+    if (n) {
+      const item = e.policyId ? itemOf(policy(s, e.policyId), e.itemId) : null;
+      const limit = item ? Math.round(e.proofGross * item.rate / 10000) : e.proofGross;
+      assert(e.used + n <= limit, "超过本笔凭证可核金额，按实际分摊费用及支持比例最多核销 " + (limit / 100).toFixed(2) + " 元");
+    }
+    if (n && e.policyId) {
+      const p = policy(s, e.policyId);
+      useItem(s, p, itemOf(p, e.itemId), n, e.id);
+    } else if (n) post(s, e.poolId, 0, -n, n, "独立费用核销", e.id, e.type);
+    e.held -= n;
+    e.used += n;
+    if (b.final === true) releaseExpense(s, e, e.held);
+    e.status = e.held ? "partial" : "settled";
+    return e.id;
+  };
+  ops.supplementExpense = (s, b) => {
+    const e = expense(s, b.id);
+    assert(["approved", "partial"].includes(e.status), "仅未结清费用可申请补批");
+    assert(!e.supplement, "已有待审批追加额");
+    const n = amount(b.amount);
+    assert(n + e.amount <= e.gross, "累计超过原费用，须复核原单");
+    e.supplement = {
+      amount: n,
+      reason: String(b.reason || "金额追加")
+    };
+    return e.id;
+  };
+  ops.approveSupplement = (s, b) => {
+    const e = expense(s, b.id);
+    assert(e.supplement && ["approved", "partial"].includes(e.status), "无有效待补批申请");
+    const n = e.supplement.amount;
+    if (e.policyId) {
+      const p = policy(s, e.policyId),
+        it = itemOf(p, e.itemId);
+      assert(open(p), "政策已到期，不能新增支持额");
+      const taken = s.expenses.filter(x => x.itemId === it.id && normalized(x.shop) === normalized(e.shop) && x.period === e.period).reduce((a, x) => a + x.used + x.held, 0);
+      assert(e.amount + n <= Math.round(e.gross * it.rate / 10000) && taken + n <= it.shopCap, "追加后超过政策支持上限");
+      freezeItem(s, p, it, n, e.id, "政策费用追加");
+    } else reserve(s, e.poolId, n, e.transferId, e.id, "独立费用追加");
+    e.amount += n;
+    e.held += n;
+    e.supplement = "";
+    receiptOK(s, e);
+    return e.id;
+  };
+  function entitlement(s, customerId, pId, iId, type) {
+    if (!iId) return null;
+    const p = policy(s, pId),
+      it = itemOf(p, iId);
+    assert(open(p) && p.customerId === customerId && it.type === type, "所选政策与订单不匹配或已到期");
+    return {
+      p,
+      it
+    };
+  }
+  function quarter(date) {
+    return date.slice(0, 4) + "Q" + Math.ceil(Number(date.slice(5, 7)) / 3);
+  }
+  function applyRebate(s, p, it, period, source) {
+    const sales = s.orders.filter(o => o.rebateItemId === it.id && o.quarter === period).reduce((a, o) => a + o.net - o.returnedNet, 0);
+    const rec = it.periods[period] || (it.periods[period] = {
+      period,
+      held: 0,
+      used: 0,
+      base: 0,
+      settlementId: ""
+    });
+    const outstanding = s.recoveries.find(x => x.itemId === it.id && x.period === period && x.status === "pending");
+    const otherCommitted = Object.values(it.periods).filter(q => q !== rec).reduce((a, q) => a + q.held + q.used, 0);
+    const target = sales >= it.threshold ? Math.min(Math.max(0, it.cap - otherCommitted), Math.round(sales * it.rate / 10000)) : 0;
+    rec.base = sales;
+    const hold = Math.max(0, target - rec.used),
+      delta = hold - rec.held;
+    if (delta > 0) {
+      assert(!["closed", "rejected"].includes(p.status), "已结案政策不能新增预留");
+      freezeItem(s, p, it, delta, source, "累计采购返利预提");
+    }
+    if (delta < 0) unhold(s, p, it, -delta, source);
+    rec.held = hold;
+    const excess = Math.max(0, rec.used - target);
+    if (outstanding) {
+      outstanding.amount = excess;
+      if (!excess) outstanding.status = "cancelled";
+    } else if (excess) s.recoveries.push({
+      id: next(s, "RC"),
+      customerId: p.customerId,
+      policyId: p.id,
+      itemId: it.id,
+      period,
+      amount: excess,
+      status: "pending",
+      date: s.date,
+      sourceId: source
+    });
+  }
+  ops.shipOrder = (s, b) => {
+    const c = customer(s, b.customerId),
+      gross = amount(b.gross, "订单金额"),
+      id = next(s, "ORD");
+    if (b.reference) assert(!s.orders.some(o => normalized(o.reference) === normalized(b.reference)), "该发货来源单号已经入账");
+    const disc = entitlement(s, c.id, b.policyId, b.discountItemId, "discount");
+    // 本地样例中的季度政策覆盖该客户全部适用商品，满足条件的发货自动累计。
+    const quarterlyPolicies = s.policies.filter(policy => policy.customerId === c.id && open(policy));
+    const rebateGrant = quarterlyPolicies.find(policy => policy.items.some(item => item.type === "rebate" && (!b.rebateItemId || item.id === b.rebateItemId)));
+    if (b.rebateItemId) assert(rebateGrant, "指定季度返利已失效或与客户不符");
+    const rebateItem = rebateGrant?.items.find(item => item.type === "rebate");
+    const rebate = rebateItem ? {
+      p: rebateGrant,
+      it: rebateItem
+    } : null;
+    let discount = 0;
+    if (disc) {
+      assert(!s.orders.some(o => o.customerId === c.id), "客户已有发货记录，不符合首单资格");
+      assert(gross >= disc.it.threshold, "订单未达到首单优惠门槛");
+      discount = Math.round(gross * disc.it.rate / 10000);
+      if (discount) {
+        freezeItem(s, disc.p, disc.it, discount, id, "订单优惠预留");
+        useItem(s, disc.p, disc.it, discount, id);
       }
-    }else{
-      it.available+=n;post(s,p.poolId,0,n,-n,kind,source,"退回原政策子项",{policyId:p.id,itemId:it.id});
+    }
+    const net = gross - discount;
+    const total = Math.round(net * 0.03),
+      shares = [Math.round(total * .1), Math.round(total * .2), Math.round(total * .3)];
+    shares.push(total - shares.reduce((a, x) => a + x, 0));
+    const allocation = ["CO", c.centerPoolId, c.regionPoolId, c.provincePoolId].map((poolId, j) => ({
+      poolId,
+      amount: shares[j],
+      returned: 0
+    }));
+    const o = {
+      id,
+      reference: String(b.reference || id),
+      date: s.date,
+      customerId: c.id,
+      gross,
+      net,
+      discount,
+      returned: 0,
+      returnedNet: 0,
+      returnedDiscount: 0,
+      status: "shipped",
+      policyId: b.policyId || "",
+      discountItemId: b.discountItemId || "",
+      rebatePolicyId: rebate?.p.id || "",
+      rebateItemId: rebate?.it.id || "",
+      quarter: quarter(s.date),
+      allocation,
+      returns: []
+    };
+    s.orders.push(o);
+    allocation.forEach(a => post(s, a.poolId, a.amount, 0, 0, "订单入池", id, "发货净额×3%"));
+    if (rebate) applyRebate(s, rebate.p, rebate.it, o.quarter, id);
+    return id;
+  };
+  function undoUse(s, p, it, n, source, kind) {
+    if (!n) return;
+    assert(it.used >= n, "冲回额超过已用");
+    it.used -= n;
+    if (p.status === "closed") {
+      it.released += n;
+      const t = p.transferId ? transfer(s, p.transferId) : null;
+      post(s, p.poolId, n, 0, -n, kind, source, "已结案权益冲回", {
+        policyId: p.id,
+        itemId: it.id
+      });
+      if (t && t.status === "approved") t.remaining += n;else if (t && t.status === "recovered") {
+        post(s, p.poolId, -n, 0, 0, "专项追加退回", source, t.purpose);
+        post(s, t.fromId, n, 0, 0, "专项追加收回", source, t.purpose);
+        t.recovered += n;
+      }
+    } else {
+      it.available += n;
+      post(s, p.poolId, 0, n, -n, kind, source, "退回原政策子项", {
+        policyId: p.id,
+        itemId: it.id
+      });
     }
   }
-  ops.returnOrder=(s,b)=>{
-    const o=find(s.orders,b.id,"订单"),n=amount(b.amount,"本次原价退货");
-    assert(o.returned+n<=o.gross,"超过订单剩余可退金额");
-    if(b.reference)assert(!s.orders.some(x=>x.returns.some(y=>y.reference===b.reference)),"该退货来源单已处理");
-    const rid=next(s,"RET"),sum=o.returned+n;
-    const net=Math.round(o.net*sum/o.gross), discount=sum-net, undo=discount-o.returnedDiscount;
-    o.returned=sum;o.returnedNet=net;o.returnedDiscount=discount;o.status=sum===o.gross?"returned":"partial";o.returns.push({id:rid,date:s.date,amount:n,reference:b.reference||rid});
-    o.allocation.forEach(a=>{const cumulative=Math.round(a.amount*sum/o.gross),delta=cumulative-a.returned;a.returned=cumulative;post(s,a.poolId,-delta,0,0,"退货冲回",rid,"原发货 "+o.id,{orderId:o.id});});
-    if(o.discountItemId){const p=policy(s,o.policyId);undoUse(s,p,itemOf(p,o.discountItemId),undo,rid,"订单折让冲回");}
-    if(o.rebateItemId){const p=policy(s,o.policyId);applyRebate(s,p,itemOf(p,o.rebateItemId),o.quarter,rid);}
+  ops.returnOrder = (s, b) => {
+    const o = find(s.orders, b.id, "订单"),
+      n = amount(b.amount, "本次原价退货");
+    assert(o.returned + n <= o.gross, "超过订单剩余可退金额");
+    if (b.reference) assert(!s.orders.some(x => x.returns.some(y => y.reference === b.reference)), "该退货来源单已处理");
+    const rid = next(s, "RET"),
+      sum = o.returned + n;
+    const net = Math.round(o.net * sum / o.gross),
+      discount = sum - net,
+      undo = discount - o.returnedDiscount;
+    o.returned = sum;
+    o.returnedNet = net;
+    o.returnedDiscount = discount;
+    o.status = sum === o.gross ? "returned" : "partial";
+    o.returns.push({
+      id: rid,
+      date: s.date,
+      amount: n,
+      reference: b.reference || rid
+    });
+    o.allocation.forEach(a => {
+      const cumulative = Math.round(a.amount * sum / o.gross),
+        delta = cumulative - a.returned;
+      a.returned = cumulative;
+      post(s, a.poolId, -delta, 0, 0, "退货冲回", rid, "原发货 " + o.id, {
+        orderId: o.id
+      });
+    });
+    if (o.discountItemId) {
+      const p = policy(s, o.policyId);
+      undoUse(s, p, itemOf(p, o.discountItemId), undo, rid, "订单折让冲回");
+    }
+    if (o.rebateItemId) {
+      const p = policy(s, o.rebatePolicyId || o.policyId);
+      applyRebate(s, p, itemOf(p, o.rebateItemId), o.quarter, rid);
+    }
     return rid;
   };
-  ops.settleRebate=(s,b)=>{
-    const p=policy(s,b.id),it=itemOf(p,b.itemId);assert(it.type==="rebate","请选择返利子项");
-    const recs=Object.values(it.periods).filter(q=>q.held>0&&(!b.period||b.period===q.period));
-    assert(recs.length,"没有待确认的返利");const id=next(s,"REB");
-    const ready=recs.filter(q=>q.period<quarter(s.date)||p.end<=s.date||p.status==="expired");
-    assert(ready.length,"尚未到季度结算日或政策截止日");
-    for(const q of ready){const n=q.held;useItem(s,p,it,n,id);q.used+=n;q.held=0;q.settlementId=id;}
+  ops.settleRebate = (s, b) => {
+    const p = policy(s, b.id),
+      it = itemOf(p, b.itemId);
+    assert(it.type === "rebate", "请选择返利子项");
+    const recs = Object.values(it.periods).filter(q => q.held > 0 && (!b.period || b.period === q.period));
+    assert(recs.length, "没有待确认的返利");
+    const id = next(s, "REB");
+    const ready = recs.filter(q => q.period < quarter(s.date) || p.end <= s.date || p.status === "expired");
+    assert(ready.length, "尚未到季度结算日或政策截止日");
+    for (const q of ready) {
+      const n = q.held;
+      useItem(s, p, it, n, id);
+      q.used += n;
+      q.held = 0;
+      q.settlementId = id;
+    }
     return id;
   };
-  ops.confirmRecovery=(s,b)=>{
-    const r=find(s.recoveries,b.id,"追回单");assert(r.status==="pending","追回单已处理");
-    const p=policy(s,r.policyId),it=itemOf(p,r.itemId);undoUse(s,p,it,r.amount,r.id,"返利追回确认");
-    it.periods[r.period].used-=r.amount;r.status="confirmed";return r.id;
+  ops.confirmRecovery = (s, b) => {
+    const r = find(s.recoveries, b.id, "追回单");
+    assert(r.status === "pending", "追回单已处理");
+    const p = policy(s, r.policyId),
+      it = itemOf(p, r.itemId);
+    undoUse(s, p, it, r.amount, r.id, "返利追回确认");
+    it.periods[r.period].used -= r.amount;
+    r.status = "confirmed";
+    return r.id;
   };
-  function validate(s){
+  function validate(s) {
     refresh(s);
-    for(const p of s.pools){
-      const promised=s.policies.filter(x=>x.poolId===p.id&&["active","scheduled","expired"].includes(x.status))
-        .reduce((a,x)=>a+x.items.reduce((v,i)=>v+i.available+i.held,0),0);
-      const direct=s.expenses.filter(x=>x.poolId===p.id&&!x.policyId).reduce((a,e)=>a+e.held,0);
-      assert(p.frozen===promised+direct,"台账校验失败：冻结余额与未结责任不一致");
+    for (const p of s.pools) {
+      const promised = s.policies.filter(x => x.poolId === p.id && ["active", "scheduled", "expired"].includes(x.status)).reduce((a, x) => a + x.items.reduce((v, i) => v + i.available + i.held, 0), 0);
+      const direct = s.expenses.filter(x => x.poolId === p.id && !x.policyId).reduce((a, e) => a + e.held, 0);
+      assert(p.frozen === promised + direct, "台账校验失败：冻结余额与未结责任不一致");
     }
-    for(const p of s.policies.filter(x=>!["pending","rejected"].includes(x.status))){
-      for(const i of p.items)assert(Math.min(i.available,i.held,i.used,i.released)>=0&&i.cap===i.available+i.held+i.used+i.released,"政策子项余额无法核平");
+    for (const p of s.policies.filter(x => !["pending", "rejected"].includes(x.status))) {
+      for (const i of p.items) assert(Math.min(i.available, i.held, i.used, i.released) >= 0 && i.cap === i.available + i.held + i.used + i.released, "政策子项余额无法核平");
     }
   }
-  function seed(){
-    const s=base();
-    for(const op of s.opening){const p=pool(s,op.id);p.available=0;post(s,p.id,op.balance,0,0,"期初建账","OPEN-"+p.id,"试点期初预算");}
-    const p=ops.submitPolicy(s,{name:"江苏悦食冬季合作政策",customerId:"C01",start:"2026-11-01",end:"2026-12-31",items:[{templateId:"first",cap:80000},{templateId:"quarter",cap:100000},{templateId:"display",cap:60000}]});
-    ops.approvePolicy(s,{id:p});
-    const set=policy(s,p).items;
-    ops.shipOrder(s,{customerId:"C01",gross:1000000,policyId:p,discountItemId:set[0].id,rebateItemId:set[1].id,reference:"OMS-2601128"});
-    const ex=ops.submitExpense(s,{customerId:"C01",type:"陈列费用",amount:40000,gross:80000,proof:"PZ-061",shop:"江苏悦食苏州一店",period:"2026-11",fact:"CL-SZ01-2611",policyId:p,itemId:set[2].id});
-    ops.approveExpense(s,{id:ex});
-    ops.submitExpense(s,{customerId:"C02",type:"进场费用",amount:150000,gross:200000,proof:"PZ-072",fact:"JC-HD-011",shop:"餐饮样板店"});
-    ops.submitPolicy(s,{customerId:"C04",name:"私域冬季首单支持",start:"2026-11-30",end:"2026-12-31",items:[{templateId:"first",cap:50000}]});
-    ops.submitTransfer(s,{fromId:"CO",toId:"PR3",mode:"special",amount:300000,purpose:"大客门店冬季进场支持"});
-    validate(s);return s;
+  function seed() {
+    const s = base();
+    for (const op of s.opening) {
+      const p = pool(s, op.id);
+      p.available = 0;
+      post(s, p.id, op.balance, 0, 0, "期初建账", "OPEN-" + p.id, "试点期初预算");
+    }
+    const p = ops.submitPolicy(s, {
+      name: "江苏悦食冬季合作政策",
+      customerId: "C01",
+      start: "2026-11-01",
+      end: "2026-12-31",
+      items: [{
+        templateId: "first",
+        cap: 80000
+      }, {
+        templateId: "quarter",
+        cap: 100000
+      }, {
+        templateId: "display",
+        cap: 60000
+      }]
+    });
+    ops.approvePolicy(s, {
+      id: p
+    });
+    const set = policy(s, p).items;
+    ops.shipOrder(s, {
+      customerId: "C01",
+      gross: 1000000,
+      policyId: p,
+      discountItemId: set[0].id,
+      rebateItemId: set[1].id,
+      reference: "OMS-2601128"
+    });
+    const ex = ops.submitExpense(s, {
+      customerId: "C01",
+      type: "陈列费用",
+      amount: 40000,
+      gross: 80000,
+      proof: "PZ-061",
+      shop: "江苏悦食苏州一店",
+      period: "2026-11",
+      fact: "CL-SZ01-2611",
+      policyId: p,
+      itemId: set[2].id
+    });
+    ops.approveExpense(s, {
+      id: ex
+    });
+    ops.submitExpense(s, {
+      customerId: "C02",
+      type: "进场费用",
+      amount: 150000,
+      gross: 200000,
+      proof: "PZ-072",
+      fact: "JC-HD-011",
+      shop: "餐饮样板店"
+    });
+    ops.submitPolicy(s, {
+      customerId: "C04",
+      name: "私域冬季首单支持",
+      start: "2026-11-30",
+      end: "2026-12-31",
+      items: [{
+        templateId: "first",
+        cap: 50000
+      }]
+    });
+    ops.submitTransfer(s, {
+      fromId: "CO",
+      toId: "PR3",
+      mode: "special",
+      amount: 300000,
+      purpose: "大客门店冬季进场支持"
+    });
+    validate(s);
+    return s;
   }
   let persistentStorage = true;
-  function read(){
-    if(!persistentStorage) return null;
-    try{const raw=host.localStorage.getItem(STORAGE_KEY);if(raw){const s=JSON.parse(raw);if(s.version===4){validate(s);return s;}}}catch(e){/* File preview or private storage. */}
+  function read() {
+    if (!persistentStorage) return null;
+    try {
+      const raw = host.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const s = JSON.parse(raw);
+        if (s.version === 4) {
+          validate(s);
+          return s;
+        }
+      }
+    } catch (e) {/* File preview or private storage. */}
     return null;
   }
-  let state=read()||seed();
-  function write(s){
+  let state = read() || seed();
+  function write(s) {
     validate(s);
     try {
-      if(host.localStorage)host.localStorage.setItem(STORAGE_KEY,JSON.stringify(s));
+      if (host.localStorage) host.localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
     } catch (error) {
-      persistentStorage=false;
+      persistentStorage = false;
     }
-    state=s;
+    state = s;
   }
-  function act(name,payload={}){
-    try{
-      assert(Object.prototype.hasOwnProperty.call(ops,name),"不支持的操作");
-      const s=copy(read()||state);
-      if(payload.requestId){
-        const k=name+":"+payload.requestId,prior=s.events[k];
-        if(prior){assert(prior.payload===JSON.stringify(payload),"重复请求的内容不一致");return {ok:true,id:prior.id,data:copy(s)};}
+  function act(name, payload = {}) {
+    try {
+      assert(Object.prototype.hasOwnProperty.call(ops, name), "不支持的操作");
+      const s = copy(read() || state);
+      if (payload.requestId) {
+        const k = name + ":" + payload.requestId,
+          prior = s.events[k];
+        if (prior) {
+          assert(prior.payload === JSON.stringify(payload), "重复请求的内容不一致");
+          return {
+            ok: true,
+            id: prior.id,
+            data: copy(s)
+          };
+        }
       }
       syncDates(s);
-      const id=ops[name](s,payload);
-      if(payload.requestId)s.events[name+":"+payload.requestId]={id,payload:JSON.stringify(payload)};
-      write(s);return {ok:true,id,data:copy(s)};
-    }catch(error){return {ok:false,error:error.message};}
+      const id = ops[name](s, payload);
+      if (payload.requestId) s.events[name + ":" + payload.requestId] = {
+        id,
+        payload: JSON.stringify(payload)
+      };
+      write(s);
+      return {
+        ok: true,
+        id,
+        data: copy(s)
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        error: error.message
+      };
+    }
   }
-  const api={getState:()=>copy(read()||state),act,seed:()=>copy(seed()),reset:()=>{const s=seed();write(s);return copy(s);},expenseTypes:TYPES.slice()};
-  host.TGX=api;
-  if(typeof module!=="undefined" && module.exports)module.exports=api;
-})(typeof window!=="undefined"?window:globalThis);
-
+  const api = {
+    getState: () => copy(read() || state),
+    act,
+    seed: () => copy(seed()),
+    reset: () => {
+      const s = seed();
+      write(s);
+      return copy(s);
+    },
+    expenseTypes: TYPES.slice()
+  };
+  host.TGX = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);
 
 </script><script>
 (() => {
-'use strict';
-const nav={home:['资金总览','grid'],pools:['资金池与流水','wallet'],orders:['订单与退货','box'],policies:['经销商政策','layers'],expenses:['活动与费用','receipt'],transfers:['资金调拨','switch']};
-const paths={grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',wallet:'M3 6a2 2 0 0 1 2-2h13v3H5a2 2 0 0 1-2-1v12a2 2 0 0 0 2 2h16V7H5 M21 11h-6v5h6',box:'M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10 M7 5l9 5',layers:'M2 8l10-5 10 5-10 5z M3 12l9 5 9-5 M3 16l9 5 9-5',receipt:'M5 3l3 1 2-1 2 1 3-1 2 1 2-1v18l-2-1-2 1-3-1-2 1-2-1-3 1z M8 8h8 M8 12h8 M8 16h4',switch:'M3 7h17l-4-4 M21 17H4l4 4',cal:'M4 5h16v16H4z M8 3v5 M16 3v5 M4 10h16',chev:'M9 5l7 7-7 7',plus:'M12 5v14 M5 12h14',lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3',ok:'M4 12l5 5L20 6',list:'M4 6h16 M4 12h16 M4 18h16',close:'M5 5l14 14 M19 5L5 19',clock:'M12 3a9 9 0 1 0 .01 0 M12 7v6l4 2',chart:'M4 20V4 M4 20h17 M8 16v-4 M13 16V8 M18 16V5',download:'M12 3v12 M7 10l5 5 5-5 M4 17v4h16v-4',adjust:'M3 7h18 M3 17h18 M8 4v6 M16 14v6'};
-const sectors=['休食','餐饮','大客','私域'];const fees=['促销费用','陈列费用','经销商返利','价格促销','进场费用'];
-const states={pending:'待审批',active:'执行中',approved:'已批准',settled:'已核销',partial:'部分核销',expired:'待结案',closed:'已结案',rejected:'已驳回',recovered:'已回收',shipped:'已发货',returned:'已退货',partial_return:'部分退货',scheduled:'待生效',waiting:'待生效',cancelled:'已撤销'};
-const templateNotes={discount:'按首单商品金额计算即时优惠',rebate:'按结算周期内的净采购额计提返利',display:'按门店和期间核验陈列补贴'};
-const $=(s,el=document)=>el.querySelector(s);
-const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ic=k=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+(paths[k]||paths.grid)+'"/></svg>';
-const money=v=>'¥'+(Number(v||0)/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
-const amt=v=>Math.round(Number(v||0)*100);
-const btn=(name,label,style='',id='',icon='')=>'<button type="button" class="'+(style==='link'?'txtBtn':'btn '+style)+'" data-do="'+name+'" data-id="'+escape(id)+'">'+(icon?ic(icon):'')+escape(label)+'</button>';
-const customOpt=(v,t,selected=false)=>'<option value="'+escape(v)+'"'+(selected?' selected':'')+'>'+escape(t)+'</option>';
-const by=(items,id)=>items.find(x=>x.id===id);
-const badge=s=>'<span class="badge '+escape(s)+'">'+escape(states[s]||s||'—')+'</span>';
-const stack=(a,b='')=>'<span class="stack"><b>'+escape(a)+'</b>'+(b?'<small>'+escape(b)+'</small>':'')+'</span>';
-const out=(v)=>'<span class="money">'+money(v)+'</span>';
-const get=()=>window.TGX.getState();const local={view:'home',sector:'全部',q:'',pool:'',poolTab:'pool',policyTab:'records',status:'',expenseType:'',modal:'',op:'',id:''};
-const cur=(s,cid)=>by(s.customers,cid)||{name:'未识别客户',sector:'',provincePoolId:''};
-const pool=(s,id)=>by(s.pools,id)||{name:'—',sector:'',level:''};
-const sectorOK=s=>local.sector==='全部'||s===local.sector;
-const custOK=(s,x)=>sectorOK(cur(s,x.customerId).sector);
-const norm=s=>String(s??'').toLowerCase();
-function matches(...v){return !local.q||v.some(x=>norm(x).includes(norm(local.q)))}
-function summaryCard(label,value,note,icon,hero=false){return '<div class="stat '+(hero?'hero':'')+'"><div class="rowBetween"><span class="statLabel">'+label+'</span><span class="statIcon">'+ic(icon)+'</span></div><div class="value"><small>¥ </small>'+money(value).slice(1)+'</div><small>'+escape(note)+'</small></div>'}
-function table(title,cols,rows,extra=''){return '<section class="card tableCard"><div class="panelHead"><h2>'+title+'</h2>'+extra+'</div><div class="tableArea"><table><thead><tr>'+cols.map(x=>'<th scope="col">'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td'+(String(c).startsWith('<span class="money')?' class="money"':'')+'>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+(!rows.length?'<div class="empty">没有符合当前条件的记录。</div>':'')+'</section>'}
-function tabs(entries,selected,action){return '<div class="tabGroup">'+entries.map(([id,title])=>'<button class="tab '+(selected===id?'on':'')+'" aria-pressed="'+(selected===id)+'" data-do="'+action+'" data-id="'+id+'">'+title+'</button>').join('')+'</div>'}
-function searchbar(extra=''){return '<div class="filters"><input id="search" type="search" placeholder="搜索名称或单号" aria-label="搜索名称或单号" value="'+escape(local.q)+'">'+extra+'</div>'}
-function title(h,sub,actions=''){return '<div class="heading"><div><h1>'+h+'</h1><p>'+sub+'</p></div><div class="navTools">'+actions+'</div></div>'}
-function go(view){if(!nav[view])return;Object.assign(local,{view,q:'',status:'',pool:'',poolTab:'pool',policyTab:'records',expenseType:''});document.body.classList.remove('menuOpen');history.replaceState(null,'','#'+view);render();window.scrollTo(0,0)}
-function filtersSelect(){return '<select aria-label="业务板块" id="sector">'+['全部',...sectors].map(t=>customOpt(t,t==='全部'?'全部板块':t,t===local.sector)).join('')+'</select>'}
-function renderChrome(s){$('#sidebar').innerHTML='<div class="brand"><div class="mark" aria-hidden="true">侠</div><div><strong>脱骨侠</strong><small>经销商资金工作台</small></div></div><p class="navLabel">工作空间</p><nav class="navList">'+Object.entries(nav).map(([k,v])=>'<button type="button" class="'+(k===local.view?'on':'')+'" data-go="'+k+'"'+(k===local.view?' aria-current="page"':'')+'>'+ic(v[1])+v[0]+'</button>').join('')+'</nav><div class="asideFoot"><div class="avatar">运</div><div><b>运营管理</b><small>本地演示工作区</small></div></div>';$('#bar').innerHTML='<div class="crumb"><button class="btnIcon mobileMenu" aria-label="切换导航" data-do="menu">'+ic('list')+'</button><span>工作台</span>'+ic('chev')+'<b>'+nav[local.view][0]+'</b></div><div class="barRight"><span class="demo">本地演示</span><span class="sep"></span>'+ic('cal')+'<span class="dateLab">'+escape(s.date)+'</span><button class="btnIcon" data-do="settings" aria-label="演示设置">'+ic('adjust')+'</button></div>';}
-function ledgerTable(s,items,compact=false){return table(compact?'最近资金流水':'资金流水',['业务事项','资金池','可用变动','冻结变动','业务日期',''],items.map(r=>[stack(r.kind,r.sourceId),escape(pool(s,r.poolId).name),out(r.deltaAvailable),out(r.deltaFrozen),escape(r.date),btn('detailLedger','明细','link',r.id)]),compact?btn('allLedger','查看全部','link'):'<span class="caption">'+items.length+' 条流水</span>')}
-function home(s){const pools=s.pools.filter(x=>sectorOK(x.sector)),sum=(ls,k)=>ls.reduce((v,x)=>v+Number(x[k]||0),0),fund=sum(pools,'available'),ice=sum(pools,'frozen'),used=sum(pools,'used');const groups=sectors.filter(sectorOK).map(k=>({k,a:sum(pools.filter(x=>x.sector===k),'available'),f:sum(pools.filter(x=>x.sector===k),'frozen'),u:sum(pools.filter(x=>x.sector===k),'used')}));const max=Math.max(...groups.map(g=>g.a+g.f+g.u),1);const pending=[[s.policies.filter(x=>custOK(s,x)&&x.status==='pending').length,'政策开通待审批','policies','layers'],[s.expenses.filter(x=>custOK(s,x)&&x.status==='pending').length,'费用申请待审批','expenses','receipt'],[s.transfers.filter(x=>x.status==='pending'&&(sectorOK(pool(s,x.toId).sector)||sectorOK(pool(s,x.fromId).sector))).length,'调拨申请待审批','transfers','switch']];const scope='<div class="filters">'+filtersSelect()+'</div>';return title('资金总览','查看销售预算、组织分布与待办事项。',scope+btn('newPolicy','开通政策','primary','','plus'))+'<div class="statGrid">'+summaryCard('可用预算',fund,pools.length+' 个资金池 · 含未分配专项资金','wallet',true)+summaryCard('已冻结',ice,'政策预留及独立费用占用','lock')+summaryCard('累计净使用',used,'已确认的折让、返利及费用','chart')+'</div><div class="dashGrid"><section class="card"><div class="panelHead"><h2>板块预算分布</h2><small>单位：元</small></div><div class="metricNames">'+['可用','冻结','净使用'].map((n,i)=>'<span class="key"><i class="sw '+['','f','u'][i]+'"></i>'+n+'</span>').join('')+'</div>'+groups.map(g=>'<div class="barRow"><span>'+g.k+'</span><div class="barTrack" aria-label="'+escape(g.k+' 可用 '+money(g.a)+' 冻结 '+money(g.f)+' 已用 '+money(g.u))+'">'+[g.a,g.f,g.u].map((n,i)=>'<i class="sw '+['','f','u'][i]+'" style="width:'+Math.max(0,n)/max*100+'%"></i>').join('')+'</div><b>'+money(g.a+g.f+g.u)+'</b></div>').join('')+'</section><section class="card"><div class="panelHead"><h2>待办事项</h2><small>'+pending.reduce((v,x)=>v+x[0],0)+' 项</small></div>'+pending.map(([n,l,k,i])=>'<button class="taskRow" data-do="pending" data-id="'+k+'"><span class="taskIcon">'+ic(i)+'</span><span class="grow">'+l+'</span><strong>'+n+'</strong>'+ic('chev')+'</button>').join('')+'</section></div>'+ledgerTable(s,[...s.ledger].filter(x=>sectorOK(pool(s,x.poolId).sector)).reverse().slice(0,6),true)}
+  'use strict';
 
-function poolsView(s){const base=s.pools.filter(x=>sectorOK(x.sector)),ps=base.filter(x=>matches(x.name,x.id,x.level));const selected=local.pool;const intro=title('资金池与流水','按板块和组织核对可用、冻结与已用预算。',btn('newTransfer','申请调拨','primary','','switch'));const controls='<div class="tools">'+tabs([['pool','组织资金池'],['ledger','资金流水']],local.poolTab,'poolTab')+searchbar(filtersSelect()+(local.poolTab==='ledger'?'<select aria-label="选择资金池" id="poolSel">'+customOpt('','全部资金池')+base.map(x=>customOpt(x.id,x.name,x.id===selected)).join('')+'</select>':''))+'</div>';return intro+controls+(local.poolTab==='ledger'?ledgerTable(s,[...s.ledger].reverse().filter(x=>sectorOK(pool(s,x.poolId).sector)&&(!selected||x.poolId===selected)&&matches(x.id,x.sourceId,x.kind,pool(s,x.poolId).name))):table('组织资金池',['资金池 / 编号','板块','层级','可用预算','其中专项','冻结','净使用',''],ps.map(x=>[stack(x.name,x.id),escape(x.sector),escape(x.level),out(x.available),out(x.restricted),out(x.frozen),out(x.used),btn('poolHistory','查流水','link',x.id)])))}
-const statusFilter=(opts)=>'<select aria-label="单据状态" id="statusSel">'+customOpt('','全部状态')+opts.map(k=>customOpt(k,states[k]||k,k===local.status)).join('')+'</select>';
-function okStatus(s){return !local.status||s===local.status}
-function policies(s){const ps=[...s.policies].filter(x=>custOK(s,x)&&okStatus(x.status)&&matches(x.name,x.id,cur(s,x.customerId).name)).reverse();return title('经销商政策','从共用政策库选择优惠与补贴，按客户组合开通。',btn('newPolicy','开通政策','primary','','plus'))+'<div class="tools">'+tabs([['records','客户开通记录'],['library','共用政策库'],['customers','客户档案']],local.policyTab,'policyTab')+(local.policyTab==='records'?searchbar(filtersSelect()+statusFilter(['pending','scheduled','active','expired','closed','rejected'])):local.policyTab==='customers'?searchbar(filtersSelect()):'')+'</div>'+(local.policyTab==='records'?table('客户开通记录',['政策组合 / 单号','经销商','已选政策','预算上限','状态',''],ps.map(x=>[stack(x.name,x.id),stack(cur(s,x.customerId).name,cur(s,x.customerId).sector),escape(x.items.map(i=>i.name).join('、')),out(x.items.reduce((v,i)=>v+i.cap,0)),badge(x.status),btn('detailPolicy','查看','link',x.id)])):local.policyTab==='customers'?table('经销商档案',['经销商','所属板块','省区池','预算情况',''],s.customers.filter(c=>sectorOK(c.sector)&&matches(c.name,c.id)).map(c=>[stack(c.name,c.id),escape(c.sector),escape(pool(s,c.provincePoolId).name),escape(endUserSummary(s,c)),btn('newPolicy','开通政策','link',c.id)])):'<div class="card"><div class="panelHead"><h2>可开通策略</h2><small>四个板块共用</small></div>'+s.templates.map(t=>'<div class="templateRow rowBetween"><div><strong>'+escape(t.name)+'</strong><p>'+escape(templateNotes[t.type])+'</p></div>'+btn('newPolicy','选用','',t.id)+'</div>').join('')+'</div>')}
-function expenses(s){const list=[...s.expenses].reverse().filter(x=>custOK(s,x)&&okStatus(x.status)&&(!local.expenseType||x.type===local.expenseType)&&matches(x.id,x.type,x.fact,cur(s,x.customerId).name));return title('活动与费用','按单申请公司承担金额，跟踪冻结、核销和释放。',btn('newExpense','申请费用','primary','','plus'))+'<div class="tools">'+searchbar(filtersSelect()+statusFilter(['pending','approved','partial','settled','rejected'])+'<select id="expenseType" aria-label="费用类型">'+customOpt('','全部费用类型')+fees.map(f=>customOpt(f,f,f===local.expenseType)).join('')+'</select>')+'</div>'+table('费用申请',['申请单 / 事项','经销商','预算来源','申请额','已核销','状态',''],list.map(x=>[stack(x.type,x.id),stack(cur(s,x.customerId).name,x.fact),escape(x.policyId?'政策子额度':x.transferId?'专项调拨':'独立资金池'),out(x.amount),out(x.used),badge(x.status),btn('detailExpense','查看','link',x.id)]))}
-function transfers(s){const list=[...s.transfers].reverse().filter(x=>(sectorOK(pool(s,x.toId).sector)||sectorOK(pool(s,x.fromId).sector))&&okStatus(x.status)&&matches(x.id,x.purpose,pool(s,x.fromId).name,pool(s,x.toId).name));return title('资金调拨','在授权资金池之间划转预算，追踪专项用途与余额。',btn('newTransfer','申请调拨','primary','','switch'))+'<div class="tools">'+searchbar(filtersSelect()+statusFilter(['pending','approved','recovered','rejected']))+'</div>'+table('调拨申请',['调拨单 / 用途','来源资金池','目标资金池','调拨方式','金额','状态',''],list.map(x=>[stack(x.id,x.purpose),escape(pool(s,x.fromId).name),escape(pool(s,x.toId).name),escape(x.mode==='special'?'专项调拨':'普通调拨'),out(x.amount),badge(x.status),btn('detailTransfer','查看','link',x.id)]))}
-function orders(s){const list=[...s.orders].reverse().filter(x=>custOK(s,x)&&matches(x.id,x.reference,cur(s,x.customerId).name));return title('订单与退货','按发货确认入池，退货沿原组织路径冲回。',btn('newOrder','登记发货','primary','','box'))+'<div class="tools">'+searchbar(filtersSelect())+'</div>'+table('订单记录',['订单 / 参考号','经销商','商品原额','折后净额','已退原额','状态',''],list.map(x=>[stack(x.id,x.reference),stack(cur(s,x.customerId).name,cur(s,x.customerId).sector),out(x.gross),out(x.net),out(x.returned),(x.status==='partial'?'<span class="badge partial">部分退货</span>':badge(x.status)),btn('detailOrder','查看','link',x.id)]))}
-function render(onlyMain=false){const s=get();if(!onlyMain)renderChrome(s);$('#main').innerHTML=({home,pools:poolsView,policies,expenses,transfers,orders})[local.view](s)}
-const diag=$('#panel');let opener=null;
-function show(title,body,foot='',op='',id=''){const isOpen=diag.open;local.op=op;local.id=id;if(!isOpen)opener=document.activeElement;$('#modalContent').innerHTML='<div class="modalHead"><h2 id="dialogTitle">'+escape(title)+'</h2><button type="button" class="btnIcon" aria-label="关闭窗口" data-do="close">'+ic('close')+'</button></div><form id="form"><div class="modalBody">'+body+'<div role="alert" id="error" class="formError"></div></div>'+(foot?'<div class="modalFoot">'+foot+'</div>':'')+'</form>';if(!isOpen)diag.showModal();diag.scrollTop=0}
-function close(){diag.close();local.op='';local.id='';if(opener?.isConnected)opener.focus()}
-function msg(t){const a=$('#announce');a.className='success';a.textContent=t;clearTimeout(msg.timer);msg.timer=setTimeout(()=>{a.className='';a.textContent=''},4200)}
-const footer=label=>btn('close','取消')+'<button class="btn primary" type="submit">'+escape(label)+'</button>';
-const inp=(n,v='',type='text',extra='')=>'<input name="'+n+'" type="'+type+'" value="'+escape(v)+'" '+extra+'>';
-const sel=(n,opts,extra='')=>'<select name="'+n+'" '+extra+'>'+opts+'</select>';
-const field=(t,c,full=false)=>'<label class="field '+(full?'full':'')+'"><span>'+escape(t)+'</span>'+c+'</label>';
-const mInput=(n,v,min='0.01')=>inp(n,v,'number','step="0.01" min="'+min+'" required');
-const opts=(ls,id='')=>ls.map(x=>customOpt(x.id,x.name,x.id===id)).join('');
-const selectCustomers=s=>sel('customerId',opts(s.customers, s.customers.find(x=>sectorOK(x.sector))?.id),'required');
-const grid=a=>'<div class="formGrid">'+a.join('')+'</div>';
-function details(rows){return '<dl class="detailGrid">'+rows.map(([k,v])=>'<div><dt>'+escape(k)+'</dt><dd>'+escape(v??'—')+'</dd></div>').join('')+'</dl>'}
-function datePlus(d,n){const t=new Date(d+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)}
-function formNew(kind,preset=''){const s=get();let form='',titleText='',submit='';
-if(kind==='newPolicy'){titleText='开通经销商政策';submit='提交开通申请';form=grid([field('经销商',selectCustomers(s)),field('组合名称',inp('name','','text','required maxlength="80" placeholder="例如：冬季首批合作政策"')),field('开始日期',inp('start',s.date,'date','required')),field('结束日期',inp('end',datePlus(s.date,30),'date','required')),field('到期补证宽限天数',inp('graceDays','7','number','required min="0" max="90"')),field('出资组织',sel('poolId','')),field('资金来源',sel('transferId',''),true)])+'<div id="fundHint" class="inset"></div><h3>选择策略与子额度</h3>'+s.templates.map((t,k)=>'<div class="optionItem"><label class="chk"><input name="chosen" type="checkbox" value="'+escape(t.id)+'" '+((preset===t.id||(!preset&&k===0))?'checked':'')+'>'+escape(t.name)+'</label><div class="optionParams" data-params="'+escape(t.id)+'">'+field('上限（元）',mInput('cap_'+t.id,t.type==='discount'?800:t.type==='rebate'?1000:600))+field('比例（%）',mInput('rate_'+t.id,t.type==='discount'?5:t.type==='rebate'?2:50))+(t.type==='rebate'?field('达标净额（元）',mInput('threshold_'+t.id,9000,'0')):t.type==='display'?field('单店单期上限（元）',mInput('shopCap_'+t.id,500)):'')+'</div></div>').join('')+'<div id="comboPreview" class="inset"></div>';}
-if(kind==='newExpense'){titleText='申请活动费用';submit='提交并占用额度';form=grid([field('经销商',selectCustomers(s)),field('费用类型',sel('type',fees.map(f=>customOpt(f,f)).join(''))),field('支出事项 / 事实编号',inp('fact','','text','required placeholder="如：门店＋档期＋费用事项"'),true),field('发生费用（元）',mInput('gross','')),field('公司承担金额（元）',mInput('amount','')),field('出资方式',sel('source',''),true),field('出资组织',sel('poolId','')),field('专项资金',sel('transferId',''),true),field('门店 / 执行地点',inp('shop','','text','placeholder="陈列补贴填写"')),field('费用期间',inp('period',s.date.slice(0,7),'month','required')),field('凭证编号',inp('proof','','text','placeholder="可先预留，核销前补齐"')),field('整张凭证面额（元）',inp('proofTotal','','number','min="0.01" step="0.01"')),field('本笔凭证分摊的费用原值（元）',inp('proofGross','','number','min="0.01" step="0.01" placeholder="默认等于发生费用"'),true),field('独立出资例外原因',inp('overrideReason','','text','placeholder="已开适用政策但单独出资时填写"'),true)])+'<div id="fundHint" class="inset"></div>';}
-if(kind==='newTransfer'){titleText='申请资金调拨';submit='提交调拨申请';form=grid([field('来源资金池',sel('fromId',opts(s.pools,s.pools.find(x=>x.level==='公司')?.id))),field('目标资金池',sel('toId',opts(s.pools,s.pools.find(x=>x.level==='省区'&&sectorOK(x.sector))?.id))),field('调拨金额（元）',mInput('amount','')),field('调拨类型',sel('mode',customOpt('general','普通调拨')+customOpt('special','专项调拨'))),field('调拨用途',inp('purpose','','text','required placeholder="填写资金用途"'),true)])+'<div id="fundHint" class="inset"></div>';}
-if(kind==='newOrder'){titleText='登记订单发货';submit='确认发货并入池';form=grid([field('经销商',selectCustomers(s)),field('订单参考号',inp('reference','','text','required placeholder="输入唯一来源单号"')),field('商品原额（元）',mInput('gross',''),true),field('使用已开政策',sel('policyId',''),true),field('首单优惠',sel('discountItemId','')),field('周期返利',sel('rebateItemId',''))])+'<div id="fundHint" class="inset"></div>';}
-show(titleText,form,footer(submit),kind);if(kind==='newPolicy'&&by(s.customers,preset)){node('customerId').value=preset;const first=formEl().querySelector('[name="chosen"]');if(first)first.checked=true}refreshForm(true)}
-
-const formEl=()=>$('#form');const node=n=>formEl()?.elements.namedItem(n);const val=n=>node(n)?.value??'';
-function replaceOpts(n,html,pickFirst=false){const e=node(n);if(!e)return;const old=e.value;if(e.dataset.lastOptions===html)return;e.dataset.lastOptions=html;e.innerHTML=html;if([...e.options].some(x=>x.value===old)&&(!pickFirst||old!==''))e.value=old}
-function policiesFor(s,c){return s.policies.filter(p=>p.customerId===c.id&&p.status==='active'&&p.start<=s.date&&p.end>=s.date)}
-function fundingOptions(s,poolId){return customOpt('','使用组织普通额度')+s.transfers.filter(t=>t.status==='approved'&&t.mode==='special'&&t.toId===poolId&&t.remaining>0).map(t=>customOpt(t.id,t.id+' · '+t.purpose+' · '+money(t.remaining))).join('')}
-function endUserSummary(s,c){const orders=s.orders.filter(o=>o.customerId===c.id);const contribution=orders.reduce((v,o)=>v+(o.allocation||[]).reduce((a,z)=>a+z.amount-z.returned,0),0);const caps=s.policies.filter(p=>p.customerId===c.id&&['active','scheduled','expired'].includes(p.status)).reduce((a,p)=>a+p.cap,0);return '客户订单累计净贡献 '+money(contribution)+'　·　已批未结案政策上限 '+money(caps)}
-function refreshForm(initial=false){const s=get(),f=formEl();if(!f)return;const c=cur(s,val('customerId'));let p=pool(s,c.provincePoolId);if(node('poolId')){const options=[c.provincePoolId,c.regionPoolId,c.centerPoolId,'CO'].map(id=>customOpt(id,pool(s,id).name)).join('');const control=node('poolId');if(control.dataset.customer!==c.id){control.dataset.customer=c.id;replaceOpts('poolId',options);control.value=c.provincePoolId}else replaceOpts('poolId',options);p=pool(s,val('poolId'))}const hint=$('#fundHint');if(local.op==='newPolicy'){
-if(initial){const wrap=document.createElement('div');wrap.innerHTML=grid([field('套用已有组合',sel('copyPolicy',customOpt('','自定义组合')+s.policies.filter(x=>x.items.length).map(x=>customOpt(x.id,x.name)).join('')),true)]);$('.modalBody').prepend(wrap);$('#comboPreview').insertAdjacentHTML('beforebegin',field('试算订单商品原额（元）',mInput('sampleGross',10000,'0')));}
-replaceOpts('transferId',fundingOptions(s,p.id));let capTotal=0,disc=null,rebate=null;for(const item of s.templates){const chk=[...f.querySelectorAll('[name="chosen"]')].find(x=>x.value===item.id), block=f.querySelector('[data-params="'+item.id+'"]');block.hidden=!chk.checked;block.querySelectorAll('input').forEach(el=>el.disabled=!chk.checked);if(!chk.checked)continue;capTotal+=amt(val('cap_'+item.id));if(item.type==='discount')disc=item;if(item.type==='rebate')rebate=item}
-const gross=amt(val('sampleGross')),eligible=!s.orders.some(o=>o.customerId===c.id);const d=disc&&eligible?Math.round(gross*Number(val('rate_'+disc.id))/100):0,net=gross-d;const projected=rebate&&net>=amt(val('threshold_'+rebate.id))?Math.min(amt(val('cap_'+rebate.id)),Math.round(net*Number(val('rate_'+rebate.id))/100)):0;const discountOver=disc&&d>amt(val('cap_'+disc.id));$('#comboPreview').innerHTML='拟锁定 <strong>'+money(capTotal)+'</strong>　·　试算'+(discountOver?'：直降超出子额度，请调高上限。':'折后成交 <strong>'+money(net)+'</strong>，本单预计季返 <strong>'+money(projected)+'</strong>。')+'<small class="hint" style="display:block">按本单净额试算，实际返利按季度累计；试算不扣预算。'+(disc&&!eligible?'该客户已有发货记录，首单优惠不生效。':'')+(rebate?' 季返有效期须在同一自然季度，跨季另开。':'')+'</small>';hint.innerHTML=escape(p.name)+' · 普通可用 '+money(p.free??p.available)+'<br>'+endUserSummary(s,c);
-}else if(local.op==='newExpense'){const applicable=val('type')==='陈列费用'?policiesFor(s,c).flatMap(pol=>pol.items.filter(i=>i.type==='display').map(i=>({pol,i}))):[];const srcOpts=applicable.map(({pol,i})=>customOpt(pol.id+'|'+i.id,pol.name+' / '+i.name+' · '+money(i.available))).join('')+customOpt('','独立资金池');replaceOpts('source',srcOpts,true);const active=Boolean(val('source'));node('poolId').closest('label').hidden=active;node('transferId').closest('label').hidden=active;node('overrideReason').closest('label').hidden=active||!applicable.length;replaceOpts('transferId',fundingOptions(s,p.id));hint.textContent=active?'从已批准的政策额度预留，本池不再冻结第二次。':p.name+' · 普通可用 '+money(p.free??p.available);
-}else if(local.op==='newOrder'){const ps=policiesFor(s,c);replaceOpts('policyId',customOpt('','不使用政策')+ps.map(x=>customOpt(x.id,x.name)).join(''));const active=by(ps,val('policyId'));for(const [fieldName,type] of [['discountItemId','discount'],['rebateItemId','rebate']])replaceOpts(fieldName,customOpt('','不使用')+(active?.items||[]).filter(i=>i.type===type).map(i=>customOpt(i.id,i.name+' · '+(i.rate/100)+'%')).join(''));const gross=amt(val('gross')),di=active?.items.find(i=>i.id===val('discountItemId')),discount=di?Math.round(gross*di.rate/10000):0;hint.textContent='预计折后净额 '+money(gross-discount)+' · 预计入池 '+money(Math.round((gross-discount)*0.03))+'（演示入池率 3%）';
-}else if(local.op==='newTransfer'){const from=pool(s,val('fromId'));hint.textContent=from.name+' · 可调出的普通额度 '+money(from.free??from.available)}}
-function copyCombo(){const s=get(),p=by(s.policies,val('copyPolicy'));if(!p)return;node('name').value=p.name+'（新组合）';for(const c of formEl().querySelectorAll('[name="chosen"]')){const i=p.items.find(it=>it.templateId===c.value);c.checked=!!i;if(i){node('cap_'+c.value).value=i.cap/100;node('rate_'+c.value).value=i.rate/100;if(node('threshold_'+c.value))node('threshold_'+c.value).value=i.threshold/100;if(node('shopCap_'+c.value))node('shopCap_'+c.value).value=i.shopCap/100}}}
-const actionLabels={approvePolicy:'批准开通',rejectPolicy:'驳回开通',expirePolicy:'终止新增权益',closePolicy:'结案释放',settleRebate:'确认返利结算',confirmRecovery:'确认追回',approveExpense:'批准申请',rejectExpense:'驳回或撤销',settleExpense:'核销费用',attachProof:'登记凭证',supplementExpense:'申请追加额度',approveSupplement:'批准追加额度',approveTransfer:'批准并划转',rejectTransfer:'驳回调拨',recoverTransfer:'收回专项余额',returnOrder:'登记退货',advanceDate:'推进演示日期',resetDemo:'重置演示数据'};
-const actBtn=(n,id,style='')=>btn('action',actionLabels[n],style,n+'|'+id);
-function detail(type,id){const s=get();if(type==='detailLedger'){const l=by(s.ledger,id);if(!l)return;show('资金流水明细',details([['动作',l.kind],['流水号',l.id],['资金池',pool(s,l.poolId).name],['业务单号',l.sourceId],['可用变动',money(l.deltaAvailable)],['冻结变动',money(l.deltaFrozen)],['净已用变动',money(l.deltaUsed)],['业务日期',l.date],['摘要',l.note]]),btn('close','关闭'));return}
-let d,body='',acts='';
-if(type==='detailPolicy'){d=by(s.policies,id);const c=cur(s,d.customerId);body=details([['组合名称',d.name],['经销商',c.name],['状态',states[d.status]],['有效期',d.start+' 至 '+d.end],['出资池',pool(s,d.poolId).name],['资金来源',d.transferId?d.transferId+' · '+(by(s.transfers,d.transferId)?.purpose||'专项'):'普通预算'],['补证宽限',d.graceDays+' 天'],['开通上限',money(d.cap)]])+'<p class="inset">'+endUserSummary(s,c)+'</p>'+table('客户已开政策',['政策','上限','可用','在途','净已用'],d.items.map(i=>[stack(i.name,(i.rate/100)+'%'),out(i.cap),out(i.available),out(i.held),out(i.used)]));
-if(d.status==='pending')acts=actBtn('rejectPolicy',id)+actBtn('approvePolicy',id,'primary');if(['active','scheduled'].includes(d.status))acts+=actBtn('expirePolicy',id);if(d.status==='expired')acts+=actBtn('closePolicy',id,'primary');for(const i of d.items.filter(i=>i.type==='rebate'&&i.held>0))acts+=actBtn('settleRebate',id+'|'+i.id);for(const r of (s.recoveries||[]).filter(r=>r.policyId===id&&r.status==='pending'))body+='<div class="inset rowBetween"><span>待追回 '+money(r.amount)+' · '+escape(r.id)+'</span>'+actBtn('confirmRecovery',r.id)+'</div>';
-}else if(type==='detailExpense'){d=by(s.expenses,id);body=details([['申请单',d.id],['经销商',cur(s,d.customerId).name],['费用类型',d.type],['状态',states[d.status]],['实际事项',d.fact],['资金来源',d.policyId||d.transferId||pool(s,d.poolId).name],['原始费用',money(d.gross)],['申请承担',money(d.amount)],['在途金额',money(d.held)],['已核销',money(d.used)],['已解冻',money(d.released)],['凭证费用原值',d.proof?money(d.proofGross??d.gross):'待补证'],['凭证 / 面额',d.proof?d.proof+' / '+money(d.proofTotal):'待补证'],['执行门店',d.shop||'—'],['期别',d.period||'—']]);if(d.supplement)body+='<div class="inset">待补批 '+money(d.supplement.amount)+' · '+escape(d.supplement.reason)+'</div>';if(['pending','approved','partial'].includes(d.status)&&!d.used)acts+=actBtn('attachProof',id);if(['pending','approved','partial'].includes(d.status)&&!(d.used>0))acts+=actBtn('rejectExpense',id);if(d.status==='pending')acts+=actBtn('approveExpense',id,'primary');if(['approved','partial'].includes(d.status))acts+=(d.supplement?actBtn('approveSupplement',id):actBtn('supplementExpense',id))+actBtn('settleExpense',id,'primary');
-}else if(type==='detailTransfer'){d=by(s.transfers,id);body=details([['调拨方式',d.mode==='special'?'专项调拨':'普通调拨'],['状态',states[d.status]],['来源池',pool(s,d.fromId).name],['目标池',pool(s,d.toId).name],['调拨额',money(d.amount)],['专项剩余',money(d.remaining)],['已回收',money(d.recovered)],['用途',d.purpose]]);if(d.status==='pending')acts=actBtn('rejectTransfer',id)+actBtn('approveTransfer',id,'primary');if(d.status==='approved'&&d.mode==='special')acts=actBtn('recoverTransfer',id,'primary');
-}else if(type==='detailOrder'){d=by(s.orders,id);body=details([['订单',d.id],['订单参考号',d.reference],['经销商',cur(s,d.customerId).name],['发货日',d.date],['商品原额',money(d.gross)],['实际折后净额',money(d.net)],['已退原额',money(d.returned)],['使用政策',d.policyId||'无']])+table('订单预算分配',['入账组织','原入池金额','已冲回'],(d.allocation||[]).map(a=>[escape(pool(s,a.poolId).name),out(a.amount),out(a.returned)]));if(d.gross>d.returned)acts=actBtn('returnOrder',id,'primary');}
-if(d){local.modal=type;show(({detailPolicy:'政策开通详情',detailExpense:'费用申请详情',detailTransfer:'资金调拨详情',detailOrder:'订单详情'})[type],body,acts||btn('close','关闭'),'',id)}}
-
-function actionForm(key){const [op,id='',itemId='']=key.split('|'),s=get(),e=by(s.expenses,id),o=by(s.orders,id);let fields='',label=actionLabels[op],helper='此操作将保存至本地演示台账。';
-if(op==='attachProof'){fields=grid([field('凭证编号',inp('proof',e.proof,'text','required')),field('整张凭证面额（元）',mInput('proofTotal',e.proofTotal/100)),field('本笔凭证分摊的费用原值（元）',mInput('proofGross',(e.proofGross??e.gross)/100),true)]);helper='同一凭证按费用原值分摊；按有效分摊额和支持比例核定公司承担。'}
-if(op==='returnOrder')fields=grid([field('退货参考号',inp('reference','','text','required')),field('本次退货原额（元）',mInput('amount',(o.gross-o.returned)/100))]);
-if(op==='settleExpense'){fields=grid([field('本次核销（元）',mInput('amount',e.held/100,'0')),field('结算方式',sel('final',customOpt('1','末次核销，余款解冻')+customOpt('0','分批核销，余款继续冻结')))]);helper='当前预留 '+money(e.held)+'，最终核准以执行凭证为依据。';}
-if(op==='supplementExpense')fields=grid([field('新增申请额（元）',mInput('amount','')),field('追加原因',inp('reason','','text','required'))]);
-if(op==='advanceDate'){fields=grid([field('演示业务日期',inp('date',s.date,'date','required min="'+s.date+'"'),true)]);helper='推进日期会更新待生效与到期政策，并影响补证宽限期。'}
-if(op==='resetDemo')helper='此操作将清除本浏览器中新增的演示记录，恢复初始样例。';
-if(op==='approvePolicy')helper='系统将检查客户政策冲突和可用预算，并一次性冻结组合总额。';
-if(op==='closePolicy')helper='核对在途费用和返利后，将未使用金额原路释放。';
-if(op==='expirePolicy')helper='终止后停止新增权益，已发生的在途承诺继续办理。';
-if(op==='recoverTransfer')helper='关联业务结清后，将剩余专项余额退回来源池。';
-show(label,(id?'<p class="caption">'+escape(id)+'</p>':'')+'<div class="inset">'+helper+'</div>'+fields,footer(label),op,id);diag.dataset.itemId=itemId}
-function payload(){const op=local.op;const fields=Object.fromEntries(new FormData(formEl()).entries());let p={...fields};if(op==='newPolicy'){p={customerId:val('customerId'),poolId:val('poolId'),name:val('name').trim(),start:val('start'),end:val('end'),graceDays:Number(val('graceDays')),transferId:val('transferId'),items:[...formEl().querySelectorAll('[name="chosen"]:checked')].map(el=>{const k=el.value;const it={templateId:k,cap:amt(val('cap_'+k)),rate:amt(val('rate_'+k))};if(node('threshold_'+k))it.threshold=amt(val('threshold_'+k));if(node('shopCap_'+k))it.shopCap=amt(val('shopCap_'+k));return it})};}
-else if(op==='newExpense'){const [policyId,itemId]=val('source').split('|');p={...p,gross:amt(p.gross),amount:amt(p.amount),policyId:policyId||'',itemId:itemId||'',transferId:policyId?'':p.transferId};if(p.proofTotal)p.proofTotal=amt(p.proofTotal);else delete p.proofTotal;if(p.proofGross)p.proofGross=amt(p.proofGross);else delete p.proofGross;delete p.source}
-else if(op==='newTransfer'||op==='returnOrder'||op==='settleExpense'||op==='supplementExpense'){p.amount=amt(p.amount);if(op==='settleExpense')p.final=p.final==='1'}
-else if(op==='newOrder')p.gross=amt(p.gross);
-else if(op==='attachProof'){p.proofTotal=amt(p.proofTotal);p.proofGross=amt(p.proofGross)}
-else if(op==='settleRebate')p.itemId=diag.dataset.itemId;
-if(local.id)p.id=local.id;return p}
-function handleSubmit(ev){ev.preventDefault();const op=local.op;if(!op)return;const el=formEl(),error=$('#error'),submit=$('[type=submit]',el);if(!submit||submit.disabled)return;const p=payload(),orig=submit.textContent;submit.disabled=true;submit.textContent='处理中…';error.textContent='';window.setTimeout(()=>{try{const result=op==='resetDemo'?{ok:!!TGX.reset()}:TGX.act(({newPolicy:'submitPolicy',newExpense:'submitExpense',newTransfer:'submitTransfer',newOrder:'shipOrder'})[op]||op,p);if(!result.ok){error.textContent=result.error||'操作未完成，请检查输入后重试。';error.scrollIntoView({block:'nearest'});return}close();const dest=({newPolicy:'policies',newExpense:'expenses',newTransfer:'transfers',newOrder:'orders'})[op];if(dest){local.sector='全部';go(dest)}else render();msg((dest?'已提交并保存':'已完成')+(result.id?' · '+result.id:''))}catch(err){error.textContent='操作未完成：'+err.message}finally{submit.disabled=false;submit.textContent=orig}},65)}
-function handleDo(action,id){const s=get();switch(action){
-case 'menu':document.body.classList.toggle('menuOpen');return;
-case 'close':close();return;
-case 'newPolicy':case 'newOrder':case 'newExpense':case 'newTransfer':formNew(action,id);return;
-case 'detailLedger':case 'detailPolicy':case 'detailExpense':case 'detailTransfer':case 'detailOrder':detail(action,id);return;
-case 'action':actionForm(id);return;
-case 'poolTab':local.poolTab=id;local.q='';render(true);return;
-case 'policyTab':local.policyTab=id;local.q='';render(true);return;
-case 'pending':go(id);local.status='pending';render(true);return;
-case 'allLedger':go('pools');local.poolTab='ledger';render(true);return;
-case 'poolHistory':local.poolTab='ledger';local.pool=id;local.q='';render(true);return;
-case 'settings':show('演示设置',details([['当前业务日期',s.date],['持久化方式','本浏览器本地存储']])+'<div class="inset">内置客户、订单、费率与金额为演示数据。业务动作仅影响本浏览器。</div>',actBtn('resetDemo','')+actBtn('advanceDate','','primary'));return;
-}}
-document.addEventListener('click',ev=>{const b=ev.target.closest('[data-go],[data-do]');if(!b)return;if(b.dataset.go)go(b.dataset.go);else handleDo(b.dataset.do,b.dataset.id||'')});
-document.addEventListener('change',ev=>{const e=ev.target;if(e.closest('#form')){if(e.name==='copyPolicy')copyCombo();refreshForm();return}if(e.id==='sector'){local.sector=e.value;local.pool=''}else if(e.id==='poolSel')local.pool=e.value;else if(e.id==='statusSel')local.status=e.value;else if(e.id==='expenseType')local.expenseType=e.value;else return;render(true)});
-document.addEventListener('input',ev=>{const e=ev.target;if(e.id==='search'){const at=e.selectionStart;local.q=e.value;render(true);$('#search').focus();$('#search').setSelectionRange(at,at)}else if(e.closest('#form')&&['text','number','date'].includes(e.type))refreshForm()});
-document.addEventListener('submit',ev=>{if(ev.target.id==='form')handleSubmit(ev)});diag.addEventListener('cancel',ev=>{ev.preventDefault();close()});diag.addEventListener('click',ev=>{if(ev.target===diag){const r=diag.getBoundingClientRect();if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)close()}});
-document.addEventListener('keydown',ev=>{if(ev.key==='Escape')document.body.classList.remove('menuOpen')});
-document.querySelector('aside').insertAdjacentHTML('afterend','<button class="mobileShade" aria-label="收起导航" data-do="menu"></button>');const initial=location.hash.slice(1);if(nav[initial])local.view=initial;render();
+  const nav = {
+    home: ['资金总览', 'grid'],
+    pools: ['资金池与流水', 'wallet'],
+    orders: ['订单与退货', 'box'],
+    policies: ['经销商政策', 'layers'],
+    expenses: ['活动与费用', 'receipt'],
+    transfers: ['资金调拨', 'switch']
+  };
+  const paths = {
+    grid: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+    wallet: 'M3 6a2 2 0 0 1 2-2h13v3H5a2 2 0 0 1-2-1v12a2 2 0 0 0 2 2h16V7H5 M21 11h-6v5h6',
+    box: 'M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10 M7 5l9 5',
+    layers: 'M2 8l10-5 10 5-10 5z M3 12l9 5 9-5 M3 16l9 5 9-5',
+    receipt: 'M5 3l3 1 2-1 2 1 3-1 2 1 2-1v18l-2-1-2 1-3-1-2 1-2-1-3 1z M8 8h8 M8 12h8 M8 16h4',
+    switch: 'M3 7h17l-4-4 M21 17H4l4 4',
+    cal: 'M4 5h16v16H4z M8 3v5 M16 3v5 M4 10h16',
+    chev: 'M9 5l7 7-7 7',
+    plus: 'M12 5v14 M5 12h14',
+    lock: 'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3',
+    ok: 'M4 12l5 5L20 6',
+    list: 'M4 6h16 M4 12h16 M4 18h16',
+    close: 'M5 5l14 14 M19 5L5 19',
+    clock: 'M12 3a9 9 0 1 0 .01 0 M12 7v6l4 2',
+    chart: 'M4 20V4 M4 20h17 M8 16v-4 M13 16V8 M18 16V5',
+    download: 'M12 3v12 M7 10l5 5 5-5 M4 17v4h16v-4',
+    adjust: 'M3 7h18 M3 17h18 M8 4v6 M16 14v6'
+  };
+  const sectors = ['休食', '餐饮', '大客', '私域'];
+  const fees = ['促销费用', '陈列费用', '经销商返利', '价格促销', '进场费用'];
+  const states = {
+    pending: '待审批',
+    active: '执行中',
+    approved: '已批准',
+    settled: '已核销',
+    partial: '部分核销',
+    expired: '待结案',
+    closed: '已结案',
+    rejected: '已驳回',
+    recovered: '已回收',
+    shipped: '已发货',
+    returned: '已退货',
+    partial_return: '部分退货',
+    scheduled: '待生效',
+    waiting: '待生效',
+    cancelled: '已撤销'
+  };
+  const templateNotes = {
+    discount: '按首单商品金额计算即时优惠',
+    rebate: '按结算周期内的净采购额计提返利',
+    display: '按门店和期间核验陈列补贴'
+  };
+  const $ = (s, el = document) => el.querySelector(s);
+  const escape = v => String(v ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[c]);
+  const ic = k => '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (paths[k] || paths.grid) + '"/></svg>';
+  const money = v => '¥' + (Number(v || 0) / 100).toLocaleString('zh-CN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+  const amt = v => Math.round(Number(v || 0) * 100);
+  const btn = (name, label, style = '', id = '', icon = '') => '<button type="button" class="' + (style === 'link' ? 'txtBtn' : 'btn ' + style) + '" data-do="' + name + '" data-id="' + escape(id) + '">' + (icon ? ic(icon) : '') + escape(label) + '</button>';
+  const customOpt = (v, t, selected = false) => '<option value="' + escape(v) + '"' + (selected ? ' selected' : '') + '>' + escape(t) + '</option>';
+  const by = (items, id) => items.find(x => x.id === id);
+  const badge = s => '<span class="badge ' + escape(s) + '">' + escape(states[s] || s || '—') + '</span>';
+  const stack = (a, b = '') => '<span class="stack"><b>' + escape(a) + '</b>' + (b ? '<small>' + escape(b) + '</small>' : '') + '</span>';
+  const out = v => '<span class="money">' + money(v) + '</span>';
+  const get = () => window.TGX.getState();
+  const local = {
+    view: 'home',
+    sector: '全部',
+    q: '',
+    pool: '',
+    poolTab: 'pool',
+    policyTab: 'records',
+    status: '',
+    expenseType: '',
+    modal: '',
+    op: '',
+    id: ''
+  };
+  const cur = (s, cid) => by(s.customers, cid) || {
+    name: '未识别客户',
+    sector: '',
+    provincePoolId: ''
+  };
+  const pool = (s, id) => by(s.pools, id) || {
+    name: '—',
+    sector: '',
+    level: ''
+  };
+  const sectorOK = s => local.sector === '全部' || s === local.sector;
+  const custOK = (s, x) => sectorOK(cur(s, x.customerId).sector);
+  const norm = s => String(s ?? '').toLowerCase();
+  function matches(...v) {
+    return !local.q || v.some(x => norm(x).includes(norm(local.q)));
+  }
+  function summaryCard(label, value, note, icon, hero = false) {
+    return '<div class="stat ' + (hero ? 'hero' : '') + '"><div class="rowBetween"><span class="statLabel">' + label + '</span><span class="statIcon">' + ic(icon) + '</span></div><div class="value"><small>¥ </small>' + money(value).slice(1) + '</div><small>' + escape(note) + '</small></div>';
+  }
+  function table(title, cols, rows, extra = '') {
+    return '<section class="card tableCard"><div class="panelHead"><h2>' + title + '</h2>' + extra + '</div><div class="tableArea"><table><thead><tr>' + cols.map(x => '<th scope="col">' + x + '</th>').join('') + '</tr></thead><tbody>' + rows.map(r => '<tr>' + r.map(c => '<td' + (String(c).startsWith('<span class="money') ? ' class="money"' : '') + '>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' + (!rows.length ? '<div class="empty">没有符合当前条件的记录。</div>' : '') + '</section>';
+  }
+  function tabs(entries, selected, action) {
+    return '<div class="tabGroup">' + entries.map(([id, title]) => '<button class="tab ' + (selected === id ? 'on' : '') + '" aria-pressed="' + (selected === id) + '" data-do="' + action + '" data-id="' + id + '">' + title + '</button>').join('') + '</div>';
+  }
+  function searchbar(extra = '') {
+    return '<div class="filters"><input id="search" type="search" placeholder="搜索名称或单号" aria-label="搜索名称或单号" value="' + escape(local.q) + '">' + extra + '</div>';
+  }
+  function title(h, sub, actions = '') {
+    return '<div class="heading"><div><h1>' + h + '</h1><p>' + sub + '</p></div><div class="navTools">' + actions + '</div></div>';
+  }
+  function go(view) {
+    if (!nav[view]) return;
+    Object.assign(local, {
+      view,
+      q: '',
+      status: '',
+      pool: '',
+      poolTab: 'pool',
+      policyTab: 'records',
+      expenseType: ''
+    });
+    document.body.classList.remove('menuOpen');
+    history.replaceState(null, '', '#' + view);
+    render();
+    window.scrollTo(0, 0);
+  }
+  function filtersSelect() {
+    return '<select aria-label="业务板块" id="sector">' + ['全部', ...sectors].map(t => customOpt(t, t === '全部' ? '全部板块' : t, t === local.sector)).join('') + '</select>';
+  }
+  function renderChrome(s) {
+    $('#sidebar').innerHTML = '<div class="brand"><div class="mark" aria-hidden="true">侠</div><div><strong>脱骨侠</strong><small>经销商资金工作台</small></div></div><p class="navLabel">工作空间</p><nav class="navList">' + Object.entries(nav).map(([k, v]) => '<button type="button" class="' + (k === local.view ? 'on' : '') + '" data-go="' + k + '"' + (k === local.view ? ' aria-current="page"' : '') + '>' + ic(v[1]) + v[0] + '</button>').join('') + '</nav><div class="asideFoot"><div class="avatar">运</div><div><b>运营管理</b><small>本地演示工作区</small></div></div>';
+    $('#bar').innerHTML = '<div class="crumb"><button class="btnIcon mobileMenu" aria-label="切换导航" data-do="menu">' + ic('list') + '</button><span>工作台</span>' + ic('chev') + '<b>' + nav[local.view][0] + '</b></div><div class="barRight"><span class="demo">本地演示</span><span class="sep"></span>' + ic('cal') + '<span class="dateLab">' + escape(s.date) + '</span><button class="btnIcon" data-do="settings" aria-label="演示设置">' + ic('adjust') + '</button></div>';
+  }
+  function ledgerTable(s, items, compact = false) {
+    return table(compact ? '最近资金流水' : '资金流水', ['业务事项', '资金池', '可用变动', '冻结变动', '业务日期', ''], items.map(r => [stack(r.kind, r.sourceId), escape(pool(s, r.poolId).name), out(r.deltaAvailable), out(r.deltaFrozen), escape(r.date), btn('detailLedger', '明细', 'link', r.id)]), compact ? btn('allLedger', '查看全部', 'link') : '<span class="caption">' + items.length + ' 条流水</span>');
+  }
+  function home(s) {
+    const pools = s.pools.filter(x => sectorOK(x.sector)),
+      sum = (ls, k) => ls.reduce((v, x) => v + Number(x[k] || 0), 0),
+      fund = sum(pools, 'available'),
+      ice = sum(pools, 'frozen'),
+      used = sum(pools, 'used');
+    const groups = sectors.filter(sectorOK).map(k => ({
+      k,
+      a: sum(pools.filter(x => x.sector === k), 'available'),
+      f: sum(pools.filter(x => x.sector === k), 'frozen'),
+      u: sum(pools.filter(x => x.sector === k), 'used')
+    }));
+    const max = Math.max(...groups.map(g => g.a + g.f + g.u), 1);
+    const pending = [[s.policies.filter(x => custOK(s, x) && x.status === 'pending').length, '政策开通待审批', 'policies', 'layers'], [s.expenses.filter(x => custOK(s, x) && x.status === 'pending').length, '费用申请待审批', 'expenses', 'receipt'], [s.transfers.filter(x => x.status === 'pending' && (sectorOK(pool(s, x.toId).sector) || sectorOK(pool(s, x.fromId).sector))).length, '调拨申请待审批', 'transfers', 'switch']];
+    const scope = '<div class="filters">' + filtersSelect() + '</div>';
+    return title('资金总览', '查看销售预算、组织分布与待办事项。', scope + btn('newPolicy', '开通政策', 'primary', '', 'plus')) + '<div class="statGrid">' + summaryCard('可用预算', fund, pools.length + ' 个资金池 · 含未分配专项资金', 'wallet', true) + summaryCard('已冻结', ice, '政策预留及独立费用占用', 'lock') + summaryCard('累计净使用', used, '已确认的折让、返利及费用', 'chart') + '</div><div class="dashGrid"><section class="card"><div class="panelHead"><h2>板块预算分布</h2><small>单位：元</small></div><div class="metricNames">' + ['可用', '冻结', '净使用'].map((n, i) => '<span class="key"><i class="sw ' + ['', 'f', 'u'][i] + '"></i>' + n + '</span>').join('') + '</div>' + groups.map(g => '<div class="barRow"><span>' + g.k + '</span><div class="barTrack" aria-label="' + escape(g.k + ' 可用 ' + money(g.a) + ' 冻结 ' + money(g.f) + ' 已用 ' + money(g.u)) + '">' + [g.a, g.f, g.u].map((n, i) => '<i class="sw ' + ['', 'f', 'u'][i] + '" style="width:' + Math.max(0, n) / max * 100 + '%"></i>').join('') + '</div><b>' + money(g.a + g.f + g.u) + '</b></div>').join('') + '</section><section class="card"><div class="panelHead"><h2>待办事项</h2><small>' + pending.reduce((v, x) => v + x[0], 0) + ' 项</small></div>' + pending.map(([n, l, k, i]) => '<button class="taskRow" data-do="pending" data-id="' + k + '"><span class="taskIcon">' + ic(i) + '</span><span class="grow">' + l + '</span><strong>' + n + '</strong>' + ic('chev') + '</button>').join('') + '</section></div>' + ledgerTable(s, [...s.ledger].filter(x => sectorOK(pool(s, x.poolId).sector)).reverse().slice(0, 6), true);
+  }
+  function poolsView(s) {
+    const base = s.pools.filter(x => sectorOK(x.sector)),
+      ps = base.filter(x => matches(x.name, x.id, x.level));
+    const selected = local.pool;
+    const intro = title('资金池与流水', '按板块和组织核对可用、冻结与已用预算。', btn('newTransfer', '申请调拨', 'primary', '', 'switch'));
+    const controls = '<div class="tools">' + tabs([['pool', '组织资金池'], ['ledger', '资金流水']], local.poolTab, 'poolTab') + searchbar(filtersSelect() + (local.poolTab === 'ledger' ? '<select aria-label="选择资金池" id="poolSel">' + customOpt('', '全部资金池') + base.map(x => customOpt(x.id, x.name, x.id === selected)).join('') + '</select>' : '')) + '</div>';
+    return intro + controls + (local.poolTab === 'ledger' ? ledgerTable(s, [...s.ledger].reverse().filter(x => sectorOK(pool(s, x.poolId).sector) && (!selected || x.poolId === selected) && matches(x.id, x.sourceId, x.kind, pool(s, x.poolId).name))) : table('组织资金池', ['资金池 / 编号', '板块', '层级', '可用预算', '其中专项', '冻结', '净使用', ''], ps.map(x => [stack(x.name, x.id), escape(x.sector), escape(x.level), out(x.available), out(x.restricted), out(x.frozen), out(x.used), btn('poolHistory', '查流水', 'link', x.id)])));
+  }
+  const statusFilter = opts => '<select aria-label="单据状态" id="statusSel">' + customOpt('', '全部状态') + opts.map(k => customOpt(k, states[k] || k, k === local.status)).join('') + '</select>';
+  function okStatus(s) {
+    return !local.status || s === local.status;
+  }
+  function policies(s) {
+    const ps = [...s.policies].filter(x => custOK(s, x) && okStatus(x.status) && matches(x.name, x.id, cur(s, x.customerId).name)).reverse();
+    return title('经销商政策', '从共用政策库选择优惠与补贴，按客户组合开通。', btn('newPolicy', '开通政策', 'primary', '', 'plus')) + '<div class="tools">' + tabs([['records', '客户开通记录'], ['library', '共用政策库'], ['customers', '客户档案']], local.policyTab, 'policyTab') + (local.policyTab === 'records' ? searchbar(filtersSelect() + statusFilter(['pending', 'scheduled', 'active', 'expired', 'closed', 'rejected'])) : local.policyTab === 'customers' ? searchbar(filtersSelect()) : '') + '</div>' + (local.policyTab === 'records' ? table('客户开通记录', ['政策组合 / 单号', '经销商', '已选政策', '预算上限', '状态', ''], ps.map(x => [stack(x.name, x.id), stack(cur(s, x.customerId).name, cur(s, x.customerId).sector), escape(x.items.map(i => i.name).join('、')), out(x.items.reduce((v, i) => v + i.cap, 0)), badge(x.status), btn('detailPolicy', '查看', 'link', x.id)])) : local.policyTab === 'customers' ? table('经销商档案', ['经销商', '所属板块', '省区池', '预算情况', ''], s.customers.filter(c => sectorOK(c.sector) && matches(c.name, c.id)).map(c => [stack(c.name, c.id), escape(c.sector), escape(pool(s, c.provincePoolId).name), escape(endUserSummary(s, c)), btn('newPolicy', '开通政策', 'link', c.id)])) : '<div class="card"><div class="panelHead"><h2>可开通策略</h2><small>四个板块共用</small></div>' + s.templates.map(t => '<div class="templateRow rowBetween"><div><strong>' + escape(t.name) + '</strong><p>' + escape(templateNotes[t.type]) + '</p></div>' + btn('newPolicy', '选用', '', t.id) + '</div>').join('') + '</div>');
+  }
+  function expenses(s) {
+    const list = [...s.expenses].reverse().filter(x => custOK(s, x) && okStatus(x.status) && (!local.expenseType || x.type === local.expenseType) && matches(x.id, x.type, x.fact, cur(s, x.customerId).name));
+    return title('活动与费用', '按单申请公司承担金额，跟踪冻结、核销和释放。', btn('newExpense', '申请费用', 'primary', '', 'plus')) + '<div class="tools">' + searchbar(filtersSelect() + statusFilter(['pending', 'approved', 'partial', 'settled', 'rejected']) + '<select id="expenseType" aria-label="费用类型">' + customOpt('', '全部费用类型') + fees.map(f => customOpt(f, f, f === local.expenseType)).join('') + '</select>') + '</div>' + table('费用申请', ['申请单 / 事项', '经销商', '预算来源', '申请额', '已核销', '状态', ''], list.map(x => [stack(x.type, x.id), stack(cur(s, x.customerId).name, x.fact), escape(x.policyId ? '政策子额度' : x.transferId ? '专项调拨' : '独立资金池'), out(x.amount), out(x.used), badge(x.status), btn('detailExpense', '查看', 'link', x.id)]));
+  }
+  function transfers(s) {
+    const list = [...s.transfers].reverse().filter(x => (sectorOK(pool(s, x.toId).sector) || sectorOK(pool(s, x.fromId).sector)) && okStatus(x.status) && matches(x.id, x.purpose, pool(s, x.fromId).name, pool(s, x.toId).name));
+    return title('资金调拨', '在授权资金池之间划转预算，追踪专项用途与余额。', btn('newTransfer', '申请调拨', 'primary', '', 'switch')) + '<div class="tools">' + searchbar(filtersSelect() + statusFilter(['pending', 'approved', 'recovered', 'rejected'])) + '</div>' + table('调拨申请', ['调拨单 / 用途', '来源资金池', '目标资金池', '调拨方式', '金额', '状态', ''], list.map(x => [stack(x.id, x.purpose), escape(pool(s, x.fromId).name), escape(pool(s, x.toId).name), escape(x.mode === 'special' ? '专项调拨' : '普通调拨'), out(x.amount), badge(x.status), btn('detailTransfer', '查看', 'link', x.id)]));
+  }
+  function orders(s) {
+    const list = [...s.orders].reverse().filter(x => custOK(s, x) && matches(x.id, x.reference, cur(s, x.customerId).name));
+    return title('订单与退货', '按发货确认入池，退货沿原组织路径冲回。', btn('newOrder', '登记发货', 'primary', '', 'box')) + '<div class="tools">' + searchbar(filtersSelect()) + '</div>' + table('订单记录', ['订单 / 参考号', '经销商', '商品原额', '折后净额', '已退原额', '状态', ''], list.map(x => [stack(x.id, x.reference), stack(cur(s, x.customerId).name, cur(s, x.customerId).sector), out(x.gross), out(x.net), out(x.returned), x.status === 'partial' ? '<span class="badge partial">部分退货</span>' : badge(x.status), btn('detailOrder', '查看', 'link', x.id)]));
+  }
+  function render(onlyMain = false) {
+    const s = get();
+    if (!onlyMain) renderChrome(s);
+    $('#main').innerHTML = {
+      home,
+      pools: poolsView,
+      policies,
+      expenses,
+      transfers,
+      orders
+    }[local.view](s);
+  }
+  const diag = $('#panel');
+  let opener = null;
+  function show(title, body, foot = '', op = '', id = '') {
+    const isOpen = diag.open;
+    local.op = op;
+    local.id = id;
+    if (!isOpen) opener = document.activeElement;
+    $('#modalContent').innerHTML = '<div class="modalHead"><h2 id="dialogTitle">' + escape(title) + '</h2><button type="button" class="btnIcon" aria-label="关闭窗口" data-do="close">' + ic('close') + '</button></div><form id="form"><div class="modalBody">' + body + '<div role="alert" id="error" class="formError"></div></div>' + (foot ? '<div class="modalFoot">' + foot + '</div>' : '') + '</form>';
+    if (!isOpen) diag.showModal();
+    diag.scrollTop = 0;
+  }
+  function close() {
+    diag.close();
+    local.op = '';
+    local.id = '';
+    if (opener?.isConnected) opener.focus();
+  }
+  function msg(t) {
+    const a = $('#announce');
+    a.className = 'success';
+    a.textContent = t;
+    clearTimeout(msg.timer);
+    msg.timer = setTimeout(() => {
+      a.className = '';
+      a.textContent = '';
+    }, 4200);
+  }
+  const footer = label => btn('close', '取消') + '<button class="btn primary" type="submit">' + escape(label) + '</button>';
+  const inp = (n, v = '', type = 'text', extra = '') => '<input name="' + n + '" type="' + type + '" value="' + escape(v) + '" ' + extra + '>';
+  const sel = (n, opts, extra = '') => '<select name="' + n + '" ' + extra + '>' + opts + '</select>';
+  const field = (t, c, full = false) => '<label class="field ' + (full ? 'full' : '') + '"><span>' + escape(t) + '</span>' + c + '</label>';
+  const mInput = (n, v, min = '0.01') => inp(n, v, 'number', 'step="0.01" min="' + min + '" required');
+  const opts = (ls, id = '') => ls.map(x => customOpt(x.id, x.name, x.id === id)).join('');
+  const selectCustomers = s => sel('customerId', opts(s.customers, s.customers.find(x => sectorOK(x.sector))?.id), 'required');
+  const grid = a => '<div class="formGrid">' + a.join('') + '</div>';
+  function details(rows) {
+    return '<dl class="detailGrid">' + rows.map(([k, v]) => '<div><dt>' + escape(k) + '</dt><dd>' + escape(v ?? '—') + '</dd></div>').join('') + '</dl>';
+  }
+  function datePlus(d, n) {
+    const t = new Date(d + 'T12:00:00Z');
+    t.setUTCDate(t.getUTCDate() + n);
+    return t.toISOString().slice(0, 10);
+  }
+  function formNew(kind, preset = '') {
+    const s = get();
+    let form = '',
+      titleText = '',
+      submit = '';
+    if (kind === 'newPolicy') {
+      titleText = '开通经销商政策';
+      submit = '提交开通申请';
+      form = grid([field('经销商', selectCustomers(s)), field('组合名称', inp('name', '', 'text', 'required maxlength="80" placeholder="例如：冬季首批合作政策"')), field('开始日期', inp('start', s.date, 'date', 'required')), field('结束日期', inp('end', datePlus(s.date, 30), 'date', 'required')), field('到期补证宽限天数', inp('graceDays', '7', 'number', 'required min="0" max="90"')), field('出资组织', sel('poolId', '')), field('资金来源', sel('transferId', ''), true)]) + '<div id="fundHint" class="inset"></div><h3>选择策略与子额度</h3>' + s.templates.map((t, k) => '<div class="optionItem"><label class="chk"><input name="chosen" type="checkbox" value="' + escape(t.id) + '" ' + (preset === t.id || !preset && k === 0 ? 'checked' : '') + '>' + escape(t.name) + '</label><div class="optionParams" data-params="' + escape(t.id) + '">' + field('上限（元）', mInput('cap_' + t.id, t.type === 'discount' ? 800 : t.type === 'rebate' ? 1000 : 600)) + field('比例（%）', mInput('rate_' + t.id, t.type === 'discount' ? 5 : t.type === 'rebate' ? 2 : 50)) + (t.type === 'rebate' ? field('达标净额（元）', mInput('threshold_' + t.id, 9000, '0')) : t.type === 'display' ? field('单店单期上限（元）', mInput('shopCap_' + t.id, 500)) : '') + '</div></div>').join('') + '<div id="comboPreview" class="inset"></div>';
+    }
+    if (kind === 'newExpense') {
+      titleText = '申请活动费用';
+      submit = '提交并占用额度';
+      form = grid([field('经销商', selectCustomers(s)), field('费用类型', sel('type', fees.map(f => customOpt(f, f)).join(''))), field('支出事项 / 事实编号', inp('fact', '', 'text', 'required placeholder="如：门店＋档期＋费用事项"'), true), field('发生费用（元）', mInput('gross', '')), field('公司承担金额（元）', mInput('amount', '')), field('出资方式', sel('source', ''), true), field('出资组织', sel('poolId', '')), field('专项资金', sel('transferId', ''), true), field('门店 / 执行地点', inp('shop', '', 'text', 'placeholder="陈列补贴填写"')), field('费用期间', inp('period', s.date.slice(0, 7), 'month', 'required')), field('凭证编号', inp('proof', '', 'text', 'placeholder="可先预留，核销前补齐"')), field('整张凭证面额（元）', inp('proofTotal', '', 'number', 'min="0.01" step="0.01"')), field('本笔凭证分摊的费用原值（元）', inp('proofGross', '', 'number', 'min="0.01" step="0.01" placeholder="默认等于发生费用"'), true), field('独立出资例外原因', inp('overrideReason', '', 'text', 'placeholder="已开适用政策但单独出资时填写"'), true)]) + '<div id="fundHint" class="inset"></div>';
+    }
+    if (kind === 'newTransfer') {
+      titleText = '申请资金调拨';
+      submit = '提交调拨申请';
+      form = grid([field('来源资金池', sel('fromId', opts(s.pools, s.pools.find(x => x.level === '公司')?.id))), field('目标资金池', sel('toId', opts(s.pools, s.pools.find(x => x.level === '省区' && sectorOK(x.sector))?.id))), field('调拨金额（元）', mInput('amount', '')), field('调拨类型', sel('mode', customOpt('general', '普通调拨') + customOpt('special', '专项调拨'))), field('调拨用途', inp('purpose', '', 'text', 'required placeholder="填写资金用途"'), true)]) + '<div id="fundHint" class="inset"></div>';
+    }
+    if (kind === 'newOrder') {
+      titleText = '登记订单发货';
+      submit = '确认发货并入池';
+      form = grid([field('经销商', selectCustomers(s)), field('订单参考号', inp('reference', '', 'text', 'required placeholder="输入唯一来源单号"')), field('商品原额（元）', mInput('gross', ''), true), field('使用已开政策', sel('policyId', ''), true), field('首单优惠', sel('discountItemId', '')), field('周期返利', sel('rebateItemId', ''))]) + '<div id="fundHint" class="inset"></div>';
+    }
+    show(titleText, form, footer(submit), kind);
+    if (kind === 'newPolicy' && by(s.customers, preset)) {
+      node('customerId').value = preset;
+      const first = formEl().querySelector('[name="chosen"]');
+      if (first) first.checked = true;
+    }
+    refreshForm(true);
+  }
+  const formEl = () => $('#form');
+  const node = n => formEl()?.elements.namedItem(n);
+  const val = n => node(n)?.value ?? '';
+  function replaceOpts(n, html, pickFirst = false) {
+    const e = node(n);
+    if (!e) return;
+    const old = e.value;
+    if (e.dataset.lastOptions === html) return;
+    e.dataset.lastOptions = html;
+    e.innerHTML = html;
+    if ([...e.options].some(x => x.value === old) && (!pickFirst || old !== '')) e.value = old;
+  }
+  function policiesFor(s, c) {
+    return s.policies.filter(p => p.customerId === c.id && p.status === 'active' && p.start <= s.date && p.end >= s.date);
+  }
+  function fundingOptions(s, poolId) {
+    return customOpt('', '使用组织普通额度') + s.transfers.filter(t => t.status === 'approved' && t.mode === 'special' && t.toId === poolId && t.remaining > 0).map(t => customOpt(t.id, t.id + ' · ' + t.purpose + ' · ' + money(t.remaining))).join('');
+  }
+  function endUserSummary(s, c) {
+    const orders = s.orders.filter(o => o.customerId === c.id);
+    const contribution = orders.reduce((v, o) => v + (o.allocation || []).reduce((a, z) => a + z.amount - z.returned, 0), 0);
+    const caps = s.policies.filter(p => p.customerId === c.id && ['active', 'scheduled', 'expired'].includes(p.status)).reduce((a, p) => a + p.cap, 0);
+    return '客户订单累计净贡献 ' + money(contribution) + '　·　已批未结案政策上限 ' + money(caps);
+  }
+  function refreshForm(initial = false) {
+    const s = get(),
+      f = formEl();
+    if (!f) return;
+    const c = cur(s, val('customerId'));
+    let p = pool(s, c.provincePoolId);
+    if (node('poolId')) {
+      const options = [c.provincePoolId, c.regionPoolId, c.centerPoolId, 'CO'].map(id => customOpt(id, pool(s, id).name)).join('');
+      const control = node('poolId');
+      if (control.dataset.customer !== c.id) {
+        control.dataset.customer = c.id;
+        replaceOpts('poolId', options);
+        control.value = c.provincePoolId;
+      } else replaceOpts('poolId', options);
+      p = pool(s, val('poolId'));
+    }
+    const hint = $('#fundHint');
+    if (local.op === 'newPolicy') {
+      if (initial) {
+        const wrap = document.createElement('div');
+        wrap.innerHTML = grid([field('套用已有组合', sel('copyPolicy', customOpt('', '自定义组合') + s.policies.filter(x => x.items.length).map(x => customOpt(x.id, x.name)).join('')), true)]);
+        $('.modalBody').prepend(wrap);
+        $('#comboPreview').insertAdjacentHTML('beforebegin', field('试算订单商品原额（元）', mInput('sampleGross', 10000, '0')));
+      }
+      replaceOpts('transferId', fundingOptions(s, p.id));
+      let capTotal = 0,
+        disc = null,
+        rebate = null;
+      for (const item of s.templates) {
+        const chk = [...f.querySelectorAll('[name="chosen"]')].find(x => x.value === item.id),
+          block = f.querySelector('[data-params="' + item.id + '"]');
+        block.hidden = !chk.checked;
+        block.querySelectorAll('input').forEach(el => el.disabled = !chk.checked);
+        if (!chk.checked) continue;
+        capTotal += amt(val('cap_' + item.id));
+        if (item.type === 'discount') disc = item;
+        if (item.type === 'rebate') rebate = item;
+      }
+      const gross = amt(val('sampleGross')),
+        eligible = !s.orders.some(o => o.customerId === c.id);
+      const d = disc && eligible ? Math.round(gross * Number(val('rate_' + disc.id)) / 100) : 0,
+        net = gross - d;
+      const projected = rebate && net >= amt(val('threshold_' + rebate.id)) ? Math.min(amt(val('cap_' + rebate.id)), Math.round(net * Number(val('rate_' + rebate.id)) / 100)) : 0;
+      const discountOver = disc && d > amt(val('cap_' + disc.id));
+      $('#comboPreview').innerHTML = '拟锁定 <strong>' + money(capTotal) + '</strong>　·　试算' + (discountOver ? '：直降超出子额度，请调高上限。' : '折后成交 <strong>' + money(net) + '</strong>，本单预计季返 <strong>' + money(projected) + '</strong>。') + '<small class="hint" style="display:block">按本单净额试算，实际返利按季度累计；试算不扣预算。' + (disc && !eligible ? '该客户已有发货记录，首单优惠不生效。' : '') + (rebate ? ' 季返有效期须在同一自然季度，跨季另开。' : '') + '</small>';
+      hint.innerHTML = escape(p.name) + ' · 普通可用 ' + money(p.free ?? p.available) + '<br>' + endUserSummary(s, c);
+    } else if (local.op === 'newExpense') {
+      const applicable = val('type') === '陈列费用' ? policiesFor(s, c).flatMap(pol => pol.items.filter(i => i.type === 'display').map(i => ({
+        pol,
+        i
+      }))) : [];
+      const srcOpts = applicable.map(({
+        pol,
+        i
+      }) => customOpt(pol.id + '|' + i.id, pol.name + ' / ' + i.name + ' · ' + money(i.available))).join('') + customOpt('', '独立资金池');
+      replaceOpts('source', srcOpts, true);
+      const active = Boolean(val('source'));
+      node('poolId').closest('label').hidden = active;
+      node('transferId').closest('label').hidden = active;
+      node('overrideReason').closest('label').hidden = active || !applicable.length;
+      replaceOpts('transferId', fundingOptions(s, p.id));
+      hint.textContent = active ? '从已批准的政策额度预留，本池不再冻结第二次。' : p.name + ' · 普通可用 ' + money(p.free ?? p.available);
+    } else if (local.op === 'newOrder') {
+      const ps = policiesFor(s, c);
+      replaceOpts('policyId', customOpt('', '按客户有效季返自动累计') + ps.map(x => customOpt(x.id, x.name)).join(''));
+      const active = by(ps, val('policyId'));
+      for (const [fieldName, type] of [['discountItemId', 'discount'], ['rebateItemId', 'rebate']]) replaceOpts(fieldName, customOpt('', type === 'rebate' ? '自动按客户有效季返累计' : '不使用') + (active?.items || []).filter(i => i.type === type).map(i => customOpt(i.id, i.name + ' · ' + i.rate / 100 + '%')).join(''));
+      const gross = amt(val('gross')),
+        di = active?.items.find(i => i.id === val('discountItemId')),
+        discount = di ? Math.round(gross * di.rate / 10000) : 0;
+      hint.textContent = '预计折后净额 ' + money(gross - discount) + ' · 预计入池 ' + money(Math.round((gross - discount) * 0.03)) + '（演示入池率 3%）。符合已开季返的发货自动累计。';
+    } else if (local.op === 'newTransfer') {
+      const from = pool(s, val('fromId'));
+      hint.textContent = from.name + ' · 可调出的普通额度 ' + money(from.free ?? from.available);
+    }
+  }
+  function copyCombo() {
+    const s = get(),
+      p = by(s.policies, val('copyPolicy'));
+    if (!p) return;
+    node('name').value = p.name + '（新组合）';
+    for (const c of formEl().querySelectorAll('[name="chosen"]')) {
+      const i = p.items.find(it => it.templateId === c.value);
+      c.checked = !!i;
+      if (i) {
+        node('cap_' + c.value).value = i.cap / 100;
+        node('rate_' + c.value).value = i.rate / 100;
+        if (node('threshold_' + c.value)) node('threshold_' + c.value).value = i.threshold / 100;
+        if (node('shopCap_' + c.value)) node('shopCap_' + c.value).value = i.shopCap / 100;
+      }
+    }
+  }
+  const actionLabels = {
+    approvePolicy: '批准开通',
+    rejectPolicy: '驳回开通',
+    expirePolicy: '终止新增权益',
+    closePolicy: '结案释放',
+    settleRebate: '确认返利结算',
+    confirmRecovery: '确认追回',
+    approveExpense: '批准申请',
+    rejectExpense: '驳回或撤销',
+    settleExpense: '核销费用',
+    attachProof: '登记凭证',
+    supplementExpense: '申请追加额度',
+    approveSupplement: '批准追加额度',
+    approveTransfer: '批准并划转',
+    rejectTransfer: '驳回调拨',
+    recoverTransfer: '收回专项余额',
+    returnOrder: '登记退货',
+    advanceDate: '推进演示日期',
+    resetDemo: '重置演示数据'
+  };
+  const actBtn = (n, id, style = '') => btn('action', actionLabels[n], style, n + '|' + id);
+  function detail(type, id) {
+    const s = get();
+    if (type === 'detailLedger') {
+      const l = by(s.ledger, id);
+      if (!l) return;
+      show('资金流水明细', details([['动作', l.kind], ['流水号', l.id], ['资金池', pool(s, l.poolId).name], ['业务单号', l.sourceId], ['可用变动', money(l.deltaAvailable)], ['冻结变动', money(l.deltaFrozen)], ['净已用变动', money(l.deltaUsed)], ['业务日期', l.date], ['摘要', l.note]]), btn('close', '关闭'));
+      return;
+    }
+    let d,
+      body = '',
+      acts = '';
+    if (type === 'detailPolicy') {
+      d = by(s.policies, id);
+      const c = cur(s, d.customerId);
+      body = details([['组合名称', d.name], ['经销商', c.name], ['状态', states[d.status]], ['有效期', d.start + ' 至 ' + d.end], ['出资池', pool(s, d.poolId).name], ['资金来源', d.transferId ? d.transferId + ' · ' + (by(s.transfers, d.transferId)?.purpose || '专项') : '普通预算'], ['补证宽限', d.graceDays + ' 天'], ['开通上限', money(d.cap)]]) + '<p class="inset">' + endUserSummary(s, c) + '</p>' + table('客户已开政策', ['政策', '上限', '可用', '在途', '净已用'], d.items.map(i => [stack(i.name, i.rate / 100 + '%'), out(i.cap), out(i.available), out(i.held), out(i.used)]));
+      if (d.status === 'pending') acts = actBtn('rejectPolicy', id) + actBtn('approvePolicy', id, 'primary');
+      if (['active', 'scheduled'].includes(d.status)) acts += actBtn('expirePolicy', id);
+      if (d.status === 'expired') acts += actBtn('closePolicy', id, 'primary');
+      for (const i of d.items.filter(i => i.type === 'rebate' && i.held > 0)) acts += actBtn('settleRebate', id + '|' + i.id);
+      for (const r of (s.recoveries || []).filter(r => r.policyId === id && r.status === 'pending')) body += '<div class="inset rowBetween"><span>待追回 ' + money(r.amount) + ' · ' + escape(r.id) + '</span>' + actBtn('confirmRecovery', r.id) + '</div>';
+    } else if (type === 'detailExpense') {
+      d = by(s.expenses, id);
+      body = details([['申请单', d.id], ['经销商', cur(s, d.customerId).name], ['费用类型', d.type], ['状态', states[d.status]], ['实际事项', d.fact], ['资金来源', d.policyId || d.transferId || pool(s, d.poolId).name], ['原始费用', money(d.gross)], ['申请承担', money(d.amount)], ['在途金额', money(d.held)], ['已核销', money(d.used)], ['已解冻', money(d.released)], ['凭证费用原值', d.proof ? money(d.proofGross ?? d.gross) : '待补证'], ['凭证 / 面额', d.proof ? d.proof + ' / ' + money(d.proofTotal) : '待补证'], ['执行门店', d.shop || '—'], ['期别', d.period || '—']]);
+      if (d.supplement) body += '<div class="inset">待补批 ' + money(d.supplement.amount) + ' · ' + escape(d.supplement.reason) + '</div>';
+      if (['pending', 'approved', 'partial'].includes(d.status) && !d.used) acts += actBtn('attachProof', id);
+      if (['pending', 'approved', 'partial'].includes(d.status) && !(d.used > 0)) acts += actBtn('rejectExpense', id);
+      if (d.status === 'pending') acts += actBtn('approveExpense', id, 'primary');
+      if (['approved', 'partial'].includes(d.status)) acts += (d.supplement ? actBtn('approveSupplement', id) : actBtn('supplementExpense', id)) + actBtn('settleExpense', id, 'primary');
+    } else if (type === 'detailTransfer') {
+      d = by(s.transfers, id);
+      body = details([['调拨方式', d.mode === 'special' ? '专项调拨' : '普通调拨'], ['状态', states[d.status]], ['来源池', pool(s, d.fromId).name], ['目标池', pool(s, d.toId).name], ['调拨额', money(d.amount)], ['专项剩余', money(d.remaining)], ['已回收', money(d.recovered)], ['用途', d.purpose]]);
+      if (d.status === 'pending') acts = actBtn('rejectTransfer', id) + actBtn('approveTransfer', id, 'primary');
+      if (d.status === 'approved' && d.mode === 'special') acts = actBtn('recoverTransfer', id, 'primary');
+    } else if (type === 'detailOrder') {
+      d = by(s.orders, id);
+      body = details([['订单', d.id], ['订单参考号', d.reference], ['经销商', cur(s, d.customerId).name], ['发货日', d.date], ['商品原额', money(d.gross)], ['实际折后净额', money(d.net)], ['已退原额', money(d.returned)], ['使用政策', d.policyId || '无']]) + table('订单预算分配', ['入账组织', '原入池金额', '已冲回'], (d.allocation || []).map(a => [escape(pool(s, a.poolId).name), out(a.amount), out(a.returned)]));
+      if (d.gross > d.returned) acts = actBtn('returnOrder', id, 'primary');
+    }
+    if (d) {
+      local.modal = type;
+      show({
+        detailPolicy: '政策开通详情',
+        detailExpense: '费用申请详情',
+        detailTransfer: '资金调拨详情',
+        detailOrder: '订单详情'
+      }[type], body, acts || btn('close', '关闭'), '', id);
+    }
+  }
+  function actionForm(key) {
+    const [op, id = '', itemId = ''] = key.split('|'),
+      s = get(),
+      e = by(s.expenses, id),
+      o = by(s.orders, id);
+    let fields = '',
+      label = actionLabels[op],
+      helper = '此操作将保存至本地演示台账。';
+    if (op === 'attachProof') {
+      fields = grid([field('凭证编号', inp('proof', e.proof, 'text', 'required')), field('整张凭证面额（元）', mInput('proofTotal', e.proofTotal / 100)), field('本笔凭证分摊的费用原值（元）', mInput('proofGross', (e.proofGross ?? e.gross) / 100), true)]);
+      helper = '同一凭证按费用原值分摊；按有效分摊额和支持比例核定公司承担。';
+    }
+    if (op === 'returnOrder') fields = grid([field('退货参考号', inp('reference', '', 'text', 'required')), field('本次退货原额（元）', mInput('amount', (o.gross - o.returned) / 100))]);
+    if (op === 'settleExpense') {
+      fields = grid([field('本次核销（元）', mInput('amount', e.held / 100, '0')), field('结算方式', sel('final', customOpt('1', '末次核销，余款解冻') + customOpt('0', '分批核销，余款继续冻结')))]);
+      helper = '当前预留 ' + money(e.held) + '，最终核准以执行凭证为依据。';
+    }
+    if (op === 'supplementExpense') fields = grid([field('新增申请额（元）', mInput('amount', '')), field('追加原因', inp('reason', '', 'text', 'required'))]);
+    if (op === 'advanceDate') {
+      fields = grid([field('演示业务日期', inp('date', s.date, 'date', 'required min="' + s.date + '"'), true)]);
+      helper = '推进日期会更新待生效与到期政策，并影响补证宽限期。';
+    }
+    if (op === 'resetDemo') helper = '此操作将清除本浏览器中新增的演示记录，恢复初始样例。';
+    if (op === 'approvePolicy') helper = '系统将检查客户政策冲突和可用预算，并一次性冻结组合总额。';
+    if (op === 'closePolicy') helper = '核对在途费用和返利后，将未使用金额原路释放。';
+    if (op === 'expirePolicy') helper = '终止后停止新增权益，已发生的在途承诺继续办理。';
+    if (op === 'recoverTransfer') helper = '关联业务结清后，将剩余专项余额退回来源池。';
+    show(label, (id ? '<p class="caption">' + escape(id) + '</p>' : '') + '<div class="inset">' + helper + '</div>' + fields, footer(label), op, id);
+    diag.dataset.itemId = itemId;
+  }
+  function payload() {
+    const op = local.op;
+    const fields = Object.fromEntries(new FormData(formEl()).entries());
+    let p = {
+      ...fields
+    };
+    if (op === 'newPolicy') {
+      p = {
+        customerId: val('customerId'),
+        poolId: val('poolId'),
+        name: val('name').trim(),
+        start: val('start'),
+        end: val('end'),
+        graceDays: Number(val('graceDays')),
+        transferId: val('transferId'),
+        items: [...formEl().querySelectorAll('[name="chosen"]:checked')].map(el => {
+          const k = el.value;
+          const it = {
+            templateId: k,
+            cap: amt(val('cap_' + k)),
+            rate: amt(val('rate_' + k))
+          };
+          if (node('threshold_' + k)) it.threshold = amt(val('threshold_' + k));
+          if (node('shopCap_' + k)) it.shopCap = amt(val('shopCap_' + k));
+          return it;
+        })
+      };
+    } else if (op === 'newExpense') {
+      const [policyId, itemId] = val('source').split('|');
+      p = {
+        ...p,
+        gross: amt(p.gross),
+        amount: amt(p.amount),
+        policyId: policyId || '',
+        itemId: itemId || '',
+        transferId: policyId ? '' : p.transferId
+      };
+      if (p.proofTotal) p.proofTotal = amt(p.proofTotal);else delete p.proofTotal;
+      if (p.proofGross) p.proofGross = amt(p.proofGross);else delete p.proofGross;
+      delete p.source;
+    } else if (op === 'newTransfer' || op === 'returnOrder' || op === 'settleExpense' || op === 'supplementExpense') {
+      p.amount = amt(p.amount);
+      if (op === 'settleExpense') p.final = p.final === '1';
+    } else if (op === 'newOrder') p.gross = amt(p.gross);else if (op === 'attachProof') {
+      p.proofTotal = amt(p.proofTotal);
+      p.proofGross = amt(p.proofGross);
+    } else if (op === 'settleRebate') p.itemId = diag.dataset.itemId;
+    if (local.id) p.id = local.id;
+    return p;
+  }
+  function handleSubmit(ev) {
+    ev.preventDefault();
+    const op = local.op;
+    if (!op) return;
+    const el = formEl(),
+      error = $('#error'),
+      submit = $('[type=submit]', el);
+    if (!submit || submit.disabled) return;
+    const p = payload(),
+      orig = submit.textContent;
+    submit.disabled = true;
+    submit.textContent = '处理中…';
+    error.textContent = '';
+    window.setTimeout(() => {
+      try {
+        const result = op === 'resetDemo' ? {
+          ok: !!TGX.reset()
+        } : TGX.act({
+          newPolicy: 'submitPolicy',
+          newExpense: 'submitExpense',
+          newTransfer: 'submitTransfer',
+          newOrder: 'shipOrder'
+        }[op] || op, p);
+        if (!result.ok) {
+          error.textContent = result.error || '操作未完成，请检查输入后重试。';
+          error.scrollIntoView({
+            block: 'nearest'
+          });
+          return;
+        }
+        close();
+        const dest = {
+          newPolicy: 'policies',
+          newExpense: 'expenses',
+          newTransfer: 'transfers',
+          newOrder: 'orders'
+        }[op];
+        if (dest) {
+          local.sector = '全部';
+          go(dest);
+        } else render();
+        msg((dest ? '已提交并保存' : '已完成') + (result.id ? ' · ' + result.id : ''));
+      } catch (err) {
+        error.textContent = '操作未完成：' + err.message;
+      } finally {
+        submit.disabled = false;
+        submit.textContent = orig;
+      }
+    }, 65);
+  }
+  function handleDo(action, id) {
+    const s = get();
+    switch (action) {
+      case 'menu':
+        document.body.classList.toggle('menuOpen');
+        return;
+      case 'close':
+        close();
+        return;
+      case 'newPolicy':
+      case 'newOrder':
+      case 'newExpense':
+      case 'newTransfer':
+        formNew(action, id);
+        return;
+      case 'detailLedger':
+      case 'detailPolicy':
+      case 'detailExpense':
+      case 'detailTransfer':
+      case 'detailOrder':
+        detail(action, id);
+        return;
+      case 'action':
+        actionForm(id);
+        return;
+      case 'poolTab':
+        local.poolTab = id;
+        local.q = '';
+        render(true);
+        return;
+      case 'policyTab':
+        local.policyTab = id;
+        local.q = '';
+        render(true);
+        return;
+      case 'pending':
+        go(id);
+        local.status = 'pending';
+        render(true);
+        return;
+      case 'allLedger':
+        go('pools');
+        local.poolTab = 'ledger';
+        render(true);
+        return;
+      case 'poolHistory':
+        local.poolTab = 'ledger';
+        local.pool = id;
+        local.q = '';
+        render(true);
+        return;
+      case 'settings':
+        show('演示设置', details([['当前业务日期', s.date], ['持久化方式', '本浏览器本地存储']]) + '<div class="inset">内置客户、订单、费率与金额为演示数据。业务动作仅影响本浏览器。</div>', actBtn('resetDemo', '') + actBtn('advanceDate', '', 'primary'));
+        return;
+    }
+  }
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-go],[data-do]');
+    if (!b) return;
+    if (b.dataset.go) go(b.dataset.go);else handleDo(b.dataset.do, b.dataset.id || '');
+  });
+  document.addEventListener('change', ev => {
+    const e = ev.target;
+    if (e.closest('#form')) {
+      if (e.name === 'copyPolicy') copyCombo();
+      refreshForm();
+      return;
+    }
+    if (e.id === 'sector') {
+      local.sector = e.value;
+      local.pool = '';
+    } else if (e.id === 'poolSel') local.pool = e.value;else if (e.id === 'statusSel') local.status = e.value;else if (e.id === 'expenseType') local.expenseType = e.value;else return;
+    render(true);
+  });
+  document.addEventListener('input', ev => {
+    const e = ev.target;
+    if (e.id === 'search') {
+      const at = e.selectionStart;
+      local.q = e.value;
+      render(true);
+      $('#search').focus();
+      $('#search').setSelectionRange(at, at);
+    } else if (e.closest('#form') && ['text', 'number', 'date'].includes(e.type)) refreshForm();
+  });
+  document.addEventListener('submit', ev => {
+    if (ev.target.id === 'form') handleSubmit(ev);
+  });
+  diag.addEventListener('cancel', ev => {
+    ev.preventDefault();
+    close();
+  });
+  diag.addEventListener('click', ev => {
+    if (ev.target === diag) {
+      const r = diag.getBoundingClientRect();
+      if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) close();
+    }
+  });
+  document.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape') document.body.classList.remove('menuOpen');
+  });
+  document.querySelector('aside').insertAdjacentHTML('afterend', '<button class="mobileShade" aria-label="收起导航" data-do="menu"></button>');
+  const initial = location.hash.slice(1);
+  if (nav[initial]) local.view = initial;
+  render();
 })();
 
 </script></body></html>

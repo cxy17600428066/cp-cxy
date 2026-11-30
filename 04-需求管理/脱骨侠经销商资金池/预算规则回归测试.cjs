@@ -133,5 +133,13 @@ test('普通经费不足不可借用受限专项',f=>{
   assert.equal(f.pool('PR3').free,regular);
   f.deny('submitExpense',independent('普通事项',regular+100),/普通预算不足/);
 });
+test('政策外支出须经例外复核',f=>{
+  const ex={...independent('线下陈列专项合同',80000,40000),customerId:'C01',type:'陈列费用'};
+  f.deny('submitExpense',ex,/例外审批依据/);
+  const id=f.run('submitExpense',{...ex,overrideReason:'另有联展合同'});
+  f.deny('approveExpense',{id},/例外依据/);
+  f.run('approveExpense',{id,exceptionConfirmed:true});
+  assert.equal(f.state().expenses.find(e=>e.id===id).exceptionConfirmed,true);
+});
 console.log(passed+' 项通过');
 

@@ -425,7 +425,13 @@
     } else {
       assert(!e.itemId, "请选择关联政策");
       assert([c.provincePoolId, c.regionPoolId, c.centerPoolId, "CO"].includes(e.poolId), "出资池与客户归属不符");
-      if (e.type === "陈列费用" && s.policies.some(p => p.customerId === c.id && open(p) && p.items.some(i => i.type === "display"))) assert(e.overrideReason, "已命中陈列政策。独立出资须填写例外审批依据");
+      const matched = e.type === "陈列费用" && s.policies.find(p =>
+        p.customerId === c.id && open(p) && p.items.some(item => item.type === "display")
+      );
+      if (matched) {
+        assert(e.overrideReason, "已命中陈列政策。独立出资须填写例外审批依据");
+        e.exceptionPolicyId = matched.id;
+      }
       reserve(s, e.poolId, n, e.transferId, id, "独立费用提交");
     }
     receiptOK(s, e);
@@ -435,6 +441,10 @@
   ops.approveExpense = (s, b) => {
     const e = expense(s, b.id);
     assert(e.status === "pending", "只有待审费用可以批准");
+    if (e.exceptionPolicyId) {
+      assert(b.exceptionConfirmed === true, "请先复核原政策及独立出资的例外依据");
+      e.exceptionConfirmed = true;
+    }
     e.status = "approved";
     return e.id;
   };

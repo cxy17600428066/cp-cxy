@@ -436,6 +436,7 @@
     } else if (type === 'detailExpense') {
       d = by(s.expenses, id);
       body = details([['申请单', d.id], ['经销商', cur(s, d.customerId).name], ['费用类型', d.type], ['状态', states[d.status]], ['实际事项', d.fact], ['资金来源', d.policyId || d.transferId || pool(s, d.poolId).name], ['原始费用', money(d.gross)], ['申请承担', money(d.amount)], ['在途金额', money(d.held)], ['已核销', money(d.used)], ['已解冻', money(d.released)], ['凭证费用原值', d.proof ? money(d.proofGross ?? d.gross) : '待补证'], ['凭证 / 面额', d.proof ? d.proof + ' / ' + money(d.proofTotal) : '待补证'], ['执行门店', d.shop || '—'], ['期别', d.period || '—']]);
+      if (d.exceptionPolicyId) body += details([['命中原政策', d.exceptionPolicyId], ['独立出资依据', d.overrideReason], ['例外复核', d.exceptionConfirmed ? '已确认' : '待确认']]);
       if (d.supplement) body += '<div class="inset">待补批 ' + money(d.supplement.amount) + ' · ' + escape(d.supplement.reason) + '</div>';
       if (['pending', 'approved', 'partial'].includes(d.status) && !d.used) acts += actBtn('attachProof', id);
       if (['pending', 'approved', 'partial'].includes(d.status) && !(d.used > 0)) acts += actBtn('rejectExpense', id);
@@ -484,6 +485,11 @@
       helper = '推进日期会更新待生效与到期政策，并影响补证宽限期。';
     }
     if (op === 'resetDemo') helper = '此操作将清除本浏览器中新增的演示记录，恢复初始样例。';
+    if (op === 'approveExpense' && e.exceptionPolicyId) {
+      helper = '本事项命中已有陈列政策。请核对独立预算的单独合同或其他批准依据。';
+      fields = details([['原政策', e.exceptionPolicyId], ['例外申请依据', e.overrideReason]]) +
+        '<label class="chk"><input type="checkbox" name="exceptionConfirmed" required> 已核对例外依据，确认独立出资</label>';
+    }
     if (op === 'approvePolicy') helper = '系统将检查客户政策冲突和可用预算，并一次性冻结组合总额。';
     if (op === 'closePolicy') helper = '核对在途费用和返利后，将未使用金额原路释放。';
     if (op === 'expirePolicy') helper = '终止后停止新增权益，已发生的在途承诺继续办理。';
@@ -497,6 +503,7 @@
     let p = {
       ...fields
     };
+    if (op === 'approveExpense') p.exceptionConfirmed = fields.exceptionConfirmed === 'on';
     if (op === 'newPolicy') {
       p = {
         customerId: val('customerId'),

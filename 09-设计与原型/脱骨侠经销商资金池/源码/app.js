@@ -87,3 +87,43 @@ if(d.status==='pending')acts=actBtn('rejectPolicy',id)+actBtn('approvePolicy',id
 }else if(type==='detailOrder'){d=by(s.orders,id);body=details([['订单',d.id],['订单参考号',d.reference],['经销商',cur(s,d.customerId).name],['发货日',d.date],['商品原额',money(d.gross)],['实际折后净额',money(d.net)],['已退原额',money(d.returned)],['使用政策',d.policyId||'无']])+table('订单预算分配',['入账组织','原入池金额','已冲回'],(d.allocation||[]).map(a=>[escape(pool(s,a.poolId).name),out(a.amount),out(a.returned)]));if(d.gross>d.returned)acts=actBtn('returnOrder',id,'primary');}
 if(d){local.modal=type;show(({detailPolicy:'政策开通详情',detailExpense:'费用申请详情',detailTransfer:'资金调拨详情',detailOrder:'订单详情'})[type],body,acts||btn('close','关闭'),'',id)}}
 
+function actionForm(key){const [op,id='',itemId='']=key.split('|'),s=get(),e=by(s.expenses,id),o=by(s.orders,id);let fields='',label=actionLabels[op],helper='此操作将保存至本地演示台账。';
+if(op==='attachProof'){fields=grid([field('凭证编号',inp('proof',e.proof,'text','required')),field('整张凭证面额（元）',mInput('proofTotal',e.proofTotal/100)),field('本笔凭证分摊的费用原值（元）',mInput('proofGross',(e.proofGross??e.gross)/100),true)]);helper='同一凭证按费用原值分摊；按有效分摊额和支持比例核定公司承担。'}
+if(op==='returnOrder')fields=grid([field('退货参考号',inp('reference','','text','required')),field('本次退货原额（元）',mInput('amount',(o.gross-o.returned)/100))]);
+if(op==='settleExpense'){fields=grid([field('本次核销（元）',mInput('amount',e.held/100,'0')),field('结算方式',sel('final',customOpt('1','末次核销，余款解冻')+customOpt('0','分批核销，余款继续冻结')))]);helper='当前预留 '+money(e.held)+'，最终核准以执行凭证为依据。';}
+if(op==='supplementExpense')fields=grid([field('新增申请额（元）',mInput('amount','')),field('追加原因',inp('reason','','text','required'))]);
+if(op==='advanceDate'){fields=grid([field('演示业务日期',inp('date',s.date,'date','required min="'+s.date+'"'),true)]);helper='推进日期会更新待生效与到期政策，并影响补证宽限期。'}
+if(op==='resetDemo')helper='此操作将清除本浏览器中新增的演示记录，恢复初始样例。';
+if(op==='approvePolicy')helper='系统将检查客户政策冲突和可用预算，并一次性冻结组合总额。';
+if(op==='closePolicy')helper='核对在途费用和返利后，将未使用金额原路释放。';
+if(op==='expirePolicy')helper='终止后停止新增权益，已发生的在途承诺继续办理。';
+if(op==='recoverTransfer')helper='关联业务结清后，将剩余专项余额退回来源池。';
+show(label,(id?'<p class="caption">'+escape(id)+'</p>':'')+'<div class="inset">'+helper+'</div>'+fields,footer(label),op,id);diag.dataset.itemId=itemId}
+function payload(){const op=local.op;const fields=Object.fromEntries(new FormData(formEl()).entries());let p={...fields};if(op==='newPolicy'){p={customerId:val('customerId'),name:val('name').trim(),start:val('start'),end:val('end'),graceDays:Number(val('graceDays')),transferId:val('transferId'),items:[...formEl().querySelectorAll('[name="chosen"]:checked')].map(el=>{const k=el.value;const it={templateId:k,cap:amt(val('cap_'+k)),rate:amt(val('rate_'+k))};if(node('threshold_'+k))it.threshold=amt(val('threshold_'+k));if(node('shopCap_'+k))it.shopCap=amt(val('shopCap_'+k));return it})};}
+else if(op==='newExpense'){const [policyId,itemId]=val('source').split('|');p={...p,gross:amt(p.gross),amount:amt(p.amount),policyId:policyId||'',itemId:itemId||'',transferId:policyId?'':p.transferId};if(p.proofTotal)p.proofTotal=amt(p.proofTotal);else delete p.proofTotal;if(p.proofGross)p.proofGross=amt(p.proofGross);else delete p.proofGross;delete p.source}
+else if(op==='newTransfer'||op==='returnOrder'||op==='settleExpense'||op==='supplementExpense'){p.amount=amt(p.amount);if(op==='settleExpense')p.final=p.final==='1'}
+else if(op==='newOrder')p.gross=amt(p.gross);
+else if(op==='attachProof'){p.proofTotal=amt(p.proofTotal);p.proofGross=amt(p.proofGross)}
+else if(op==='settleRebate')p.itemId=diag.dataset.itemId;
+if(local.id)p.id=local.id;return p}
+function handleSubmit(ev){ev.preventDefault();const op=local.op;if(!op)return;const el=formEl(),error=$('#error'),submit=$('[type=submit]',el);if(!submit||submit.disabled)return;const p=payload(),orig=submit.textContent;submit.disabled=true;submit.textContent='处理中…';error.textContent='';window.setTimeout(()=>{try{const result=op==='resetDemo'?{ok:!!TGX.reset()}:TGX.act(({newPolicy:'submitPolicy',newExpense:'submitExpense',newTransfer:'submitTransfer',newOrder:'shipOrder'})[op]||op,p);if(!result.ok){error.textContent=result.error||'操作未完成，请检查输入后重试。';error.scrollIntoView({block:'nearest'});return}close();const dest=({newPolicy:'policies',newExpense:'expenses',newTransfer:'transfers',newOrder:'orders'})[op];if(dest){local.sector='全部';go(dest)}else render();msg((dest?'已提交并保存':'已完成')+(result.id?' · '+result.id:''))}catch(err){error.textContent='操作未完成：'+err.message}finally{submit.disabled=false;submit.textContent=orig}},65)}
+function handleDo(action,id){const s=get();switch(action){
+case 'menu':document.body.classList.toggle('menuOpen');return;
+case 'close':close();return;
+case 'newPolicy':case 'newOrder':case 'newExpense':case 'newTransfer':formNew(action,id);return;
+case 'detailLedger':case 'detailPolicy':case 'detailExpense':case 'detailTransfer':case 'detailOrder':detail(action,id);return;
+case 'action':actionForm(id);return;
+case 'poolTab':local.poolTab=id;local.q='';render(true);return;
+case 'policyTab':local.policyTab=id;local.q='';render(true);return;
+case 'pending':go(id);local.status='pending';render(true);return;
+case 'allLedger':go('pools');local.poolTab='ledger';render(true);return;
+case 'poolHistory':local.poolTab='ledger';local.pool=id;local.q='';render(true);return;
+case 'settings':show('演示设置',details([['当前业务日期',s.date],['持久化方式','本浏览器本地存储']])+'<div class="inset">内置客户、订单、费率与金额为演示数据。业务动作仅影响本浏览器。</div>',actBtn('resetDemo','')+actBtn('advanceDate','','primary'));return;
+}}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-go],[data-do]');if(!b)return;if(b.dataset.go)go(b.dataset.go);else handleDo(b.dataset.do,b.dataset.id||'')});
+document.addEventListener('change',ev=>{const e=ev.target;if(e.closest('#form')){if(e.name==='copyPolicy')copyCombo();refreshForm();return}if(e.id==='sector'){local.sector=e.value;local.pool=''}else if(e.id==='poolSel')local.pool=e.value;else if(e.id==='statusSel')local.status=e.value;else if(e.id==='expenseType')local.expenseType=e.value;else return;render(true)});
+document.addEventListener('input',ev=>{const e=ev.target;if(e.id==='search'){const at=e.selectionStart;local.q=e.value;render(true);$('#search').focus();$('#search').setSelectionRange(at,at)}else if(e.closest('#form')&&['text','number','date'].includes(e.type))refreshForm()});
+document.addEventListener('submit',ev=>{if(ev.target.id==='form')handleSubmit(ev)});diag.addEventListener('cancel',ev=>{ev.preventDefault();close()});diag.addEventListener('click',ev=>{if(ev.target===diag){const r=diag.getBoundingClientRect();if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)close()}});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape')document.body.classList.remove('menuOpen')});
+document.querySelector('aside').insertAdjacentHTML('afterend','<button class="mobileShade hidden" aria-label="收起导航" data-do="menu"></button>');const initial=location.hash.slice(1);if(nav[initial])local.view=initial;render();
+})();

@@ -1,7 +1,7 @@
 /* 脱骨侠经销商预算原型。金额单位为分，比例单位为基点。 */
 (function (host) {
   "use strict";
-  const STORAGE_KEY = "tgx.offline.budget.v1.3";
+  const STORAGE_KEY = "tgx.offline.budget.v2.0";
   const TYPES = ["促销费用", "陈列费用", "经销商返利", "价格促销", "进场费用"];
   const copy = value => JSON.parse(JSON.stringify(value));
   const assert = (ok, message) => { if (!ok) throw new Error(message); };
@@ -19,7 +19,7 @@
   const normalized = value => String(value || "").trim().replace(/\s+/g," ").toLowerCase();
   const next = (s, prefix) => prefix + "-" + String(++s.sequence).padStart(5,"0");
   function base() {
-    const s = {version:3,date:"2026-11-30",sequence:0,customers:[],pools:[],templates:[],policies:[],expenses:[],transfers:[],orders:[],ledger:[],recoveries:[],events:{},opening:[]};
+    const s = {version:4,date:"2026-11-30",sequence:0,customers:[],pools:[],templates:[],policies:[],expenses:[],transfers:[],orders:[],ledger:[],recoveries:[],events:{},opening:[]};
     s.templates = [
       {id:"first",name:"首单进货优惠",type:"discount",rate:500,threshold:0},
       {id:"quarter",name:"季度累计采购返利",type:"rebate",rate:200,threshold:900000},
@@ -118,6 +118,9 @@
       const shopCap=tpl.type==="display"?amount(v.shopCap??tpl.shopCap,"单店上限"):0;
       return {id:id+"-"+(i+1),templateId:tpl.id,name:tpl.name,type:tpl.type,cap,rate,threshold,shopCap,available:0,held:0,used:0,released:0,periods:{}};
     });
+    if (items.some(item => item.type === "rebate")) {
+      assert(quarter(b.start) === quarter(b.end), "季返须按自然季度开通，下季度请重新申请并锁定额度");
+    }
     const graceDays=b.graceDays??7; assert(Number.isInteger(graceDays)&&graceDays>=0&&graceDays<=90,"宽限期应为0至90天");
     s.policies.push({id,name:String(b.name||items.map(i=>i.name).join("＋")),date:s.date,customerId:c.id,poolId,status:"pending",start:b.start,end:b.end,graceDays,transferId:b.transferId||"",cap:items.reduce((a,i)=>a+i.cap,0),items});
     return id;
@@ -167,11 +170,15 @@
   };
   function receiptOK(s,e){
     if(!e.proof)return;
-    assert(e.proofTotal>=e.amount,"凭证面额不足");
-    const same=s.expenses.filter(x=>x.id!==e.id && x.status!=="rejected" && normalized(x.proof)===normalized(e.proof));
-    assert(!same.some(x=>x.proofTotal!==e.proofTotal),"该凭证已登记，面额不一致");
-    const used=same.reduce((a,x)=>a+x.used+x.held,0);
-    assert(used+e.held+e.used<=e.proofTotal,"同一凭证累计分摊超过面额");
+    amount(e.proofGross, "本笔凭证分摊的费用原值");
+    assert(e.proofGross <= e.gross, "本笔凭证分摊原值超过所报费用原额");
+    const same = s.expenses.filter(row =>
+      row.id !== e.id && row.status !== "rejected" && normalized(row.proof) === normalized(e.proof)
+    );
+    assert(!same.some(row => row.proofTotal !== e.proofTotal), "该凭证已登记，面额不一致");
+    const allocated = same.reduce((sum, row) => sum + row.proofGross, 0);
+    assert(allocated + e.proofGross <= e.proofTotal, "同一凭证累计费用原值超过面额，请核对已分摊事项");
+
   }
   ops.submitExpense=(s,b)=>{
     const c=customer(s,b.customerId), n=amount(b.amount), gross=amount(b.gross??n,"原费用");
@@ -183,7 +190,7 @@
     assert(!s.policies.some(p=>p.items.some(i=>Object.values(i.periods).some(q=>normalized(q.settlementId)===fact))),"返利已生成结算明细");
     const receipt=String(b.proof||"").trim(),period=String(b.period||s.date.slice(0,7));
     const shop=String(b.shop||"").trim(), id=next(s,"EXP");
-    const e={id,date:s.date,customerId:c.id,poolId:b.poolId||c.provincePoolId,type:b.type,amount:n,gross,held:n,used:0,status:"pending",fact:String(b.fact).trim(),proof:receipt,proofTotal:amount(b.proofTotal??gross,"凭证面额"),shop,period,policyId:b.policyId||"",itemId:b.itemId||"",transferId:b.transferId||"",overrideReason:String(b.overrideReason||"").trim(),supplement:"",released:0};
+    const e={id,date:s.date,customerId:c.id,poolId:b.poolId||c.provincePoolId,type:b.type,amount:n,gross,held:n,used:0,status:"pending",fact:String(b.fact).trim(),proof:receipt,proofGross:amount(b.proofGross??gross,"本笔凭证费用原值"),proofTotal:amount(b.proofTotal??gross,"凭证面额"),shop,period,policyId:b.policyId||"",itemId:b.itemId||"",transferId:b.transferId||"",overrideReason:String(b.overrideReason||"").trim(),supplement:"",released:0};
     if(e.policyId){
       const p=policy(s,e.policyId), it=itemOf(p,e.itemId);
       assert(open(p)&&p.customerId===c.id,"引用政策未生效或与客户不匹配");
@@ -213,12 +220,17 @@
     const e=expense(s,b.id);assert(["pending","approved","partial"].includes(e.status),"当前单据不可补证");
     if(e.policyId){const p=policy(s,e.policyId);assert(s.date<=afterDays(p.end,p.graceDays),"已超补证宽限期，须处理原在途责任");}
     assert(!e.used,"已核销的凭证不可替换");assert(String(b.proof||"").trim(),"请填写凭证编号");
-    e.proof=String(b.proof).trim();e.proofTotal=amount(b.proofTotal??e.proofTotal,"凭证面额");receiptOK(s,e);return e.id;
+    e.proof=String(b.proof).trim();e.proofGross=amount(b.proofGross??e.proofGross,"本笔凭证费用原值");e.proofTotal=amount(b.proofTotal??e.proofTotal,"凭证面额");receiptOK(s,e);return e.id;
   };
   ops.settleExpense=(s,b)=>{
     const e=expense(s,b.id);assert(["approved","partial"].includes(e.status),"仅已批准费用可核销");
     const n=amount(b.amount,"本次核销额",b.final===true);
     assert(n<=e.held,"超出剩余预留，须补批差额");if(n)assert(e.proof,"请先补齐凭证");
+    if(n){
+      const item=e.policyId?itemOf(policy(s,e.policyId),e.itemId):null;
+      const limit=item?Math.round(e.proofGross*item.rate/10000):e.proofGross;
+      assert(e.used+n<=limit,"超过本笔凭证可核金额，按实际分摊费用及支持比例最多核销 "+(limit/100).toFixed(2)+" 元");
+    }
     if(n && e.policyId){const p=policy(s,e.policyId);useItem(s,p,itemOf(p,e.itemId),n,e.id);}
     else if(n)post(s,e.poolId,0,-n,n,"独立费用核销",e.id,e.type);
     e.held-=n;e.used+=n;
@@ -352,14 +364,20 @@
     ops.submitTransfer(s,{fromId:"CO",toId:"PR3",mode:"special",amount:300000,purpose:"大客门店冬季进场支持"});
     validate(s);return s;
   }
+  let persistentStorage = true;
   function read(){
-    try{const raw=host.localStorage.getItem(STORAGE_KEY);if(raw){const s=JSON.parse(raw);if(s.version===3){validate(s);return s;}}}catch(e){/* File preview or private storage. */}
+    if(!persistentStorage) return null;
+    try{const raw=host.localStorage.getItem(STORAGE_KEY);if(raw){const s=JSON.parse(raw);if(s.version===4){validate(s);return s;}}}catch(e){/* File preview or private storage. */}
     return null;
   }
   let state=read()||seed();
   function write(s){
     validate(s);
-    if(host.localStorage)host.localStorage.setItem(STORAGE_KEY,JSON.stringify(s));
+    try {
+      if(host.localStorage)host.localStorage.setItem(STORAGE_KEY,JSON.stringify(s));
+    } catch (error) {
+      persistentStorage=false;
+    }
     state=s;
   }
   function act(name,payload={}){

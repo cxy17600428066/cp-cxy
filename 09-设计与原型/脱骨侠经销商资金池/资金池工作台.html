@@ -992,11 +992,13 @@ dialog::backdrop {
     width:220px;
     height:100dvh;
     left:-230px;
+    visibility:hidden;
     transition:left .16s ease;
     box-shadow:0 10px 30px #16322533
   }
   body.menuOpen aside {
-    left:0
+    left:0;
+    visibility:visible
   }
   .mobileMenu {
     display:inline-flex!important

@@ -5,4 +5,35 @@ function preview(){document.querySelector('#previews').innerHTML=photos.map((p,i
 async function selectPhotos(e){const message=document.querySelector('#photo-error');message.textContent='';try{for(const file of e.target.files){if(photos.length>=4)throw Error('最多上传 4 张，请清空后重新选择。');if(!file.type.startsWith('image/')||file.size>15*1024*1024)throw Error('请选择小于 15MB 的图片。');const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('图片读取失败，请重选。'));r.readAsDataURL(file)});const compressed=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),scale=Math.min(1,1280/Math.max(img.width,img.height));c.width=img.width*scale;c.height=img.height*scale;c.getContext('2d').drawImage(img,0,0,c.width,c.height);resolve(c.toDataURL('image/jpeg',.75))};img.onerror=()=>reject(Error('图片格式无法读取，请改用 JPG 或 PNG。'));img.src=data});photos.push(compressed)}}catch(x){message.textContent=x.message}preview();e.target.value=''}
 function submit(e){e.preventDefault();const result=document.querySelector('#submit-result');if(!photos.length){result.textContent='请至少上传一张出库照片。';return}try{const records=JSON.parse(localStorage.getItem('warehouse-gate-records')||'[]');records.push({id:current.id,guard:e.target.guard.value.trim(),note:e.target.note.value,photos,time:new Date().toISOString()});if(!e.target.guard.value.trim())throw Error('请填写核验人。');localStorage.setItem('warehouse-gate-records',JSON.stringify(records));result.className='success';result.textContent='核验记录和照片已保存到当前浏览器。此原型尚未跨设备回传。';e.target.querySelector('button').disabled=true}catch(x){result.textContent='保存失败：'+x.message+'。请保留页面和照片，清理浏览器存储后重试。'}}
 document.querySelector('#lookup').onsubmit=e=>{e.preventDefault();try{const rows=JSON.parse(localStorage.getItem(key)||'[]'),r=rows.find(r=>r.id===document.querySelector('#booking-id').value.trim());if(!r)throw Error('未找到本机预约，请扫描预约二维码进入。');show(r)}catch(x){err.textContent=x.message;out.innerHTML=''}};
+// 分步展示，切换步骤只隐藏节点，不销毁照片与表单。
+const lookupPanel=document.querySelector('#lookup').closest('section');
+const progress=document.createElement('nav');progress.className='gate-progress';progress.setAttribute('aria-label','核验步骤');lookupPanel.before(progress);
+function step(n){
+ progress.innerHTML=['查找预约','核对信息','照片登记','完成'].map((t,i)=>`<span class="${i+1===n?'current':i+1<n?'done':''}" ${i+1===n?'aria-current="step"':''}><b>${i+1<n?'✓':i+1}</b>${t}</span>`).join('');
+ lookupPanel.hidden=n!==1;
+ const panels=out.querySelectorAll(':scope>section');if(panels[0])panels[0].hidden=n!==2;if(panels[1])panels[1].hidden=n!==3;
+ const finish=document.querySelector('#finish');if(finish)finish.hidden=n!==4;
+ window.scrollTo({top:0,behavior:'instant'});
+ const title=n===1?lookupPanel.querySelector('h1'):n===4?finish?.querySelector('h2'):panels[n-2]?.querySelector('h2');if(title){title.tabIndex=-1;title.focus({preventScroll:true})}
+}
+const baseShow=show;show=function(r){
+ document.querySelector('#finish')?.remove();baseShow(r);
+ const panels=out.querySelectorAll(':scope>section'),info=panels[0],upload=panels[1];
+ info.querySelector('h2').textContent='核对车辆与预约';
+ const hero=document.createElement('div');hero.className='vehicle-summary';hero.innerHTML=`<small>本次核验车辆</small><strong>${safe(r.plate)}</strong><span>${safe(r.driver)} · ${safe(r.status)}</span>`;info.querySelector('h2').after(hero);
+ const details=info.querySelector('dl');const fold=document.createElement('details');fold.innerHTML='<summary>查看完整预约信息</summary>';details.before(fold);fold.append(details);
+ const actions=document.createElement('div');actions.className='step-actions';actions.innerHTML='<button type="button" class="secondary" id="change-booking">返回查找</button><button type="button" id="next-step">信息一致，下一步</button>';info.append(actions);
+ document.querySelector('#change-booking').onclick=()=>step(1);
+ const next=document.querySelector('#next-step');next.disabled=!['待离场','已完成'].includes(r.status);next.onclick=()=>step(3);
+ const back=document.createElement('button');back.type='button';back.className='back-link';back.textContent='‹ 返回核对信息';back.onclick=()=>step(2);upload.prepend(back);
+ document.querySelector('#clear').className='secondary';
+ step(2);
+};
+const baseSubmit=submit;submit=function(e){
+ baseSubmit(e);
+ if(!e.target.querySelector('button').disabled)return;
+ const finish=document.createElement('section');finish.id='finish';finish.innerHTML=`<div class="finish-icon">✓</div><h2>核验记录已保存</h2><p>车辆 ${safe(current.plate)}</p><p>本次登记 ${photos.length} 张出库照片</p><p class="notice">记录仅保存在当前浏览器，尚未回传到仓库系统。</p><button id="next-vehicle">核验下一辆车</button>`;out.append(finish);
+ document.querySelector('#next-vehicle').onclick=()=>{photos=[];current=null;out.innerHTML='';document.querySelector('#lookup').reset();history.replaceState(null,'',location.pathname+location.search);step(1)};step(4);
+};
+step(1);
 try{if(location.hash){const payload=JSON.parse(decodeURIComponent(location.hash.slice(1)));if(!payload.id||!payload.plate)throw Error('二维码缺少预约信息。');const local=JSON.parse(localStorage.getItem(key)||'[]').find(r=>r.id===payload.id);show(local||payload)}}catch(x){err.textContent='二维码无效，请重新扫描。'}

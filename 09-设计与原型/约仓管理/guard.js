@@ -74,10 +74,10 @@ show=function(r){
  info.querySelector('.vehicle-summary').innerHTML='<small>内部调拨单</small><strong>'+safe(r.transferNo||r.id)+'</strong><span>'+safe(r.department)+' · '+safe(r.operator)+'</span>';
  info.querySelector('details').open=true;
  info.querySelector('dl').innerHTML=[['预约编号',r.id],['调出仓库',r.sourceWarehouse],['调入仓库',r.warehouse],['物资明细',r.goods],['状态',status]].map(([k,v])=>'<dt>'+k+'</dt><dd>'+safe(v)+'</dd>').join('');
- info.querySelector('summary + dl').closest('details').nextElementSibling.querySelector('summary')?.replaceChildren('内部调拨凭证');
+ info.querySelectorAll('summary')[1]?.replaceChildren('内部调拨凭证');
  info.querySelector('.notice').textContent=status==='待入园'?'核对人员后确认入园。出库时请再次扫描同一二维码。':status==='已入园'?'清点出库物资后，上传出库照片。':'当前状态：'+status;
  const next=info.querySelector('#next-step');
- if(status!=='待入园')return;
+ next.disabled=status!=='已入园'; if(status!=='待入园')return;
  next.replaceWith(document.createRange().createContextualFragment('<form id="gate-entry"><label>核验人<input name="guard" required maxlength="40"></label><label><input type="checkbox" required style="width:auto;min-height:24px"> 已核对人员及调拨信息</label><button>确认入园</button><p role="alert"></p></form>'));
  info.querySelector('#gate-entry').onsubmit=e=>{
   e.preventDefault();

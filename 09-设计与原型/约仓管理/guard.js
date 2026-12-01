@@ -37,3 +37,21 @@ const baseSubmit=submit;submit=function(e){
 };
 step(1);
 try{if(location.hash){const payload=JSON.parse(decodeURIComponent(location.hash.slice(1)));if(!payload.id||!payload.plate)throw Error('二维码缺少预约信息。');const local=JSON.parse(localStorage.getItem(key)||'[]').find(r=>r.id===payload.id);show(local||payload)}}catch(x){err.textContent='二维码无效，请重新扫描。'}
+// 扫码为独立界面；离开页面立即关闭摄像头。
+const scanner=document.createElement('section');scanner.id='scanner';scanner.hidden=true;scanner.innerHTML='<button type="button" class="back-link" id="scan-back">‹ 返回查找预约</button><h2>扫描预约二维码</h2><p>请将司机预约凭证上的二维码放入取景框。</p><div class="scan-view"><video id="scan-video" playsinline muted></video><div class="scan-frame" aria-hidden="true"></div></div><p id="scan-message" role="status">点击下方按钮开启摄像头</p><button id="scan-start" type="button">开启摄像头扫码</button><p>请在 HTTPS 或本机 localhost 环境下使用，并允许摄像头权限。</p>';lookupPanel.after(scanner);
+const field=document.querySelector('#booking-id'),wrap=document.createElement('div');wrap.className='scan-input';field.before(wrap);wrap.append(field);const scanButton=document.createElement('button');scanButton.type='button';scanButton.className='scan-trigger';scanButton.setAttribute('aria-label','扫描预约二维码');scanButton.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M3 12h18"/></svg>';wrap.append(scanButton);
+let scanStream=null,scanRun=0;
+function stopScan(){scanRun++;if(scanStream)scanStream.getTracks().forEach(t=>t.stop());scanStream=null;document.querySelector('#scan-video').srcObject=null}
+function closeScan(){stopScan();scanner.hidden=true;step(1)}
+scanButton.onclick=()=>{lookupPanel.hidden=true;scanner.hidden=false;document.querySelector('#scan-start').focus()};document.querySelector('#scan-back').onclick=closeScan;
+function acceptScan(raw){let payload;try{const u=new URL(raw);const expected=new URL('guard.html',location.href);if(u.origin!==expected.origin||u.pathname!==expected.pathname)throw Error();payload=JSON.parse(decodeURIComponent(u.hash.slice(1)));if(!payload.id||!payload.plate||typeof payload.id!=='string')throw Error()}catch{throw Error('不是本园区预约二维码，请使用司机预约凭证重试。')}
+ const local=JSON.parse(localStorage.getItem(key)||'[]').find(r=>r.id===payload.id);stopScan();scanner.hidden=true;show(local||payload);
+}
+document.querySelector('#scan-start').onclick=async()=>{const button=document.querySelector('#scan-start'),message=document.querySelector('#scan-message');stopScan();const run=scanRun;button.disabled=true;message.textContent='正在启动摄像头…';try{
+ if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw Error('当前环境无法使用摄像头，请通过 HTTPS 打开，或返回输入预约编号。');
+ if(!('BarcodeDetector' in window))throw Error('当前浏览器不支持内置扫码，请使用手机系统扫一扫打开预约二维码，或返回输入编号。');
+ const formats=await BarcodeDetector.getSupportedFormats();if(!formats.includes('qr_code'))throw Error('当前浏览器不支持二维码识别，请使用系统扫一扫或手动查询。');
+ const detector=new BarcodeDetector({formats:['qr_code']});const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});if(run!==scanRun){stream.getTracks().forEach(t=>t.stop());return}scanStream=stream;const video=document.querySelector('#scan-video');video.srcObject=stream;await video.play();message.textContent='请对准预约二维码，识别后自动进入核对页。';
+ async function detect(){if(run!==scanRun)return;try{const codes=await detector.detect(video);if(run!==scanRun)return;if(codes.length){try{acceptScan(codes[0].rawValue);return}catch(x){message.textContent=x.message}}}catch{message.textContent='暂未识别，请保持画面清晰并调整距离。'}if(run===scanRun)setTimeout(detect,300)}detect();
+ }catch(x){if(run===scanRun){stopScan();message.textContent=x.name==='NotAllowedError'?'摄像头权限未开启，请允许权限后重试，或返回输入编号。':x.name==='NotFoundError'?'未找到摄像头，请换用手机或手动查询。':x.message}}finally{button.disabled=false;button.textContent='重新开启扫码'}};
+window.addEventListener('pagehide',stopScan);document.addEventListener('visibilitychange',()=>{if(document.hidden){stopScan();document.querySelector('#scan-message').textContent='扫码已暂停，请重新开启。'}});

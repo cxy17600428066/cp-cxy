@@ -1,9 +1,9 @@
 const key='warehouse-prototype-v1',out=document.querySelector('#result'),err=document.querySelector('#error');let current=null,photos=[];
 const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function show(r){photos=[];current=r;err.textContent='';const active=(['待离场','已完成'].includes(r.status)||(r.type==='物资调拨'&&r.status==='已入园'));out.innerHTML=`<section><h2>预约信息</h2><p>请核对车牌、司机和货物后再登记出库。</p><dl>${[['预约编号',r.id],['预约类型',r.type],['车牌',r.plate],['司机',r.driver],['预约时间',r.date+' '+r.slot],['预约状态',r.status],['货物',r.goods||'请现场核对']].map(([k,v])=>'<dt>'+k+'</dt><dd>'+safe(v)+'</dd>').join('')}</dl><p class="notice">${active?'可登记出库核验':'当前预约尚未完成作业，暂不能提交出库核验。请联系仓库处理。'}</p></section><section><h2>出库照片</h2><p>上传车牌、货物或装车情况照片，最多 4 张。</p><label>拍照<input id="camera" type="file" accept="image/*" capture="environment" ${active?'':'disabled'}></label><label>从相册选择<input id="files" type="file" accept="image/*" multiple ${active?'':'disabled'}></label><div id="previews"></div><p id="photo-error" role="alert"></p><button type="button" id="clear">清空照片</button><form id="verify"><label>核验人<input name="guard" required maxlength="40" autocomplete="name"></label><label>备注<textarea name="note" maxlength="500" placeholder="选填，记录现场情况"></textarea></label><label><input type="checkbox" required style="width:auto;min-height:24px"> 已核对车辆与预约信息一致</label><button ${active?'':'disabled'}>提交核验记录</button><p id="submit-result" role="status"></p></form></section>`;for(const id of ['camera','files'])document.getElementById(id).onchange=selectPhotos;document.querySelector('#clear').onclick=()=>{photos=[];preview()};document.querySelector('#verify').onsubmit=submit;}
+function show(r){photos=[];current=r;err.textContent='';const active=(r.status==='待离场'||(r.type==='物资调拨'&&r.status==='已入园'));out.innerHTML=`<section><h2>预约信息</h2><p>请核对车牌、司机和货物后再登记出库。</p><dl>${[['预约编号',r.id],['预约类型',r.type],['车牌',r.plate],['司机',r.driver],['预约时间',r.date+' '+r.slot],['预约状态',r.status],['货物',r.goods||'请现场核对']].map(([k,v])=>'<dt>'+k+'</dt><dd>'+safe(v)+'</dd>').join('')}</dl><p class="notice">${active?'可登记出库核验':'当前预约尚未完成作业，暂不能提交出库核验。请联系仓库处理。'}</p></section><section><h2>出库照片</h2><p>上传车牌、货物或装车情况照片，最多 4 张。</p><label>拍照<input id="camera" type="file" accept="image/*" capture="environment" ${active?'':'disabled'}></label><label>从相册选择<input id="files" type="file" accept="image/*" multiple ${active?'':'disabled'}></label><div id="previews"></div><p id="photo-error" role="alert"></p><button type="button" id="clear">清空照片</button><form id="verify"><label>核验人<input name="guard" required maxlength="40" autocomplete="name"></label><label>备注<textarea name="note" maxlength="500" placeholder="选填，记录现场情况"></textarea></label><label><input type="checkbox" required style="width:auto;min-height:24px"> 已核对车辆与预约信息一致</label><button ${active?'':'disabled'}>提交核验记录</button><p id="submit-result" role="status"></p></form></section>`;for(const id of ['camera','files'])document.getElementById(id).onchange=selectPhotos;document.querySelector('#clear').onclick=()=>{photos=[];preview()};document.querySelector('#verify').onsubmit=submit;}
 function preview(){document.querySelector('#previews').innerHTML=photos.map((p,i)=>'<img src="'+p+'" alt="出库照片 '+(i+1)+'">').join('')}
 async function selectPhotos(e){const message=document.querySelector('#photo-error');message.textContent='';try{for(const file of e.target.files){if(photos.length>=4)throw Error('最多上传 4 张，请清空后重新选择。');if(!file.type.startsWith('image/')||file.size>15*1024*1024)throw Error('请选择小于 15MB 的图片。');const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('图片读取失败，请重选。'));r.readAsDataURL(file)});const compressed=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),scale=Math.min(1,1280/Math.max(img.width,img.height));c.width=img.width*scale;c.height=img.height*scale;c.getContext('2d').drawImage(img,0,0,c.width,c.height);resolve(c.toDataURL('image/jpeg',.75))};img.onerror=()=>reject(Error('图片格式无法读取，请改用 JPG 或 PNG。'));img.src=data});photos.push(compressed)}}catch(x){message.textContent=x.message}preview();e.target.value=''}
-function submit(e){e.preventDefault();const result=document.querySelector('#submit-result');if(!photos.length){result.textContent='请至少上传一张出库照片。';return}try{const records=JSON.parse(localStorage.getItem('warehouse-gate-records')||'[]');records.push({id:current.id,guard:e.target.guard.value.trim(),note:e.target.note.value,photos,stage:current.type==='物资调拨'?'出库核验':undefined,time:new Date().toISOString()});if(!e.target.guard.value.trim())throw Error('请填写核验人。');localStorage.setItem('warehouse-gate-records',JSON.stringify(records));result.className='success';result.textContent='核验记录和照片已保存到当前浏览器。此原型尚未跨设备回传。';e.target.querySelector('button').disabled=true}catch(x){result.textContent='保存失败：'+x.message+'。请保留页面和照片，清理浏览器存储后重试。'}}
+function submit(e){e.preventDefault();const result=document.querySelector('#submit-result');if(!photos.length){result.textContent='请至少上传一张出库照片。';return}try{const records=JSON.parse(localStorage.getItem('warehouse-gate-records')||'[]');records.push({id:current.id,guard:e.target.guard.value.trim(),note:e.target.note.value,photos,stage:current.type==='物资调拨'?'出库核验':'离场核验',time:new Date().toISOString()});if(!e.target.guard.value.trim())throw Error('请填写核验人。');localStorage.setItem('warehouse-gate-records',JSON.stringify(records));result.className='success';result.textContent='核验记录和照片已保存到当前浏览器。此原型尚未跨设备回传。';e.target.querySelector('button').disabled=true}catch(x){result.textContent='保存失败：'+x.message+'。请保留页面和照片，清理浏览器存储后重试。'}}
 document.querySelector('#lookup').onsubmit=e=>{e.preventDefault();try{const rows=JSON.parse(localStorage.getItem(key)||'[]'),r=rows.find(r=>r.id===document.querySelector('#booking-id').value.trim());if(!r)throw Error('未找到本机预约，请扫描预约二维码进入。');show(r)}catch(x){err.textContent=x.message;out.innerHTML=''}};
 // 分步展示，切换步骤只隐藏节点，不销毁照片与表单。
 const lookupPanel=document.querySelector('#lookup').closest('section');
@@ -24,7 +24,7 @@ const baseShow=show;show=function(r){
  const details=info.querySelector('dl');const fold=document.createElement('details');fold.innerHTML='<summary>查看完整预约信息</summary>';details.before(fold);fold.append(details);
  const actions=document.createElement('div');actions.className='step-actions';actions.innerHTML='<button type="button" class="secondary" id="change-booking">返回查找</button><button type="button" id="next-step">信息一致，下一步</button>';info.append(actions);
  document.querySelector('#change-booking').onclick=()=>step(1);
- const next=document.querySelector('#next-step');next.disabled=!(['待离场','已完成'].includes(r.status)||(r.type==='物资调拨'&&r.status==='已入园'));next.onclick=()=>step(3);
+ const next=document.querySelector('#next-step');next.disabled=!(r.status==='待离场'||(r.type==='物资调拨'&&r.status==='已入园'));next.onclick=()=>step(3);
  const back=document.createElement('button');back.type='button';back.className='back-link';back.textContent='‹ 返回核对信息';back.onclick=()=>step(2);upload.prepend(back);
  document.querySelector('#clear').className='secondary';
  step(2);
@@ -65,7 +65,7 @@ function transferGateStage(id,status){
 }
 const showBeforeTransferStages=show;
 show=function(r){
- if(r.type!=='物资调拨'){showBeforeTransferStages(r);return}
+ if(r.type!=='物资调拨'){showVehicleGate(r);return}
  const status=transferGateStage(r.id,r.status);
  showBeforeTransferStages({...r,status});
  const info=out.querySelector('section');
@@ -102,3 +102,50 @@ submit=function(e){
  if(current?.type==='物资调拨'&&title){title.textContent='出库核验完成';document.querySelector('#finish>p').textContent='调拨单 '+(current.transferNo||current.id)}
 };
 if(current)show(current);
+function currentVehicleGateStatus(id){
+ const booking=JSON.parse(localStorage.getItem(key)||'[]').find(r=>r.id===id);
+ if(!booking)return '';
+ const records=JSON.parse(localStorage.getItem('warehouse-gate-records')||'[]');
+ if(records.some(r=>r.id===id&&r.stage==='离场核验'))return '已离场';
+ if(booking.status==='待到仓'&&records.some(r=>r.id===id&&r.stage==='到仓核验'))return '已到仓';
+ return booking.status;
+}
+function showVehicleGate(r){
+ const status=currentVehicleGateStatus(r.id);
+ showBeforeTransferStages({...r,status:status||'无法读取预约'});
+ const info=out.querySelector('section');
+ const next=info.querySelector('#next-step');
+ if(status!=='待到仓'){
+  info.querySelector('h2').textContent=status==='待离场'?'离场核验':'预约核验';
+  info.querySelector('.notice').textContent=status==='待离场'?'作业已完成，请核对车辆与货物并登记离场照片。':status==='已离场'?'车辆已完成离场核验。':!status?'本机未找到预约，无法确认最新审批或作业状态。':'当前状态：'+status+'。审批通过后可确认到仓，作业完成后可确认离场。';
+  next.disabled=status!=='待离场';
+  return;
+ }
+ info.querySelector('h2').textContent='到仓核验';
+ info.querySelector('.notice').textContent='预约已通过审批。核对车辆和司机后确认到仓。';
+ const form=document.createElement('form');
+ form.innerHTML='<label>核验人<input name="guard" required maxlength="40"></label><label><input type="checkbox" required style="width:auto;min-height:24px"> 已核对司机和车牌</label><button>确认到仓</button><p role="alert"></p>';
+ next.replaceWith(form);
+ form.onsubmit=e=>{
+  e.preventDefault();
+  try{
+   const guard=form.elements.guard.value.trim();
+   if(!guard)throw Error('请填写核验人。');
+   if(currentVehicleGateStatus(r.id)!=='待到仓')throw Error('状态已更新，请重新扫码。');
+   const records=JSON.parse(localStorage.getItem('warehouse-gate-records')||'[]');
+   records.push({id:r.id,guard,stage:'到仓核验',time:new Date().toISOString(),photos:[]});
+   localStorage.setItem('warehouse-gate-records',JSON.stringify(records));
+   out.innerHTML='<section id="finish"><h2>已确认到仓</h2><p>请等待仓库叫号。作业完成后再次扫码办理离场。</p><a href="guard.html">返回扫码入口</a></section>';
+   step(4);
+  }catch(error){form.querySelector('[role=alert]').textContent=error.message}
+ };
+}
+const submitBeforeVehicleGate=submit;
+submit=function(e){
+ if(current&&current.type!=='物资调拨'&&currentVehicleGateStatus(current.id)!=='待离场'){
+  e.preventDefault();document.querySelector('#submit-result').textContent='当前预约不可办理离场，请重新扫码。';return;
+ }
+ submitBeforeVehicleGate(e);
+ const title=document.querySelector('#finish h2');
+ if(title&&current?.type!=='物资调拨')title.textContent='已确认离场';
+};

@@ -77,7 +77,7 @@ show=function(r){
  info.querySelectorAll('summary')[1]?.replaceChildren('内部调拨凭证');
  info.querySelector('.notice').textContent=status==='待入园'?'核对人员后确认入园。出库时请再次扫描同一二维码。':status==='已入园'?'清点出库物资后，上传出库照片。':'当前状态：'+status;
  const next=info.querySelector('#next-step');
- next.disabled=status!=='已入园'; if(status!=='待入园')return;
+ next.disabled=status!=='已入园'; showLatestGateRecord(info,r.id); if(status!=='待入园')return;
  next.replaceWith(document.createRange().createContextualFragment('<form id="gate-entry"><label>核验人<input name="guard" required maxlength="40"></label><label><input type="checkbox" required style="width:auto;min-height:24px"> 已核对人员及调拨信息</label><button>确认入园</button><p role="alert"></p></form>'));
  info.querySelector('#gate-entry').onsubmit=e=>{
   e.preventDefault();
@@ -110,6 +110,15 @@ function currentVehicleGateStatus(id){
  if(booking.status==='待到仓'&&records.some(r=>r.id===id&&r.stage==='到仓核验'))return '已到仓';
  return booking.status;
 }
+function showLatestGateRecord(info,id){
+ const records=JSON.parse(localStorage.getItem('warehouse-gate-records')||'[]');
+ const record=records.filter(record=>record.id===id).at(-1);
+ if(!record)return;
+ const note=document.createElement('p');
+ const time=new Date(record.time).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false});
+ note.textContent='最近核验：'+(record.stage||'出库核验')+' · '+record.guard+' · '+time;
+ info.querySelector('.notice').after(note);
+}
 function showVehicleGate(r){
  const status=currentVehicleGateStatus(r.id);
  showBeforeTransferStages({...r,status:status||'无法读取预约'});
@@ -119,6 +128,7 @@ function showVehicleGate(r){
   info.querySelector('h2').textContent=status==='待离场'?'离场核验':'预约核验';
   info.querySelector('.notice').textContent=status==='待离场'?'作业已完成，请核对车辆与货物并登记离场照片。':status==='已离场'?'车辆已完成离场核验。':!status?'本机未找到预约，无法确认最新审批或作业状态。':'当前状态：'+status+'。审批通过后可确认到仓，作业完成后可确认离场。';
   next.disabled=status!=='待离场';
+  showLatestGateRecord(info,r.id);
   return;
  }
  info.querySelector('h2').textContent='到仓核验';

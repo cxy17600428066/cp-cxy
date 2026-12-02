@@ -1,6 +1,3 @@
-let operationQuery='', operationCategory='';
-menus.push('操作日志');
-
 function operationActor(){
  if(mode==='pc')return '仓库管理员（演示）';
  return window.internalPortal?'内部人员（演示）':role+'（演示）';
@@ -31,47 +28,30 @@ function recordConfigOperation(action){
  }catch{msg('配置已保存，操作日志写入失败。')}
 }
 
-function operationEntries(){
- const bookings=rows.flatMap(r=>(r.logs||[]).map((action,index)=>({
-  ...r.logMeta?.[index],id:r.id,action,category:'预约处理'
- })));
- const gate=gateRecords().map(r=>({
-  id:r.id,action:gateStageLabel(r),actor:r.guard,time:r.time,category:'门卫核验'
+function appendReservationOperations(id){
+ const reservation=rows.find(r=>r.id===id);
+ if(!reservation)return;
+ const modal=document.querySelector('#modal');
+ const section=document.createElement('section');
+ section.className='booking-gate-records';
+ const actions=(reservation.logs||[]).map((action,index)=>({
+  ...reservation.logMeta?.[index],action,index
  }));
- let configs=[];
- try{configs=JSON.parse(localStorage.getItem('warehouse-config-operations')||'[]')}catch{}
- return [...bookings,...gate,...configs.map(r=>({...r,category:'配置变更'}))]
-  .sort((a,b)=>(b.time||'').localeCompare(a.time||''));
+ for(const record of gateRecords().filter(r=>r.id===id)){
+  actions.push({action:gateStageLabel(record),actor:record.guard,time:record.time});
+ }
+ actions.sort((a,b)=>(b.time||'').localeCompare(a.time||'')||(b.index??0)-(a.index??0));
+ section.innerHTML=`<h2>操作日志 <small>${actions.length} 条</small></h2>${actions.length?`<ol class="booking-flow">${actions.map(entry=>`<li><strong>${esc(entry.action)}</strong><br><span class="muted">${esc(entry.actor||'操作人未记录')} · ${entry.time?esc(gateTime(entry.time)):'时间未记录'}</span></li>`).join('')}</ol>`:'<p>暂无操作日志</p>'}`;
+ modal.insertBefore(section,modal.querySelector('.actions'));
 }
 
-const beforeOperationContent=content;
-content=function(){
- if(page!=='操作日志')return beforeOperationContent();
- const matches=operationEntries().filter(r=>
-  (!operationCategory||r.category===operationCategory)&&
-  [r.id,r.action,r.actor].some(value=>String(value||'').toLowerCase().includes(operationQuery.toLowerCase()))
- );
- return `<div class="panel"><div class="heading"><h2>操作记录</h2><span class="muted">${matches.length} 条</span></div>
- <form class="toolbar" onsubmit="event.preventDefault();operationQuery=this.elements.term.value.trim();operationCategory=this.elements.category.value;render()">
- <input name="term" aria-label="搜索操作日志" placeholder="预约编号、操作内容或操作人" value="${esc(operationQuery)}">
- <select name="category" aria-label="日志类别"><option value="">全部类别</option>${['预约处理','门卫核验','配置变更'].map(t=>`<option ${t===operationCategory?'selected':''}>${t}</option>`).join('')}</select>
- <button class="primary">查询</button><button type="button" onclick="operationQuery='';operationCategory='';render()">重置</button>
- </form><div class="tablewrap"><table><thead><tr><th>时间</th><th>类别</th><th>操作内容</th><th>操作人</th><th>关联预约</th></tr></thead><tbody>
- ${matches.map(r=>`<tr><td>${r.time?esc(gateTime(r.time)):'未记录'}</td><td>${r.category}</td><td style="white-space:normal;overflow-wrap:anywhere">${esc(r.action)}</td><td>${esc(r.actor||'未记录')}</td><td>${rows.some(b=>b.id===r.id)?`<button type="button" data-operation-booking="${esc(r.id)}">${esc(r.id)}</button>`:esc(r.id||'—')}</td></tr>`).join('')}
- </tbody></table>${matches.length?'':'<div class="empty">暂无符合条件的日志。</div>'}</div></div>`;
+const detailBeforeOperations=detail;
+detail=function(id){
+ detailBeforeOperations(id);
+ if(mode==='pc')appendReservationOperations(id);
 };
-const beforeOperationRender=render;
-render=function(){
- beforeOperationRender();
- if(mode!=='pc'||page!=='操作日志')return;
- const heading=document.querySelector('main>.heading');
- heading.innerHTML='<div><h1>操作日志</h1><span class="muted">查看当前浏览器记录的业务操作</span></div>';
- document.querySelectorAll('[data-operation-booking]').forEach(button=>{
-  button.onclick=()=>detail(button.dataset.operationBooking);
- });
-};
+
 window.addEventListener('storage',event=>{
- if(event.key===key)rows.forEach(r=>knownOperationCounts.set(r.id,(r.logs||[]).length));
- if(mode==='pc'&&page==='操作日志'&&['warehouse-gate-records','warehouse-config-operations'].includes(event.key))render();
+ if(event.key!==key)return;
+ rows.forEach(r=>knownOperationCounts.set(r.id,(r.logs||[]).length));
 });
-render();

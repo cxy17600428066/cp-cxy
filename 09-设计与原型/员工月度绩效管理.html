@@ -128,8 +128,8 @@
   .text-button:hover { text-decoration: underline; text-underline-offset: 4px; }
   .table-scroll { overflow: auto; }
   .scroll-hint { display: none; }
-  table { width: 100%; min-width: 880px; border-collapse: collapse; table-layout: fixed; font-size: .875rem; }
-  table.has-months { min-width: 990px; }
+  table { width: 100%; min-width: 960px; border-collapse: collapse; table-layout: fixed; font-size: .875rem; }
+  table.has-months { min-width: 1070px; }
   th, td { padding: 9px 12px; text-align: left; }
   th:first-child, td:first-child { padding-left: 24px; }
   th:last-child, td:last-child { padding-right: 24px; }
@@ -137,6 +137,7 @@
   th { padding-block: 12px; border-block: 1px solid var(--line); font-weight: 700; }
   tbody tr + tr { border-top: 1px solid var(--line); }
   tbody tr:hover { background: #fafbff; }
+  .row-actions { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
   .name-button { display: flex; max-width: 100%; min-height: 40px; align-items: center; gap: 9px; padding: 0; border: 0; background: none; font-weight: 750; text-align: left; }
   .name-button:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
   .avatar { display: grid; flex: 0 0 32px; width: 32px; height: 32px; place-items: center; border-radius: 9px; background: #e9e9fd; color: #434192; }
@@ -202,13 +203,13 @@
   .employee-hero .latest-value small { margin-left: 5px; font-size: .875rem; font-weight: 500; }
   .employee-hero .latest-month { margin: 0; font-size: .875rem; }
   .toast { position: fixed; z-index: 3; right: 24px; bottom: 24px; max-width: calc(100% - 48px); padding: 12px 16px; border: 1px solid #c1e3d8; border-radius: 10px; background: #edfaf5; color: #155a45; box-shadow: 0 3px 16px #15223f1a; font-weight: 700; font-size: .875rem; }
-  @media (max-width: 946px) {
+  @media (max-width: 1026px) {
     .scroll-hint { display: block; padding: 0 24px 10px; color: var(--muted); font-size: .875rem; }
     th:first-child, td:first-child { position: sticky; z-index: 1; left: 0; background: var(--surface); box-shadow: 1px 0 var(--line); }
     th:first-child { background: #f5f7fc; }
     tbody tr:hover td:first-child { background: #fafbff; }
   }
-  @media (min-width: 947px) and (max-width: 1056px) {
+  @media (min-width: 1027px) and (max-width: 1136px) {
     .panel:has(.has-months) .scroll-hint { display: block; padding: 0 24px 10px; color: var(--muted); font-size: .875rem; }
   }
   @media (max-width: 760px) {
@@ -257,6 +258,11 @@
   .history-score.pending { background: var(--canvas); color: var(--muted); }
   .history-evaluation { padding-top: 2px; color: var(--muted); font-size: .875rem; white-space: pre-wrap; overflow-wrap: anywhere; }
   .history-empty { padding: 24px; border-top: 1px solid var(--line); color: var(--muted); }
+  .history-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
+  .history-scroll { min-height: 0; overflow: auto; }
+  .history-scroll:focus-visible { outline-offset: -3px; }
+  .history-dialog .dialog-head, .history-dialog .dialog-actions { flex: none; }
+  .history-dialog .history-item:first-child, .history-dialog .history-empty { border-top: 0; }
   @media (max-width: 600px) {
     .history-item { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; padding-inline: 16px; }
     .history-evaluation { grid-column: 1 / -1; }
@@ -310,7 +316,7 @@
     <p class="scroll-hint" id="scroll-hint">左右滑动表格可查看得分与评价</p>
     <div class="table-scroll" id="table-scroll" tabindex="0" role="region" aria-label="员工绩效表，可横向滚动">
       <table id="performance-table">
-        <colgroup><col style="width: 15%"><col style="width: 6%"><col style="width: 6%"><col style="width: 11%"><col style="width: 14%"><col style="width: 12%"><col id="month-column" style="width: 100px" hidden><col style="width: 12%"><col style="width: 12%"><col style="width: 12%"></colgroup>
+        <colgroup><col style="width: 15%"><col style="width: 6%"><col style="width: 6%"><col style="width: 11%"><col style="width: 14%"><col style="width: 12%"><col id="month-column" style="width: 100px" hidden><col style="width: 12%"><col style="width: 12%"><col style="width: 180px"></colgroup>
         <thead><tr><th scope="col">姓名</th><th scope="col">年龄</th><th scope="col">性别</th><th scope="col">部门</th><th scope="col">岗位</th><th scope="col">入职时间</th><th scope="col" id="month-heading" hidden>考核月份</th><th scope="col">月度绩效得分</th><th scope="col">评价状态</th><th scope="col">操作</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
@@ -349,6 +355,18 @@
   <p class="notice" id="employee-note">员工角色使用固定演示身份。</p>
 </main>
 <div class="toast" id="toast" role="status" hidden></div>
+
+<dialog class="wide-dialog history-dialog" id="history-dialog" aria-labelledby="record-history-title" aria-describedby="record-history-context">
+  <header class="dialog-head">
+    <h2 id="record-history-title">历史绩效</h2>
+    <p class="muted" id="record-history-context"></p>
+  </header>
+  <div class="history-scroll" role="region" aria-label="历月绩效记录" tabindex="0">
+    <ol class="history-list" id="record-history-list" aria-label="按月份从近到远排列的绩效"></ol>
+    <p class="history-empty" id="record-history-empty" hidden>暂无历史绩效记录。录入或导入该员工的绩效后，即可在此查看。</p>
+  </div>
+  <footer class="dialog-actions"><button class="button" type="button" data-cancel autofocus>关闭</button></footer>
+</dialog>
 
 <dialog id="import-dialog" class="wide-dialog" aria-labelledby="import-title" aria-describedby="import-help">
   <form id="import-form">
@@ -450,6 +468,7 @@
   const employeeForm = $('employee-form');
   const performanceDialog = $('performance-dialog');
   const performanceForm = $('performance-form');
+  const historyDialog = $('history-dialog');
   const defaultMonth = monthKey(new Date());
   let selectedMonths = [defaultMonth];
   let draftMonths = new Set();
@@ -574,6 +593,27 @@
     return node;
   }
 
+  function historyPeriods(employee) {
+    return Object.entries(employee?.months ?? {}).sort(([a], [b]) => b.localeCompare(a));
+  }
+
+  function renderHistory(periods, list, empty) {
+    const rows = document.createDocumentFragment();
+    for (const [month, record] of periods) {
+      const hasScore = Number.isFinite(record.score);
+      const score = hasScore ? `${numberFormatter.format(record.score)} 分` : '得分未录入';
+      const card = element('li', '', 'history-item');
+      card.append(
+        element('h3', monthLabel(month), 'history-period'),
+        element('p', score, hasScore ? 'history-score' : 'history-score pending'),
+        element('p', record.evaluation || '暂无工作评价', 'history-evaluation')
+      );
+      rows.append(card);
+    }
+    list.replaceChildren(rows);
+    empty.hidden = Boolean(periods.length);
+  }
+
   function rowFor(employee, month, showMonth) {
     const record = employee.months[month];
     const row = document.createElement('tr');
@@ -609,7 +649,14 @@
     action.dataset.performance = employee.id;
     action.dataset.month = month;
     action.setAttribute('aria-label', `${label} ${employee.name} ${monthLabel(month)}的绩效`);
-    row.insertCell().append(action);
+    const history = element('button', '历史绩效', 'text-button');
+    history.type = 'button';
+    history.dataset.history = employee.id;
+    history.setAttribute('aria-haspopup', 'dialog');
+    history.setAttribute('aria-label', `查看 ${employee.name} 的历史绩效`);
+    const actions = element('div', '', 'row-actions');
+    actions.append(action, history);
+    row.insertCell().append(actions);
     return row;
   }
 
@@ -723,6 +770,14 @@
     performanceDialog.showModal();
   }
 
+  function openHistory(employee) {
+    const periods = historyPeriods(employee);
+    $('record-history-context').textContent = `${employee.name} · ${employee.department} · ${employee.position} · 共 ${periods.length} 条月度绩效`;
+    renderHistory(periods, $('record-history-list'), $('record-history-empty'));
+    historyDialog.showModal();
+    $('record-history-list').parentElement.scrollTop = 0;
+  }
+
   function focusRow(key, id, month) {
     const button = [...$('rows').querySelectorAll(`[data-${key}]`)]
       .find(item => item.dataset[key] === id && (!month || item.dataset.month === month));
@@ -820,8 +875,9 @@
   $('rows').addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button) return;
-    const employee = database[mode].find(item => item.id === (button.dataset.employee ?? button.dataset.performance));
+    const employee = database[mode].find(item => item.id === (button.dataset.employee ?? button.dataset.performance ?? button.dataset.history));
     if (button.dataset.employee) openEmployee(employee);
+    else if (button.dataset.history) openHistory(employee);
     else openPerformance(employee, button.dataset.month);
   });
   monthYear.addEventListener('input', renderMonthOptions);
@@ -1220,7 +1276,7 @@
 
   function renderEmployeeRole() {
     const employee = database.demo.find(item => item.id === demoEmployeeId);
-    const periods = Object.entries(employee?.months ?? {}).sort(([a], [b]) => b.localeCompare(a));
+    const periods = historyPeriods(employee);
     const years = [...new Set(periods.map(([month]) => month.slice(0, 4)))];
     const chosenYear = historyYear.value;
     historyYear.replaceChildren(new Option('全部年份', ''), ...years.map(year => new Option(`${year} 年`, year)));
@@ -1242,20 +1298,7 @@
     }
 
     const filtered = periods.filter(([month]) => !historyYear.value || month.startsWith(historyYear.value));
-    const rows = document.createDocumentFragment();
-    for (const [month, record] of filtered) {
-      const hasScore = Number.isFinite(record.score);
-      const score = hasScore ? `${numberFormatter.format(record.score)} 分` : '得分未录入';
-      const card = element('li', '', 'history-item');
-      card.append(
-        element('h3', monthLabel(month), 'history-period'),
-        element('p', score, hasScore ? 'history-score' : 'history-score pending'),
-        element('p', record.evaluation || '暂无工作评价', 'history-evaluation')
-      );
-      rows.append(card);
-    }
-    $('history-list').replaceChildren(rows);
-    $('history-empty').hidden = Boolean(filtered.length);
+    renderHistory(filtered, $('history-list'), $('history-empty'));
     $('history-count').textContent = `共 ${filtered.length} 条月度绩效`;
   }
 

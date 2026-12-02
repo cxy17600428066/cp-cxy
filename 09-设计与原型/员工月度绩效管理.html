@@ -400,7 +400,7 @@
     <header class="dialog-head"><h2 id="import-title">导入 Excel 绩效</h2><p class="muted" id="import-help">核对预览后，将得分与评价写入员工档案。</p></header>
     <div class="form-body" id="import-content">
       <div class="import-tools">
-        <p class="muted">表头需有姓名，以及绩效得分或评价。</p>
+        <p class="muted">表头需有姓名，以及绩效得分、人事评价或员工自评。</p>
         <button class="text-button" type="button" id="download-template">下载导入模板</button>
       </div>
       <div class="form-grid">
@@ -892,9 +892,10 @@
     event.preventDefault();
     const score = $('score').value === '' ? null : Number($('score').value);
     const evaluation = $('evaluation').value.trim();
+    const selfEvaluation = $('hr-self-review').value.trim();
     setError('performance-error', '');
-    if (score === null && !evaluation) {
-      setError('performance-error', '请至少填写一项得分或评价。');
+    if (score === null && !evaluation && !selfEvaluation) {
+      setError('performance-error', '请至少填写得分、人事评价或员工自评中的一项。');
       $('score').setAttribute('aria-invalid', 'true');
       $('score').focus();
       return;
@@ -904,7 +905,10 @@
         const employee = latest[mode].find(item => item.id === performanceTarget.id);
         if (!employee) throw new Error('Missing employee');
         if (employee.start.slice(0, 7) > performanceTarget.month) throw new RangeError('该考核月份早于入职月份，请重新选择考核月份。');
-        employee.months[performanceTarget.month] = { score, evaluation };
+        const previous = employee.months[performanceTarget.month];
+        const savedSelfReview = selfEvaluation === performanceTarget.initialSelfReview ? (previous?.selfEvaluation ?? '') : selfEvaluation;
+        if (score === null && !evaluation && !savedSelfReview) throw new RangeError('这条绩效已更新，请重新打开后编辑。');
+        employee.months[performanceTarget.month] = { ...previous, score, evaluation, selfEvaluation: savedSelfReview };
       });
     } catch (error) {
       setError('performance-error', error instanceof RangeError ? error.message : '保存失败。请检查浏览器的本地存储设置后重试，已填写的内容仍保留在此处。');
@@ -978,11 +982,12 @@
     ['department', ['部门', '所属部门']],
     ['month', ['考核月份', '绩效月份', '月份']],
     ['score', ['月度绩效得分', '月度绩效分', '绩效得分', '绩效分', '绩效评分', '绩效分数', '得分', '分数']],
-    ['evaluation', ['评价', '绩效评价', '工作评价', '月度评价', '绩效评语', '评语']],
+    ['evaluation', ['评价', '人事评价', '绩效评价', '工作评价', '月度评价', '绩效评语', '评语']],
     ['position', ['岗位', '职位', '职务']],
     ['age', ['年龄']],
     ['gender', ['性别']],
-    ['start', ['入职时间', '入职日期']]
+    ['start', ['入职时间', '入职日期']],
+    ['selfEvaluation', ['员工自评', '自评', '自我评价']]
   ];
   const importHeaders = new Map(importColumns.flatMap(([key, labels]) => labels.map(label => [label, key])));
   let importWorkbook = null;
@@ -1037,14 +1042,14 @@
         if (found.has(key)) duplicates.push(label);
         found.set(key, column);
       }
-      if (found.has('name') && (found.has('score') || found.has('evaluation'))) {
+      if (found.has('name') && (found.has('score') || found.has('evaluation') || found.has('selfEvaluation'))) {
         if (duplicates.length) throw new Error(`第 ${row + 1} 行的表头重复（${duplicates.join('、')}），每个导入字段请保留一列。`);
         headerRow = row;
         columns = found;
         break;
       }
     }
-    if (!columns) throw new Error('前 20 行未找到可识别的表头，请添加“姓名”及“绩效得分”或“评价”。');
+    if (!columns) throw new Error('前 20 行未找到可识别的表头，请添加“姓名”和至少一列“绩效得分”“评价”或“员工自评”。');
     if (lastRow - headerRow > maxImportRows) throw new Error(`一张工作表最多导入 ${maxImportRows} 行，请分到多张工作表后分别导入。`);
     const rows = [];
     let blankCount = 0;
@@ -1059,7 +1064,7 @@
         if (key === 'score') scoreIsPercent = typeof cell.v === 'number' && /%/.test(cell.z ?? '');
         values[key] = cell.v;
       }
-      if (!invalidFields.length && !importText(values.score) && !importText(values.evaluation)) {
+      if (!invalidFields.length && !importText(values.score) && !importText(values.evaluation) && !importText(values.selfEvaluation)) {
         if (Object.values(values).some(value => importText(value))) blankCount++;
         continue;
       }
@@ -1097,6 +1102,8 @@
         }
         const evaluation = importText(values.evaluation);
         if (evaluation.length > 1000) throw new Error('评价超过 1000 字，请删减后重新导入。');
+        const selfEvaluation = importText(values.selfEvaluation);
+        if (selfEvaluation.length > 1000) throw new Error('员工自评超过 1000 字，请删减后重新导入。');
 
         const nameKey = importIdentity(name);
         const sameName = employeesByName.get(nameKey) ?? [];
@@ -1129,10 +1136,16 @@
         }
 
         const previous = employee.months[month] ?? null;
-        const record = { score: score === null ? (previous?.score ?? null) : Math.round(score * 100) / 100, evaluation: evaluation || previous?.evaluation || '' };
+        const record = {
+          score: score === null ? (previous?.score ?? null) : Math.round(score * 100) / 100,
+          evaluation: evaluation || previous?.evaluation || '',
+          selfEvaluation: selfEvaluation || previous?.selfEvaluation || ''
+        };
+        const unchanged = previous && previous.score === record.score && previous.evaluation === record.evaluation
+          && (previous.selfEvaluation ?? '') === record.selfEvaluation;
         const outcome = createEmployee ? '新增员工及绩效'
           : !previous ? '新增绩效'
-          : previous.score === record.score && previous.evaluation === record.evaluation ? '内容相同' : '更新绩效';
+          : unchanged ? '内容相同' : '更新绩效';
         items.push({ line: row.line, employeeId: employee.id, name: employee.name, department: employee.department, month, record, previous, outcome });
       } catch (error) {
         issues.push(`第 ${row.line} 行 · ${error.message}`);
@@ -1263,7 +1276,7 @@
     const book = XLSX.utils.book_new();
     const headers = importColumns.map(([, labels]) => labels[0]);
     const sheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-    sheet['!cols'] = [14, 18, 16, 18, 42, 20, 10, 10, 16].map(wch => ({ wch }));
+    sheet['!cols'] = [14, 18, 16, 18, 42, 20, 10, 10, 16, 42].map(wch => ({ wch }));
     XLSX.utils.book_append_sheet(book, sheet, sheetName);
     XLSX.writeFile(book, filename, { compression: true });
   }

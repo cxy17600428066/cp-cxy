@@ -1143,12 +1143,37 @@
     updateImportPreview();
   });
 
-  $('download-template').addEventListener('click', () => {
+  function downloadPerformanceWorkbook(rows, sheetName, filename) {
     const book = XLSX.utils.book_new();
-    const sheet = XLSX.utils.aoa_to_sheet([importColumns.map(([, labels]) => labels[0])]);
+    const headers = importColumns.map(([, labels]) => labels[0]);
+    const sheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
     sheet['!cols'] = [14, 18, 16, 18, 42, 20, 10, 10, 16].map(wch => ({ wch }));
-    XLSX.utils.book_append_sheet(book, sheet, '绩效导入');
-    XLSX.writeFile(book, '员工月度绩效导入模板.xlsx');
+    XLSX.utils.book_append_sheet(book, sheet, sheetName);
+    XLSX.writeFile(book, filename, { compression: true });
+  }
+
+  $('download-template').addEventListener('click', () => {
+    downloadPerformanceWorkbook([], '绩效导入', '员工月度绩效导入模板.xlsx');
+  });
+
+  $('export-excel').addEventListener('click', () => {
+    if ($('main').hidden) return;
+    const entries = performanceEntries(matchingEmployees(database[mode]));
+    if (!entries.length) return;
+    const rows = entries.map(({ employee, month }) => {
+      const fields = { ...employee, ...employee.months[month], month };
+      return importColumns.map(([key]) => fields[key] ?? null);
+    });
+    const period = selectedMonths.length === 1 ? selectedMonths[0] : `${selectedMonths.length}个月`;
+    const sample = mode === 'demo';
+    const filename = `${sample ? '示例-' : ''}员工月度绩效-${period}.xlsx`;
+    setError('export-error', '');
+    try {
+      downloadPerformanceWorkbook(rows, sample ? '绩效示例' : '员工绩效', filename);
+      showToast(`已生成 ${rows.length} 条月度明细的 Excel 文件`);
+    } catch {
+      setError('export-error', '未能生成 Excel 文件。请缩小考核月份或员工筛选范围后重试。');
+    }
   });
 
   $('import-form').addEventListener('submit', event => {
@@ -1205,6 +1230,9 @@
     $('my-identity').textContent = employee
       ? `${employee.name} · ${employee.department} · ${employee.position}`
       : '暂无可用的员工演示档案';
+    $('employee-note').textContent = mode === 'demo'
+      ? '员工角色使用固定演示身份，与人事角色中的示例档案同步。'
+      : '员工角色使用固定演示身份，展示该员工的示例绩效。';
     const latestScoredPeriod = periods.find(([, record]) => Number.isFinite(record.score));
     $('latest-rating').hidden = !latestScoredPeriod;
     if (latestScoredPeriod) {
@@ -1237,7 +1265,6 @@
       if (button.getAttribute('aria-pressed') === 'true') return;
       const employeeRole = button.dataset.role === 'employee';
       document.querySelectorAll('[data-role]').forEach(role => role.setAttribute('aria-pressed', role === button));
-      $('data-mode').hidden = employeeRole;
       $('main').hidden = employeeRole;
       $('employee-main').hidden = !employeeRole;
       $('toast').hidden = true;

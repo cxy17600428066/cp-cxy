@@ -1202,83 +1202,64 @@
 <script>
   'use strict';
 
-  const personalDialog = $('personal-dialog');
-  const personalEmployee = $('personal-employee');
+  const demoEmployeeId = 'demo-0';
+  const historyYear = $('history-year');
 
-  function personalReport(employee, sample, heading = 'h2') {
-    const report = element('article', '', 'personal-report');
-    const intro = element('header', '', 'report-intro');
-    intro.append(
-      element('p', sample ? '员工视角 · 示例数据' : '员工视角'),
-      element(heading, `${employee.name}的月度绩效`),
-      element('p', `${employee.department} · ${employee.position}`)
-    );
-    const list = element('div', '', 'report-list');
-    const periods = Object.entries(employee.months).sort(([a], [b]) => b.localeCompare(a));
-    for (const [month, record] of periods) {
-      const card = element('section', '', 'report-record');
-      const title = element('div', '', 'report-period');
-      title.append(
-        element(heading === 'h1' ? 'h2' : 'h3', monthLabel(month)),
-        element('span', Number.isFinite(record.score) ? `${numberFormatter.format(record.score)} 分` : '得分未录入', 'report-score')
-      );
-      card.append(title, element('p', record.evaluation || '暂无工作评价', record.evaluation ? 'report-evaluation' : 'report-evaluation report-muted'));
-      list.append(card);
+  function renderEmployeeRole() {
+    const employee = database.demo.find(item => item.id === demoEmployeeId);
+    const periods = Object.entries(employee?.months ?? {}).sort(([a], [b]) => b.localeCompare(a));
+    const years = [...new Set(periods.map(([month]) => month.slice(0, 4)))];
+    const chosenYear = historyYear.value;
+    historyYear.replaceChildren(new Option('全部年份', ''), ...years.map(year => new Option(`${year} 年`, year)));
+    if (years.includes(chosenYear)) historyYear.value = chosenYear;
+    $('history-filter').hidden = !years.length;
+
+    $('my-identity').textContent = employee
+      ? `${employee.name} · ${employee.department} · ${employee.position}`
+      : '暂无可用的员工演示档案';
+    const latestScoredPeriod = periods.find(([, record]) => Number.isFinite(record.score));
+    $('latest-rating').hidden = !latestScoredPeriod;
+    if (latestScoredPeriod) {
+      const [month, record] = latestScoredPeriod;
+      $('latest-score').textContent = numberFormatter.format(record.score);
+      $('latest-month').textContent = monthLabel(month);
     }
-    if (!periods.length) list.append(element('p', '暂无月度绩效记录。', 'report-empty'));
-    report.append(intro, list);
-    return report;
+
+    const filtered = periods.filter(([month]) => !historyYear.value || month.startsWith(historyYear.value));
+    const rows = document.createDocumentFragment();
+    for (const [month, record] of filtered) {
+      const hasScore = Number.isFinite(record.score);
+      const score = hasScore ? `${numberFormatter.format(record.score)} 分` : '得分未录入';
+      const card = element('li', '', 'history-item');
+      card.append(
+        element('h3', monthLabel(month), 'history-period'),
+        element('p', score, hasScore ? 'history-score' : 'history-score pending'),
+        element('p', record.evaluation || '暂无工作评价', 'history-evaluation')
+      );
+      rows.append(card);
+    }
+    $('history-list').replaceChildren(rows);
+    $('history-empty').hidden = Boolean(filtered.length);
+    $('history-count').textContent = `共 ${filtered.length} 条月度绩效`;
   }
 
-  function selectedPersonalEmployee() {
-    return database[mode].find(employee => employee.id === personalEmployee.value);
-  }
-
-  $('open-personal').addEventListener('click', () => {
-    const employees = database[mode];
-    personalEmployee.replaceChildren(new Option('请选择员工', ''), ...employees.map(employee => new Option(`${employee.name} · ${employee.department} · ${employee.position}`, employee.id)));
-    personalEmployee.disabled = !employees.length;
-    $('personal-empty').hidden = Boolean(employees.length);
-    $('personal-preview').replaceChildren();
-    $('personal-preview').hidden = true;
-    $('download-personal').disabled = true;
-    personalDialog.showModal();
-    if (employees.length) personalEmployee.focus();
-  });
-
-  personalEmployee.addEventListener('change', () => {
-    const employee = selectedPersonalEmployee();
-    const preview = $('personal-preview');
-    preview.replaceChildren();
-    if (employee) preview.append(personalReport(employee, mode === 'demo'));
-    preview.hidden = !employee;
-    $('download-personal').disabled = !employee;
-  });
-
-  $('download-personal').addEventListener('click', () => {
-    const employee = selectedPersonalEmployee();
-    if (!employee) return;
-    const report = document.implementation.createHTMLDocument(`${employee.name}的月度绩效`);
-    report.documentElement.lang = 'zh-CN';
-    const charset = report.createElement('meta');
-    charset.setAttribute('charset', 'utf-8');
-    const viewport = report.createElement('meta');
-    viewport.name = 'viewport';
-    viewport.content = 'width=device-width, initial-scale=1';
-    const style = report.createElement('style');
-    style.textContent = 'body{margin:0;background:#f4f6fb;font:1rem/1.55 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}'
-      + 'main{max-width:760px;margin:auto;padding:24px 16px}' + $('personal-report-style').textContent;
-    report.head.prepend(charset, viewport, style);
-    const main = report.createElement('main');
-    main.append(personalReport(employee, mode === 'demo', 'h1'));
-    report.body.append(main);
-    const file = new Blob([`<!doctype html>\n${report.documentElement.outerHTML}`], { type: 'text/html;charset=utf-8' });
-    const url = URL.createObjectURL(file);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `员工绩效-${employee.name.replace(/[\\/:*?"<>|]/g, '-')}.html`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  historyYear.addEventListener('change', renderEmployeeRole);
+  document.querySelectorAll('[data-role]').forEach(button => {
+    button.addEventListener('click', () => {
+      if (button.getAttribute('aria-pressed') === 'true') return;
+      const employeeRole = button.dataset.role === 'employee';
+      document.querySelectorAll('[data-role]').forEach(role => role.setAttribute('aria-pressed', role === button));
+      $('data-mode').hidden = employeeRole;
+      $('main').hidden = employeeRole;
+      $('employee-main').hidden = !employeeRole;
+      $('toast').hidden = true;
+      const workspace = employeeRole ? $('employee-main') : $('main');
+      $('skip-workspace').href = `#${workspace.id}`;
+      $('skip-workspace').textContent = employeeRole ? '跳到我的绩效' : '跳到绩效管理';
+      document.title = employeeRole ? '我的绩效 · 员工角色' : '员工月度绩效管理';
+      if (employeeRole) renderEmployeeRole();
+      workspace.focus({ preventScroll: true });
+    });
   });
 </script>
 <script id="sheetjs-ce">

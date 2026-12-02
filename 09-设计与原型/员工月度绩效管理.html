@@ -83,7 +83,7 @@
   .period .month-trigger { justify-content: space-between; gap: 12px; color: #24254f; }
   .month-trigger::after { width: 8px; height: 8px; margin: -4px 2px 0 0; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); content: ""; }
   .month-trigger:focus-visible { outline-color: #c4bfff; }
-  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-block: 20px; }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-block: 20px; }
   .stat { display: flex; align-items: center; gap: 16px; min-height: 96px; padding: 16px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
   .stat dt, .period-label { font-size: .875rem; }
   .stat dt { color: var(--muted); }
@@ -96,6 +96,7 @@
   .stat-icon.score::before { width: 17px; height: 16px; border: solid currentColor; border-width: 0 0 2px 2px; content: ""; }
   .stat-icon.score::after { position: absolute; width: 3px; height: 6px; bottom: 17px; left: 18px; background: currentColor; box-shadow: 4px -3px currentColor, 8px -6px currentColor; content: ""; }
   .stat-icon.note { background: #e2f5ee; color: #136b50; }
+  .stat-icon.self { background: #efeeff; color: #4741bc; }
   .stat-icon.note::before { width: 17px; height: 19px; border: 2px solid currentColor; border-radius: 3px; content: ""; }
   .stat-icon.note::after { position: absolute; width: 7px; height: 2px; top: 19px; background: currentColor; box-shadow: 0 4px currentColor; content: ""; }
   .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
@@ -149,6 +150,8 @@
   .score-value { display: inline-block; min-width: 42px; padding: 3px 6px; border-radius: 6px; background: var(--accent-soft); color: #3c369e; text-align: center; font-weight: 750; }
   .review-state { display: inline-block; padding: 3px 8px; border-radius: 6px; background: #f0f2f7; color: var(--muted); white-space: nowrap; }
   .review-state.done { background: #e5f6ef; color: #146249; }
+  .review-state.self-done { background: var(--accent-soft); color: var(--accent-hover); }
+  .review-states { display: flex; flex-wrap: wrap; gap: 4px; }
   .muted { color: var(--muted); }
   .table-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; padding: 13px 24px; border-top: 1px solid var(--line); color: var(--muted); font-size: .875rem; }
   .empty { display: grid; gap: 8px; justify-items: center; padding: 40px 20px; text-align: center; }
@@ -219,8 +222,8 @@
     .hero { align-items: stretch; flex-direction: column; padding: 24px; }
     .period { width: min(100%, 260px); min-width: 0; }
     .hero p { font-size: .875rem; }
-    .stats { gap: 8px; margin-block: 16px; }
-    .stat { flex-direction: column; align-items: start; gap: 8px; min-height: 0; padding: 12px; }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-block: 16px; }
+    .stat { gap: 8px; min-height: 76px; padding: 12px; }
     .stat-icon { flex-basis: 36px; width: 36px; height: 36px; }
     .stat-icon.people::after { top: 19px; }
     .stat-icon.score::after { bottom: 13px; left: 14px; }
@@ -250,13 +253,17 @@
   .history-panel { margin-top: 20px; }
   .history-year { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .875rem; }
   .history-year select { width: auto; min-width: 126px; }
+  .history-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
   .history-list { margin: 0; padding: 0; list-style: none; }
   .history-item { display: grid; grid-template-columns: 145px 110px minmax(0, 1fr); align-items: start; gap: 16px; padding: 16px 24px; border-top: 1px solid var(--line); }
   .history-period { margin: 2px 0 0; font-size: 1rem; }
   .history-item p { min-width: 0; }
   .history-score { width: fit-content; padding: 4px 9px; border-radius: 6px; background: var(--accent-soft); color: var(--accent-hover); font-size: .875rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .history-score.pending { background: var(--canvas); color: var(--muted); }
-  .history-evaluation { padding-top: 2px; color: var(--muted); font-size: .875rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .history-comments { display: grid; gap: 12px; min-width: 0; }
+  .history-evaluation { color: var(--muted); font-size: .875rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .history-evaluation-label { display: block; margin-bottom: 2px; font-size: .875rem; }
+  .self-review-action { justify-self: start; }
   .history-empty { padding: 24px; border-top: 1px solid var(--line); color: var(--muted); }
   .history-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
   .history-scroll { min-height: 0; overflow: auto; }
@@ -265,7 +272,7 @@
   .history-dialog .history-item:first-child, .history-dialog .history-empty { border-top: 0; }
   @media (max-width: 600px) {
     .history-item { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; padding-inline: 16px; }
-    .history-evaluation { grid-column: 1 / -1; }
+    .history-comments { grid-column: 1 / -1; }
   }
 </style>
 </head>
@@ -295,7 +302,8 @@
   <section class="stats" aria-label="所选月份汇总">
     <div class="stat"><span class="stat-icon people" aria-hidden="true"></span><dl><dt>员工人数</dt><dd><span id="employee-count">—</span><span class="unit">人</span></dd></dl></div>
     <div class="stat"><span class="stat-icon score" aria-hidden="true"></span><dl><dt>平均绩效得分</dt><dd><span id="average-score">—</span><span class="unit" id="average-unit" hidden>分</span></dd></dl></div>
-    <div class="stat"><span class="stat-icon note" aria-hidden="true"></span><dl><dt>已录入评价</dt><dd><span id="evaluation-count">—</span><span class="unit" id="evaluation-unit">人</span></dd></dl></div>
+    <div class="stat"><span class="stat-icon note" aria-hidden="true"></span><dl><dt>人事已评价</dt><dd><span id="evaluation-count">—</span><span class="unit" id="evaluation-unit">人</span></dd></dl></div>
+    <div class="stat"><span class="stat-icon note self" aria-hidden="true"></span><dl><dt>员工已自评</dt><dd><span id="self-review-count">—</span><span class="unit" id="self-review-unit">人</span></dd></dl></div>
   </section>
   <section class="panel" aria-labelledby="list-title">
     <div class="panel-header">
@@ -345,8 +353,11 @@
   <section class="panel history-panel" aria-labelledby="history-title">
     <div class="panel-header">
       <div><h2 id="history-title">历史绩效</h2><p id="history-count" role="status"></p></div>
-      <div class="history-year" id="history-filter" hidden>
-        <label for="history-year">考核年份</label><select class="field" id="history-year"></select>
+      <div class="history-actions">
+        <div class="history-year" id="history-filter" hidden>
+          <label for="history-year">考核年份</label><select class="field" id="history-year"></select>
+        </div>
+        <button class="button primary" id="write-self-review" type="button" aria-haspopup="dialog">填写自评</button>
       </div>
     </div>
     <ol class="history-list" id="history-list" aria-label="按月份从近到远排列的绩效"></ol>
@@ -355,6 +366,22 @@
   <p class="notice" id="employee-note">员工角色使用固定演示身份。</p>
 </main>
 <div class="toast" id="toast" role="status" hidden></div>
+
+<dialog id="self-review-dialog" aria-labelledby="self-review-title" aria-describedby="self-review-context">
+  <form id="self-review-form">
+    <header class="dialog-head"><h2 id="self-review-title">填写自评</h2><p class="muted" id="self-review-context"></p></header>
+    <div class="form-body">
+      <div class="form-field"><label for="self-review-month">考核月份</label><input class="field" id="self-review-month" type="month" max="9999-12" required></div>
+      <div class="form-field">
+        <label for="self-review-input">员工自评</label>
+        <textarea id="self-review-input" class="field" maxlength="1000" required aria-describedby="self-review-help self-review-error" placeholder="可填写本月成果、遇到的问题和下一步计划" autofocus></textarea>
+        <p class="muted" id="self-review-help">最多 1000 字。保存后，人事可在该月份的绩效明细中查看。</p>
+      </div>
+      <p id="self-review-error" class="error" role="alert" hidden></p>
+    </div>
+    <footer class="dialog-actions"><button class="button" type="button" data-cancel>取消</button><button class="button primary" type="submit">保存自评</button></footer>
+  </form>
+</dialog>
 
 <dialog class="wide-dialog history-dialog" id="history-dialog" aria-labelledby="record-history-title" aria-describedby="record-history-context">
   <header class="dialog-head">
@@ -441,9 +468,14 @@
         <input id="score" class="field" name="score" type="number" min="0" max="100" step="0.01" inputmode="decimal" placeholder="请输入得分" autofocus>
       </div>
       <div class="form-field">
-        <label for="evaluation">工作评价</label>
+        <label for="evaluation">人事评价</label>
         <textarea id="evaluation" class="field" name="evaluation" maxlength="1000" aria-describedby="evaluation-help" placeholder="可填写本月成果、待改进事项及下一步行动"></textarea>
-        <p class="muted" id="evaluation-help">得分与评价至少填写一项。评价最多 1000 字。</p>
+        <p class="muted" id="evaluation-help">每项评价最多 1000 字。</p>
+      </div>
+      <div class="form-field">
+        <label for="hr-self-review">员工自评</label>
+        <textarea id="hr-self-review" class="field" maxlength="1000" aria-describedby="hr-self-review-help" placeholder="员工填写后会同步到这里"></textarea>
+        <p class="muted" id="hr-self-review-help">修改后会同步到员工页。得分、人事评价和自评至少保留一项。</p>
       </div>
       <p class="error" id="performance-error" role="alert" hidden></p>
     </div>

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>员工述职考评管理</title>
+<style>
+  :root{--canvas:#f4f6fb;--white:#fff;--ink:#18243c;--muted:#526078;--line:#e0e6f0;--brand:#4840b9;--brand-dark:#342d95;--soft:#eeedff;--error:#a0283b;--radius:16px;--focus:#6558d9;font:16px/1.55 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
+  *,*::before,*::after{box-sizing:border-box}
+  body{margin:0;background:var(--canvas);color:var(--ink)}
+  h1,h2,h3,p,dl,dd{margin:0}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  [hidden]{display:none!important}
+  :focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+  .frame{width:min(1472px,100% - 56px);margin-inline:auto}
+  .topbar{background:var(--white);border-bottom:1px solid var(--line)}
+  .topbar-inner{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:72px}
+  .brand{display:flex;align-items:center;gap:11px;font-weight:750}
+  .mark{display:flex;align-items:flex-end;justify-content:center;gap:3px;width:36px;height:36px;padding-bottom:9px;border-radius:10px;background:var(--brand)}
+  .mark i{width:4px;background:#fff;border-radius:2px}
+  .mark i:nth-child(1){height:7px}.mark i:nth-child(2){height:12px}.mark i:nth-child(3){height:17px}
+  .switch{display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:9px;background:var(--canvas)}
+  .switch button{min-height:37px;padding:4px 12px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--muted);font-size:.875rem;white-space:nowrap}
+  .switch button[aria-pressed="true"]{border-color:var(--line);background:#fff;color:var(--brand-dark);font-weight:750}
+  main{padding-block:24px 36px}
+  .view{display:grid;gap:16px;min-width:0}
+  .hero{position:relative;isolation:isolate;display:flex;justify-content:space-between;align-items:center;gap:24px;min-height:150px;padding:24px 28px;overflow:hidden;border-radius:18px;background:linear-gradient(112deg,#182644,#263469 59%,#45398d);color:#fff}
+  .hero::before{position:absolute;z-index:-1;inset:0 0 0 44%;background:radial-gradient(circle at center,#c5bcff72 1px,transparent 1.5px) 0 0/15px 15px;mask-image:linear-gradient(110deg,transparent 10%,#000 92%);content:""}
+  .hero h1{font-size:clamp(1.625rem,3vw,2.35rem);line-height:1.22}
+  .hero p{margin-top:8px;color:#e0e7fb;overflow-wrap:anywhere}
+  .hero-aside{padding:10px 14px;border:1px solid #ffffff52;border-radius:10px;background:#252656cd;font-size:.875rem;flex:none}
+  .hero-aside strong{display:block;font-size:1.35rem;line-height:1.3;font-variant-numeric:tabular-nums}
+  .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .metric{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#fff}
+  .metric dt{color:var(--muted);font-size:.875rem}.metric dd{margin-top:3px;font-size:1.55rem;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.22}
+  .panel{min-width:0;border:1px solid var(--line);border-radius:var(--radius);background:#fff;box-shadow:0 2px 8px #17243e09;overflow:hidden}
+  .panel-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 14px}
+  h2{font-size:1.18rem;line-height:1.35}h3{font-size:1.05rem}
+  .panel-head p,.dialog-head p{margin-top:4px}
+  .hint,.result-count,.tag{font-size:.875rem}.hint,.result-count{color:var(--muted)}
+  .actions,.filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+  .filters{padding:0 20px 14px}.filters input{width:min(100%,280px)}.filters select{width:auto;min-width:140px;max-width:100%}
+  .button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:7px 13px;border:1px solid #cfd8e8;border-radius:8px;background:#fff;font-size:.875rem;font-weight:700;white-space:nowrap}
+  .button:hover:not(:disabled){background:var(--canvas)}.button.primary{border-color:var(--brand);background:var(--brand);color:#fff}.button.primary:hover:not(:disabled){border-color:var(--brand-dark);background:var(--brand-dark)}
+  .button:disabled{cursor:default;border-color:var(--line);background:#f0f2f6;color:var(--muted)}
+  .text-button{padding:4px 0;min-height:40px;border:0;background:none;color:var(--brand-dark);font-size:.875rem;font-weight:700;text-align:left;white-space:nowrap}
+  .text-button:hover{text-decoration:underline;text-underline-offset:3px}.text-button.danger{color:var(--error)}
+  .field{min-width:0;width:100%;min-height:42px;padding:7px 10px;border:1px solid #cbd4e3;border-radius:8px;background:#fff;font-size:.875rem}
+  select.field{appearance:none;padding-right:31px;background-image:linear-gradient(45deg,transparent 50%,#526078 50%),linear-gradient(135deg,#526078 50%,transparent 50%);background-size:5px 5px;background-position:right 15px center,right 10px center;background-repeat:no-repeat}
+  textarea.field{display:block;min-height:70px;resize:vertical}.field[aria-invalid="true"]{border-color:var(--error);background:#fff6f6}
+  .error{color:var(--error);font-size:.875rem}.local-error{padding:12px 14px;border:1px solid #e8b9c2;border-radius:8px;background:#fff5f6}
+  .scroll{overflow:auto}.scroll:focus-visible{outline-offset:-3px}
+  table{width:100%;border-collapse:collapse;font-size:.875rem}
+  th,td{padding:10px 12px;text-align:left}th{font-weight:750}
+  .directory-table{min-width:1160px;table-layout:fixed}
+  .directory-table thead,.summary-table thead{background:#f2f5fb;color:#3b4967}
+  .directory-table thead th,.summary-table thead th{border-block:1px solid var(--line)}
+  tbody tr+tr{border-top:1px solid var(--line)}.directory-table tbody tr:hover{background:#f9faff}
+  .directory-table th:first-child,.directory-table td:first-child{padding-left:20px}
+  .person-name{display:flex;align-items:center;gap:8px;max-width:100%;min-height:40px;padding:0;border:0;background:none;text-align:left;font-weight:750}
+  .person-name:hover{color:var(--brand-dark);text-decoration:underline}
+  .avatar{display:grid;place-items:center;flex:0 0 32px;height:32px;border-radius:8px;background:#eae9fc;color:#3d3697}.avatar[data-tone="1"]{background:#e0effb;color:#2a5185}.avatar[data-tone="2"]{background:#e2f3ec;color:#19634b}.avatar[data-tone="3"]{background:#f8e9f3;color:#81396a}
+  .truncate{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.tabular{white-space:nowrap;font-variant-numeric:tabular-nums}
+  .tag{display:inline-block;padding:3px 8px;border-radius:6px;color:var(--muted);background:#edf0f6;white-space:nowrap}.tag.assigned{color:#3845a3;background:#ebeeff}.tag.progress{color:#77520b;background:#fff3d7}.tag.complete{color:#11614a;background:#e0f4eb}
+  .row-actions{display:flex;align-items:center;gap:12px}.row-actions .button{min-height:36px;padding-inline:9px}.row-actions .text-button{min-height:40px}
+  .panel-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:12px 20px;border-top:1px solid var(--line)}
+  .empty{padding:36px 18px;color:var(--muted);text-align:center}.empty p+p{margin-top:6px}
+  .sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+  .skip{position:absolute;top:8px;left:8px;z-index:3;padding:8px;background:#fff;color:var(--brand);transform:translateY(-150%)}.skip:focus{transform:none}
+  .backbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .template-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:0 20px 20px}
+  .template-card{display:grid;gap:10px;align-content:start;padding:16px;border:1px solid var(--line);border-radius:12px;background:#f9faff;overflow-wrap:anywhere}.template-card .button{justify-self:start}
+  dialog{width:min(540px,100% - 24px);max-height:calc(100% - 24px);margin:auto;padding:0;border:1px solid var(--line);border-radius:var(--radius);color:var(--ink);box-shadow:0 16px 64px #18234448}
+  dialog::backdrop{background:#17234d88}.dialog-head{padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+  .dialog-body{display:grid;gap:14px;padding:16px 20px}.dialog-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:14px 20px;border-top:1px solid var(--line);background:#fafbfe}
+  .fields-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.form-field{display:grid;gap:6px;align-content:start;min-width:0;font-size:.875rem}.form-field label,.form-field>span{font-weight:700}
+  .template-dialog{width:min(1400px,100% - 24px)}.template-dialog[open]{display:flex;flex-direction:column;overflow:hidden}.template-form{display:flex;flex-direction:column;min-height:0}.template-content{overflow:auto;min-height:0}.template-form .dialog-head,.template-form .dialog-actions{flex:none}
+  .editor-toolbar{display:flex;justify-content:space-between;gap:12px;align-items:end;flex-wrap:wrap}.editor-toolbar label{width:min(100%,420px)}
+  .rubric-table{min-width:1260px;table-layout:fixed}.rubric-table th,.rubric-table td{padding:9px 9px;vertical-align:top;overflow-wrap:anywhere}.rubric-table thead th{background:#23305c;color:#fff;border-right:1px solid #44527d}.rubric-table thead th:last-child{border-right:0}
+  .rubric-table thead small{display:block;margin-top:2px;color:#e1e8ff;font-size:.8125rem;font-weight:500}.rubric-table tbody td,.rubric-table tbody th{border-right:1px solid var(--line)}.rubric-table tbody tr:nth-child(even){background:#f8f9fd}
+  .rubric-table tbody th{color:#282e59}.rubric-table tfoot{background:#eceefe;font-weight:750}.rubric-table td.copy{white-space:pre-wrap;overflow-wrap:anywhere}.rubric-table textarea{field-sizing:content}
+  .template-table{min-width:1020px}.template-table textarea.field{min-height:100px}.center{text-align:center;font-variant-numeric:tabular-nums}.weighted{font-weight:750;color:var(--brand-dark)}
+  .review-meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 16px;padding:16px 20px}.review-meta dt{color:var(--muted);font-size:.8125rem}.review-meta dd{margin-top:3px;font-weight:700;overflow-wrap:anywhere}
+  .review-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:10px 14px;padding:0 20px 14px}.review-toolbar .form-field{min-width:min(100%,210px)}
+  .summary-table{min-width:720px}.summary-table td:not(:first-child),.summary-table th:not(:first-child){text-align:center;font-variant-numeric:tabular-nums}.summary-table tfoot{background:var(--soft);font-weight:750}.summary-table td:first-child{max-width:180px;overflow-wrap:anywhere}
+  .employee-list{display:grid;gap:10px;padding:0 20px 20px}.employee-item{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:12px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#f8f9ff;overflow-wrap:anywhere}.employee-item strong{display:block;margin-bottom:2px}
+  .toast{position:fixed;z-index:3;right:20px;bottom:20px;max-width:calc(100% - 40px);padding:10px 14px;border:1px solid #bae0d1;border-radius:9px;background:#edf9f4;color:#145a44;box-shadow:0 3px 14px #16264720;font-size:.875rem;font-weight:700}
+  @media(max-width:900px){.frame{width:calc(100% - 32px)}.template-list{grid-template-columns:repeat(2,minmax(0,1fr))}.review-meta{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:600px){main{padding-top:14px}.topbar-inner{min-height:64px}.brand{gap:6px;font-size:.875rem}.switch button{padding-inline:7px}.hero{align-items:start;flex-direction:column;min-height:0;gap:16px;padding:20px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.template-list,.employee-item{grid-template-columns:minmax(0,1fr)}.fields-grid{gap:10px}.panel-head,.filters,.panel-foot,.review-meta,.review-toolbar{padding-inline:14px}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到述职考评</a>
+<header class="topbar"><div class="frame topbar-inner">
+  <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>人事工作台</div>
+  <div class="switch" role="group" aria-label="角色演示"><button type="button" data-role="hr" aria-pressed="true">人事角色</button><button type="button" data-role="employee" aria-pressed="false">员工角色</button></div>
+</div></header>
+<main class="frame" id="main" tabindex="-1">
+  <p class="error local-error" id="load-error" role="alert" hidden></p>
+  <section class="view" id="directory" aria-labelledby="directory-title">
+    <header class="hero"><div><h1 id="directory-title">员工述职考评</h1><p>为员工分配考评模板，再进入评分和评委汇总。</p></div><div class="hero-aside" id="directory-period"></div></header>
+    <dl class="metrics" aria-label="考评进度">
+      <div class="metric"><dt>员工人数</dt><dd id="people-count">—</dd></div><div class="metric"><dt>已分配员工</dt><dd id="assigned-count">—</dd></div>
+      <div class="metric"><dt>评分中</dt><dd id="in-progress-count">—</dd></div><div class="metric"><dt>已完成</dt><dd id="completed-count">—</dd></div>
+    </dl>
+    <section class="panel" aria-labelledby="people-title">
+      <header class="panel-head"><div><h2 id="people-title">人员列表</h2><p class="hint">列表展示每位员工最近分配的考评。</p></div><div class="actions"><button class="button" id="open-templates" type="button">考评模板</button><button class="button primary" id="add-person" type="button">＋ 新增员工</button></div></header>
+      <div class="filters" role="search" aria-label="筛选人员"><label class="sr" for="search-name">搜索姓名或岗位</label><input type="search" class="field" id="search-name" placeholder="搜索姓名或岗位"><label class="sr" for="filter-department">筛选部门</label><select class="field" id="filter-department"></select><button type="button" class="text-button" id="clear-filters" hidden>清除筛选</button></div>
+      <div class="scroll" id="directory-scroll" tabindex="0" role="region" aria-label="人员列表，可横向滚动">
+        <table class="directory-table"><colgroup><col style="width:12%"><col style="width:54px"><col style="width:54px"><col style="width:10%"><col style="width:11%"><col style="width:106px"><col style="width:15%"><col style="width:112px"><col style="width:98px"><col style="width:80px"><col style="width:174px"></colgroup>
+          <thead><tr><th scope="col">姓名</th><th scope="col">年龄</th><th scope="col">性别</th><th scope="col">部门</th><th scope="col">岗位</th><th scope="col">入职时间</th><th scope="col">考评模板</th><th scope="col">述职周期</th><th scope="col">考评状态</th><th scope="col">平均分</th><th scope="col">操作</th></tr></thead>
+          <tbody id="people-rows"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="people-empty" hidden><p>没有符合条件的员工。</p><button type="button" class="text-button" id="clear-empty">清除筛选</button></div>
+      <footer class="panel-foot"><p class="result-count" id="list-count" role="status"></p><p class="hint" id="directory-note"></p></footer>
+    </section>
+  </section>
+  <section class="view" id="templates" aria-labelledby="templates-title" hidden>
+    <div class="backbar"><button class="text-button" type="button" data-directory>返回人员列表</button></div>
+    <header class="hero"><div><h1 id="templates-title">考评模板</h1><p>配置评分维度、权重和四档标准，供分配时选择。</p></div></header>
+    <section class="panel" aria-labelledby="library-title"><header class="panel-head"><div><h2 id="library-title">模板列表</h2><p class="hint">分配时会保存模板副本，已分配记录按当时的标准评分。</p></div><button class="button primary" type="button" id="create-template">＋ 新建模板</button></header><div class="template-list" id="template-list"></div></section>
+  </section>
+  <section class="view" id="review" aria-labelledby="review-title" hidden>
+    <div class="backbar"><button class="text-button" type="button" data-directory>返回人员列表</button><div class="actions"><button class="button" type="button" id="export-review">导出 Excel</button><button class="button primary" type="button" id="save-review">保存评分</button></div></div>
+    <header class="hero"><div><h1 id="review-title">员工述职考评</h1><p id="review-context"></p></div><div class="hero-aside">评委平均分<strong id="review-mean">—</strong><span id="review-grade">待评分</span></div></header>
+    <section class="panel" aria-label="本次考评信息"><dl class="review-meta" id="review-meta"></dl></section>
+    <section class="panel" aria-labelledby="scoring-title">
+      <header class="panel-head"><div><h2 id="scoring-title">述职评分表</h2><p class="hint" id="review-hint">各维度按 0–100 的整数打分。空白维度暂不计分。</p></div><div class="switch" role="group" aria-label="选择评分视图"><button type="button" data-review-tab="scoring" aria-pressed="true">评分表</button><button type="button" data-review-tab="summary" aria-pressed="false">评委汇总</button></div></header>
+      <div class="review-toolbar"><div class="form-field"><label for="review-cycle">考评记录</label><select id="review-cycle" class="field"></select></div><div class="form-field" id="reviewer-field"><label for="reviewer-choice">当前评委</label><select id="reviewer-choice" class="field"></select></div><div class="form-field" id="reviewer-name-field"><label for="reviewer-name">评委姓名</label><input id="reviewer-name" class="field" type="text" placeholder="选填姓名" maxlength="40"></div></div>
+      <div class="scroll" id="scoring-scroll" tabindex="0" role="region" aria-label="述职评分表，可横向滚动">
+        <table class="rubric-table"><colgroup><col style="width:126px"><col style="width:68px"><col style="width:146px"><col style="width:146px"><col style="width:146px"><col style="width:146px"><col style="width:146px"><col style="width:75px"><col style="width:78px"><col style="width:158px"></colgroup><thead><tr><th scope="col">评分维度</th><th scope="col" class="center">权重</th><th scope="col">考察要点</th><th scope="col">优秀<small>90–100 分</small></th><th scope="col">良好<small>75–89 分</small></th><th scope="col">合格<small>60–74 分</small></th><th scope="col">待改进<small>60 分以下</small></th><th scope="col" class="center">评委打分</th><th scope="col" class="center">加权得分</th><th scope="col">评语与改进建议</th></tr></thead><tbody id="score-rows"></tbody><tfoot><tr><th scope="row" colspan="7">当前评委加权总分</th><td></td><td id="reviewer-total" class="center"></td><td id="reviewer-grade"></td></tr></tfoot></table>
+      </div>
+      <div class="scroll" id="summary-scroll" tabindex="0" role="region" aria-label="评委汇总表，可横向滚动" hidden><table class="summary-table"><thead id="summary-head"></thead><tbody id="summary-rows"></tbody><tfoot id="summary-foot"></tfoot></table></div>
+      <footer class="panel-foot"><p class="hint" id="score-progress"></p><p class="hint" id="review-save-state" role="status"></p><p class="error" id="review-error" role="alert" hidden></p></footer>
+    </section>
+  </section>
+  <section class="view" id="employee" aria-labelledby="employee-title" hidden>
+    <header class="hero"><div><h1 id="employee-title">我的述职考评</h1><p id="employee-context"></p></div></header>
+    <section class="panel" aria-labelledby="employee-history-title"><header class="panel-head"><div><h2 id="employee-history-title">我的考评记录</h2><p class="hint">查看已分配的考评模板与评分进度。</p></div></header><div class="employee-list" id="employee-list"></div><p class="empty" id="employee-empty" hidden>暂无已分配的考评。</p><footer class="panel-foot"><p class="hint">员工角色绑定单人示例身份，用于本机原型演示。</p></footer></section>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<dialog id="person-dialog" aria-labelledby="person-title"><form id="person-form">
+  <header class="dialog-head"><h2 id="person-title">新增员工</h2></header>
+  <div class="dialog-body"><div class="fields-grid">
+    <label class="form-field"><span>姓名</span><input class="field" name="name" maxlength="40" required autofocus></label>
+    <label class="form-field"><span>年龄</span><input class="field" type="number" name="age" min="0" max="150" step="1"></label>
+    <label class="form-field"><span>性别</span><select class="field" name="gender"><option value="">未填写</option><option>女</option><option>男</option><option>其他</option></select></label>
+    <label class="form-field"><span>部门</span><input class="field" name="department" maxlength="40" required></label>
+    <label class="form-field"><span>岗位</span><input class="field" name="position" maxlength="60" required></label>
+    <label class="form-field"><span>入职时间</span><input class="field" type="date" name="start" min="1900-01-01" max="9999-12-31"></label>
+  </div><p class="error" id="person-error" role="alert" hidden></p></div>
+  <footer class="dialog-actions"><button class="button" type="button" data-close>取消</button><button class="button primary" type="submit">保存员工</button></footer>
+</form></dialog>
+
+<dialog id="assignment-dialog" aria-labelledby="assignment-title"><form id="assignment-form">
+  <header class="dialog-head"><h2 id="assignment-title">分配考评模板</h2><p class="hint" id="assignment-person"></p></header>
+  <div class="dialog-body">
+    <div class="form-field"><label for="assignment-template">考评模板</label><select class="field" id="assignment-template" required autofocus></select><p class="hint" id="assignment-preview"></p></div>
+    <div class="form-field"><label for="assignment-cycle">述职周期</label><input class="field" id="assignment-cycle" placeholder="如 2026 年度或 2026 年第四季度" maxlength="48" required aria-describedby="assignment-hint"><p class="hint" id="assignment-hint">同一员工在同一周期保留一份考评。已录入评分或评语的考评保留当时的模板。</p></div>
+    <p class="error" id="assignment-error" role="alert" hidden></p>
+  </div><footer class="dialog-actions"><button class="button" type="button" data-close>取消</button><button class="button primary" type="submit">确认分配</button></footer>
+</form></dialog>
+
+<dialog class="template-dialog" id="template-dialog" aria-labelledby="template-dialog-title"><form class="template-form" id="template-form">
+  <header class="dialog-head"><h2 id="template-dialog-title">编辑考评模板</h2><p class="hint">各维度的权重合计需为 100%。</p></header>
+  <div class="template-content">
+    <div class="dialog-body"><div class="editor-toolbar"><label class="form-field"><span>模板名称</span><input id="template-name" class="field" maxlength="70" required autofocus></label><button class="button" id="add-dimension" type="button">＋ 新增维度</button></div></div>
+    <div class="scroll" tabindex="0" role="region" aria-label="模板字段，可横向滚动"><table class="rubric-table template-table"><colgroup><col style="width:145px"><col style="width:72px"><col style="width:145px"><col style="width:145px"><col style="width:145px"><col style="width:145px"><col style="width:145px"><col style="width:84px"></colgroup><thead><tr><th scope="col">评分维度</th><th scope="col">权重 %</th><th scope="col">考察要点</th><th scope="col">优秀标准</th><th scope="col">良好标准</th><th scope="col">合格标准</th><th scope="col">待改进标准</th><th scope="col">操作</th></tr></thead><tbody id="template-rows"></tbody></table></div>
+    <div class="dialog-body"><p class="hint" id="template-weight" role="status"></p><p class="error" id="template-error" role="alert" hidden></p></div>
+  </div>
+  <footer class="dialog-actions"><button class="button" type="button" data-close>取消</button><button class="button primary" type="submit">保存模板</button></footer>
+</form></dialog>
+
+<script id="reference-template" type="application/json">null</script>
+<!-- Application script -->
+<!-- Workbook library -->
+</body>
+</html>

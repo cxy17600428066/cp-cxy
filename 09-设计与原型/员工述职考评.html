@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>员工述职考评</title>
+<style>
+  :root {
+    --canvas: #f2f6f4;
+    --surface: #fff;
+    --ink: #172f28;
+    --muted: #495e56;
+    --line: #dce6e0;
+    --brand: #146448;
+    --brand-hover: #0f513a;
+    --brand-soft: #e5f3eb;
+    --dark-green: #173e32;
+    --error: #9c2c36;
+    --radius: 16px;
+    font: 16px/1.55 "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; background: var(--canvas); color: var(--ink); }
+  h1, h2, p, dl, dd { margin: 0; }
+  input, textarea, button { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; opacity: .58; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid #298969; outline-offset: 3px; }
+  .frame { width: min(1700px, 100% - 48px); margin-inline: auto; }
+  .topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+  .topbar-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 72px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 750; }
+  .brand-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--brand); }
+  .brand-mark::before { content: ""; width: 15px; height: 17px; border: 1.5px solid #fff; border-radius: 3px; background: linear-gradient(#fff,#fff) center 5px / 7px 1.5px no-repeat, linear-gradient(#fff,#fff) center 9px / 7px 1.5px no-repeat; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .save-status { color: var(--muted); font-size: .875rem; }
+  .button { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 7px 14px; border: 1px solid #cbd8d1; border-radius: 8px; background: var(--surface); font-size: .875rem; font-weight: 700; white-space: nowrap; }
+  .button:hover:not(:disabled) { background: var(--canvas); }
+  .button.primary { border-color: var(--brand); background: var(--brand); color: #fff; }
+  .button.primary:hover:not(:disabled) { border-color: var(--brand-hover); background: var(--brand-hover); }
+  .button.selected { border-color: #87b7a3; background: var(--brand-soft); color: var(--brand-hover); }
+  .skip { position: absolute; z-index: 3; top: 8px; left: 8px; padding: 8px; transform: translateY(-150%); background: #fff; color: var(--brand); }
+  .skip:focus { transform: none; }
+  main { display: grid; gap: 16px; padding-block: 22px 36px; }
+  .hero { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 24px 28px; border: 1px solid #cfe3d8; border-radius: 20px; background: linear-gradient(115deg, #e2f1e8, #f1f8f4 74%); }
+  h1 { font-size: clamp(1.75rem, 3vw, 2.5rem); line-height: 1.2; }
+  .hero p { margin-top: 8px; color: var(--muted); font-size: .9375rem; }
+  .summary { display: grid; grid-template-columns: repeat(4, minmax(116px, 1fr)); gap: 8px; }
+  .metric { min-width: 0; padding: 10px 12px; border: 1px solid #d3e5db; border-radius: 10px; background: #ffffffba; }
+  .metric dt { color: var(--muted); font-size: .8125rem; }
+  .metric dd { margin-top: 4px; font-size: 1.2rem; line-height: 1.25; font-weight: 750; font-variant-numeric: tabular-nums; }
+  .metric.result { background: var(--dark-green); color: #fff; border-color: var(--dark-green); }
+  .metric.result dt { color: #deefe7; }
+  .panel { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 2px 8px #172f2807; }
+  .panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px 12px; }
+  h2 { font-size: 1.125rem; line-height: 1.4; }
+  .hint { color: var(--muted); font-size: .875rem; }
+  .panel-head p { margin-top: 4px; }
+  .meta-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; padding: 0 20px 16px; }
+  .meta-field { display: grid; gap: 6px; min-width: 0; font-size: .875rem; }
+  .meta-field span { font-weight: 700; }
+  .field { width: 100%; min-width: 0; min-height: 40px; padding: 7px 9px; border: 1px solid #c9d7d0; border-radius: 7px; background: #fff; font-size: .875rem; }
+  .field::placeholder { color: #52665c; }
+  .field[aria-invalid="true"] { border-color: var(--error); background: #fff6f6; }
+  textarea.field { display: block; min-height: 68px; resize: vertical; }
+  .table-shell { overflow: auto; border-block: 1px solid var(--line); }
+  .table-shell:focus-visible { outline-offset: -3px; }
+  table { width: 100%; min-width: 1360px; border-collapse: collapse; table-layout: fixed; font-size: .875rem; }
+  th, td { padding: 10px 9px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  th { font-weight: 700; }
+  thead th { background: var(--dark-green); color: #fff; border-right: 1px solid #396052; }
+  thead th span { display: block; margin-top: 2px; color: #deefe7; font-size: .8125rem; font-weight: 500; }
+  tbody tr + tr { border-top: 1px solid var(--line); }
+  tbody tr:nth-child(even) { background: #f8faf9; }
+  tbody th, tbody td { border-right: 1px solid var(--line); }
+  thead th:last-child, tbody td:last-child { border-right: 0; }
+  tbody [scope="row"] { color: var(--dark-green); }
+  .sequence, .weight, .score, .weighted { text-align: center; font-variant-numeric: tabular-nums; }
+  .copy { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .weight-text { font-weight: 750; color: var(--brand-hover); }
+  .score .field, .weight .field { text-align: center; }
+  .weighted { color: var(--brand-hover); font-weight: 750; }
+  .cell-error, .alert { color: var(--error); font-size: .8125rem; }
+  .cell-error { margin-top: 4px; }
+  .template-copy { min-height: 108px !important; }
+  .remove { display: block; width: 100%; margin-top: 6px; padding: 6px 2px; min-height: 38px; border: 0; background: transparent; color: var(--error); font-weight: 700; font-size: .8125rem; }
+  .remove:hover { text-decoration: underline; }
+  .empty-cell { padding: 24px; text-align: center; color: var(--muted); }
+  tfoot { background: var(--brand-soft); border-top: 1px solid #c6ded1; }
+  tfoot th, tfoot td { vertical-align: middle; font-weight: 750; }
+  .sheet-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding: 12px 20px; }
+  .sheet-footer .alert { margin: 0; }
+  .mobile-hint { display: none; padding: 0 20px 10px; }
+  .toast { position: fixed; z-index: 2; right: 16px; bottom: 16px; max-width: calc(100% - 32px); padding: 10px 14px; border: 1px solid #b9decc; border-radius: 8px; background: #edf9f1; color: var(--brand-hover); box-shadow: 0 3px 16px #172f281a; font-size: .875rem; font-weight: 700; }
+  @media (max-width: 1410px) { .mobile-hint { display: block; } }
+  @media (max-width: 880px) {
+    .frame { width: calc(100% - 32px); }
+    .hero { align-items: stretch; flex-direction: column; gap: 16px; padding: 20px; }
+    .meta-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 540px) {
+    .topbar-inner { min-height: 64px; }
+    .save-status { display: none; }
+    main { padding-top: 12px; gap: 12px; }
+    .summary, .meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .panel-head, .sheet-footer { padding-inline: 14px; }
+    .meta-grid, .mobile-hint { padding-inline: 14px; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到述职考评</a>
+<header class="topbar">
+  <div class="frame topbar-inner">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>人事工作台</div>
+    <div class="actions"><span class="save-status" id="save-status">尚未保存</span><button class="button primary" id="save" type="button">保存考评</button></div>
+  </div>
+</header>
+<main class="frame" id="main" tabindex="-1">
+  <section class="hero" aria-labelledby="page-title">
+    <div><h1 id="page-title">员工述职考评</h1><p>按评分标准录入评委打分、评语与改进建议。</p></div>
+    <dl class="summary" aria-label="考评结果">
+      <div class="metric"><dt>权重合计</dt><dd id="weight-summary">—</dd></div>
+      <div class="metric"><dt>评分进度</dt><dd id="progress-summary">—</dd></div>
+      <div class="metric"><dt>加权总分</dt><dd id="total-summary">—</dd></div>
+      <div class="metric result"><dt>建议等级</dt><dd id="grade-summary">待评分</dd></div>
+    </dl>
+  </section>
+  <p class="alert" id="load-error" role="alert" hidden></p>
+  <section class="panel" aria-labelledby="info-title">
+    <header class="panel-head"><h2 id="info-title">考评信息</h2></header>
+    <div class="meta-grid" id="metadata">
+      <label class="meta-field"><span>被考评人</span><input class="field" data-meta="name" type="text" placeholder="填写姓名"></label>
+      <label class="meta-field"><span>部门</span><input class="field" data-meta="department" type="text" placeholder="填写部门"></label>
+      <label class="meta-field"><span>岗位</span><input class="field" data-meta="position" type="text" placeholder="填写岗位"></label>
+      <label class="meta-field"><span>述职周期</span><input class="field" data-meta="period" type="text" placeholder="如 2026 年度"></label>
+      <label class="meta-field"><span>评委</span><input class="field" data-meta="reviewer" type="text" placeholder="填写评委姓名"></label>
+    </div>
+  </section>
+  <section class="panel" aria-labelledby="rubric-title">
+    <header class="panel-head">
+      <div><h2 id="rubric-title">述职评分表</h2><p class="hint" id="rubric-hint">各维度按 0–100 分打分，权重合计 100% 后可计算总分。</p></div>
+      <div class="actions">
+        <button type="button" class="button" id="undo-remove" hidden>撤销删除</button>
+        <button type="button" class="button" id="add-dimension" hidden>新增维度</button>
+        <button type="button" class="button" id="edit-template" aria-pressed="false">编辑模板</button>
+        <button type="button" class="button" id="export">导出 Excel</button>
+      </div>
+    </header>
+    <p class="hint mobile-hint">左右滑动可查看完整标准、打分及评语。</p>
+    <div class="table-shell" tabindex="0" role="region" aria-label="述职评分表，可横向滚动">
+      <table aria-labelledby="rubric-title">
+        <colgroup>
+          <col style="width:42px"><col style="width:134px"><col style="width:74px"><col style="width:148px">
+          <col style="width:152px"><col style="width:152px"><col style="width:152px"><col style="width:152px">
+          <col style="width:86px"><col style="width:80px"><col style="width:184px">
+        </colgroup>
+        <thead><tr>
+          <th scope="col" class="sequence">序号</th><th scope="col">评分维度</th><th scope="col" class="weight">权重</th><th scope="col">考察要点</th>
+          <th scope="col">优秀<span>90–100 分</span></th><th scope="col">良好<span>75–89 分</span></th><th scope="col">合格<span>60–74 分</span></th><th scope="col">待改进<span>60 分以下</span></th>
+          <th scope="col" class="score">评委打分</th><th scope="col" class="weighted">加权得分</th><th scope="col">评语与改进建议</th>
+        </tr></thead>
+        <tbody id="dimensions"></tbody>
+        <tfoot><tr>
+          <th scope="row" colspan="2">合计</th><td class="weight" id="weight-total">—</td><td colspan="5">加权得分 = 权重 × 评委打分</td><td class="score">总分</td><td class="weighted" id="weighted-total">—</td><td id="grade-total">定级建议 · 待评分</td>
+        </tr></tfoot>
+      </table>
+    </div>
+    <footer class="sheet-footer">
+      <p class="hint" id="scoring-feedback" role="status"></p>
+      <p class="hint">考评保存在当前浏览器，重新打开此文件可继续填写。</p>
+      <p class="alert" id="action-error" role="alert" hidden></p>
+    </footer>
+  </section>
+</main>
+<div id="toast" class="toast" role="status" hidden></div>
+<script>
+  'use strict';
+
+  const storageKey = 'employee-presentation-review-v1';
+  const templateFields = ['name', 'weight', 'criteria', 'excellent', 'good', 'pass', 'improve'];
+  const labels = {
+    name: '评分维度', weight: '权重', criteria: '考察要点', excellent: '优秀标准', good: '良好标准',
+    pass: '合格标准', improve: '待改进标准', score: '评委打分', comment: '评语与改进建议'
+  };
+  const metaLabels = { name: '被考评人', department: '部门', position: '岗位', period: '述职周期', reviewer: '评委' };
+  const numberFormatter = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 });
+  const $ = id => document.getElementById(id);
+  const dimensions = $('dimensions');
+  let editing = false;
+  let removed = null;
+  let toastTimer;
+  let savedSnapshot = null;
+  let record = newRecord();
+
+  function newRecord() {
+    const rows = [
+      ['经营业绩与利润达成', '30', '营收目标完成、毛利与费用率、回款与逾期账款、渠道库存周转与临期损耗', '超额完成营收与利润目标，费用率受控，回款及时，库存周转健康、临期损耗低于团队均值', '完成营收与利润目标，毛利结构合理，回款基本及时，库存与损耗处于可控区间', '基本完成目标，毛利或费用存在缺口，部分账款逾期或库存结构需优化', '营收或利润明显未达标，费用超支、回款逾期或临期损耗问题突出'],
+      ['团队建设与人才管理', '20', '编制到岗、骨干保留与人效、主管梯队培养、绩效与激励落地', '团队编制齐整、骨干稳定，人效高于团队均值，输出可接班的主管梯队，激励落地有效', '关键岗位到岗，骨干流失可控，人效达标，有明确的带教与培养动作', '人员有缺口或人效偏低，梯队培养薄弱，靠个人补位维持团队', '骨干流失严重、人效低，主管缺位或激励、绩效争议多'],
+      ['渠道开发与客户经营', '18', '经销商、KA 和线上渠道布局、重点客户覆盖与续约、新渠道与新品类拓展', '渠道结构均衡，重点客户续约率高，成功拓展新渠道或新品类并形成增量', '重点客户覆盖完整、续约稳定，新渠道按计划推进', '渠道偏单一，重点客户有流失苗头，拓展进度滞后', '客户集中度过高或大量流失，无新渠道增量'],
+      ['供应链与品控协同', '12', '销售预测与备货、断货和滞销预警、退换货与质量投诉处理、食品安全协同', '预测准确，断货与滞销预警及时，质量投诉闭环快，主动协同供应链优化品规与履约', '备货基本匹配销售节奏，投诉能及时处理，协同顺畅', '偶有断货或压货，投诉处理偏被动，跨部门协同需推动', '预测失准致大量断货或临期积压，质量投诉升级或协同缺位'],
+      ['市场策略与品牌推广', '10', '品类与套餐规划、促销与大促节奏、竞品应对、线上及直播打法', '品类与套餐规划清晰，大促节奏与竞品应对到位，线上及直播打法有可复制的方法', '促销节奏合理，能跟进竞品动作，线上渠道稳步推进', '策略以跟随为主，促销效果一般，线上打法缺乏体系', '品类与促销混乱，竞品应对被动，线上无明确打法'],
+      ['风险合规与复盘改进', '10', '食品安全与宣传合规、价格、合同与客户报备合规、问题归因与改进落地', '全程合规无投诉无处罚，复盘归因到根因，改进措施可量化并有验证节点', '无合规事故，复盘清晰，措施基本可落地', '存在轻微流程瑕疵，复盘停留在现象，改进措施笼统', '出现食品安全、宣传或合同合规问题，或复盘推责、无改进动作']
+    ];
+    const meta = Object.fromEntries(Object.keys(metaLabels).map(key => [key, '']));
+    return { meta, rows: rows.map(values => ({ ...Object.fromEntries(templateFields.map((key, index) => [key, values[index]])), score: '', comment: '' })) };
+  }
+
+  function setMessage(id, text) {
+    const target = $(id);
+    target.textContent = text;
+    target.hidden = !text;
+  }
+
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (raw !== null) {
+      const saved = JSON.parse(raw);
+      const keys = [...templateFields, 'score', 'comment'];
+      if (!saved?.meta || !Object.keys(metaLabels).every(key => typeof saved.meta[key] === 'string')
+        || !Array.isArray(saved.rows) || !saved.rows.every(row => row && keys.every(key => typeof row[key] === 'string'))) {
+        throw new Error('Invalid saved record');
+      }
+      record = saved;
+      savedSnapshot = JSON.stringify(record);
+    }
+  } catch {
+    setMessage('load-error', '无法读取本机上次保存的考评。请检查浏览器存储设置，或重新录入并保存。');
+  }
+
+  function element(tag, text = '', styleClass = '') {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    if (styleClass) node.className = styleClass;
+    return node;
+  }
+
+  function hundredths(raw, isWeight = false) {
+    const text = raw.normalize('NFKC').trim();
+    if (!text) return null;
+    const value = isWeight ? text.replace(/%$/, '').trim() : text;
+    if (!/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(value)) return NaN;
+    const number = Number(value);
+    return number <= 100 ? Math.round(number * 100) : NaN;
+  }
+
+  function rating(total) {
+    if (total >= 9000) return '优秀';
+    if (total >= 7500) return '良好';
+    if (total >= 6000) return '合格';
+    return '待改进';
+  }
+
+  function summarize() {
+    const rows = record.rows.map(row => {
+      const weight = hundredths(row.weight, true);
+      const score = hundredths(row.score);
+      const weighted = Number.isFinite(weight) && Number.isFinite(score) ? Math.round(weight * score / 10000) : null;
+      return { weight, score, weighted };
+    });
+    const weightSum = rows.reduce((sum, row) => sum + (row.weight || 0), 0);
+    const scored = rows.filter(row => Number.isFinite(row.score)).length;
+    const weightsReady = weightSum === 10000 && rows.every(row => Number.isFinite(row.weight));
+    const complete = weightsReady && rows.length === scored;
+    const total = complete ? rows.reduce((sum, row) => sum + row.weighted, 0) : null;
+    const grade = complete ? rating(total) : '待评分';
+    return { rows, weightSum, scored, weightsReady, total, grade };
+  }
+
+  function renderTotals() {
+    const summary = summarize();
+    summary.rows.forEach((values, index) => {
+      const row = dimensions.children[index];
+      row.querySelector('.weighted').textContent = values.weighted === null ? '—' : (values.weighted / 100).toFixed(2);
+      for (const key of ['weight', 'score']) {
+        const input = row.querySelector(`[data-field="${key}"]`);
+        const error = row.querySelector(`#error-${key}-${index}`);
+        if (!input) continue;
+        const invalid = Number.isNaN(values[key]);
+        if (invalid) input.setAttribute('aria-invalid', 'true');
+        else input.removeAttribute('aria-invalid');
+        error.hidden = !invalid;
+      }
+    });
+    const weightText = `${numberFormatter.format(summary.weightSum / 100)}%`;
+    const totalText = summary.total === null ? '—' : (summary.total / 100).toFixed(2);
+    $('weight-summary').textContent = weightText;
+    $('weight-total').textContent = weightText;
+    $('progress-summary').textContent = `${summary.scored} / ${record.rows.length}`;
+    $('total-summary').textContent = totalText;
+    $('weighted-total').textContent = totalText;
+    $('grade-summary').textContent = summary.grade;
+    $('grade-total').textContent = `定级建议 · ${summary.grade}`;
+    let message = '评分已完成。建议等级按加权总分计算。';
+    if (!record.rows.length) message = '请在编辑模板中新增评分维度。';
+    else if (!summary.weightsReady) message = '请检查各项权重，权重合计需为 100%。';
+    else if (summary.rows.some(row => Number.isNaN(row.score))) message = '请修正标红的分数。';
+    else if (summary.total === null) message = '填写全部维度的分数后，将自动计算总分和建议等级。';
+    $('scoring-feedback').textContent = message;
+    $('scoring-feedback').classList.toggle('alert', !summary.weightsReady && Boolean(record.rows.length) || summary.rows.some(row => Number.isNaN(row.score)));
+  }
+
+  function inputCell(cell, key, row, index, multi = false) {
+    const control = document.createElement(multi ? 'textarea' : 'input');
+    control.className = `field${multi && key !== 'comment' ? ' template-copy' : ''}`;
+    control.dataset.field = key;
+    control.value = row[key];
+    control.setAttribute('aria-label', `第 ${index + 1} 项${labels[key]}`);
+    if (key === 'score' || key === 'weight') {
+      control.inputMode = 'decimal';
+      control.placeholder = key === 'score' ? '0–100' : '%';
+      const error = element('p', '请输入 0–100，最多两位小数。', 'cell-error');
+      error.id = `error-${key}-${index}`;
+      error.hidden = true;
+      control.setAttribute('aria-describedby', error.id);
+      cell.append(control, error);
+    } else {
+      if (key === 'comment') control.placeholder = '填写评语或改进建议';
+      cell.append(control);
+    }
+  }
+
+  function renderRows() {
+    const fragment = document.createDocumentFragment();
+    record.rows.forEach((values, index) => {
+      const row = document.createElement('tr');
+      row.dataset.index = index;
+      row.append(element('td', String(index + 1), 'sequence'));
+      for (const key of templateFields) {
+        const cell = element(key === 'name' ? 'th' : 'td', '', key === 'weight' ? 'weight' : '');
+        if (key === 'name') cell.scope = 'row';
+        if (editing) {
+          inputCell(cell, key, values, index, key !== 'name' && key !== 'weight');
+          if (key === 'name') {
+            const remove = element('button', '删除维度', 'remove');
+            remove.type = 'button';
+            remove.dataset.remove = index;
+            remove.setAttribute('aria-label', `删除第 ${index + 1} 项${values.name || '评分维度'}`);
+            cell.append(remove);
+          }
+        } else if (key === 'weight') {
+          const weight = hundredths(values.weight, true);
+          cell.append(element('span', Number.isFinite(weight) ? `${numberFormatter.format(weight / 100)}%` : '待填写', 'weight-text'));
+        } else {
+          cell.append(element('p', values[key] || '待填写', 'copy'));
+        }
+        row.append(cell);
+      }
+      const score = element('td', '', 'score');
+      inputCell(score, 'score', values, index);
+      const comment = document.createElement('td');
+      inputCell(comment, 'comment', values, index, true);
+      row.append(score, element('td', '—', 'weighted'), comment);
+      fragment.append(row);
+    });
+    if (!record.rows.length) {
+      const row = document.createElement('tr');
+      const cell = element('td', '暂无评分维度，点击「新增维度」开始填写。', 'empty-cell');
+      cell.colSpan = 11;
+      row.append(cell);
+      fragment.append(row);
+    }
+    dimensions.replaceChildren(fragment);
+    $('add-dimension').hidden = !editing && Boolean(record.rows.length);
+    $('undo-remove').hidden = !editing || !removed;
+    $('edit-template').textContent = editing ? '完成模板编辑' : '编辑模板';
+    $('edit-template').setAttribute('aria-pressed', editing);
+    $('edit-template').classList.toggle('selected', editing);
+    $('rubric-hint').textContent = editing
+      ? '可修改维度、权重、考察要点和各档评分标准。'
+      : '评委打分为 0–100 分，最多两位小数。';
+    renderTotals();
+  }
+
+  function updateSavedStatus() {
+    $('save-status').textContent = savedSnapshot === null ? '尚未保存' : savedSnapshot === JSON.stringify(record) ? '已保存到本机' : '有未保存的修改';
+  }
+
+  function showToast(text) {
+    clearTimeout(toastTimer);
+    setMessage('toast', text);
+    toastTimer = setTimeout(() => setMessage('toast', ''), 3500);
+  }
+
+  const metaFields = [...document.querySelectorAll('[data-meta]')];
+  for (const field of metaFields) field.value = record.meta[field.dataset.meta];
+  $('metadata').addEventListener('input', event => {
+    const key = event.target.dataset.meta;
+    if (!key) return;
+    record.meta[key] = event.target.value;
+    updateSavedStatus();
+  });
+  dimensions.addEventListener('input', event => {
+    const key = event.target.dataset.field;
+    if (!key) return;
+    const row = event.target.closest('tr');
+    record.rows[Number(row.dataset.index)][key] = event.target.value;
+    if (key === 'score' || key === 'weight') renderTotals();
+    updateSavedStatus();
+  });
+  dimensions.addEventListener('click', event => {
+    const button = event.target.closest('[data-remove]');
+    if (!button) return;
+    const index = Number(button.dataset.remove);
+    const [row] = record.rows.splice(index, 1);
+    removed = { index, row };
+    renderRows();
+    updateSavedStatus();
+    $('undo-remove').focus();
+  });
+  $('edit-template').addEventListener('click', () => {
+    editing = !editing;
+    renderRows();
+  });
+  $('add-dimension').addEventListener('click', () => {
+    editing = true;
+    record.rows.push(Object.fromEntries([...templateFields, 'score', 'comment'].map(key => [key, ''])));
+    renderRows();
+    updateSavedStatus();
+    dimensions.lastElementChild.querySelector('[data-field="name"]').focus();
+  });
+  $('undo-remove').addEventListener('click', () => {
+    if (!removed) return;
+    const { index, row } = removed;
+    record.rows.splice(index, 0, row);
+    removed = null;
+    renderRows();
+    updateSavedStatus();
+    dimensions.children[index].querySelector('[data-field="name"]').focus();
+  });
+
+  $('save').addEventListener('click', () => {
+    setMessage('action-error', '');
+    try {
+      const snapshot = JSON.stringify(record);
+      localStorage.setItem(storageKey, snapshot);
+      savedSnapshot = snapshot;
+      updateSavedStatus();
+      setMessage('load-error', '');
+      showToast(summarize().total === null ? '草稿已保存到当前浏览器' : '考评已保存到当前浏览器');
+    } catch {
+      setMessage('action-error', '保存失败。请检查浏览器存储设置，已填写的内容仍保留在页面中。');
+      $('action-error').scrollIntoView({ block: 'nearest' });
+    }
+  });
+
+  $('export').addEventListener('click', () => {
+    setMessage('action-error', '');
+    try {
+      const summary = summarize();
+      const rows = record.rows.map((row, index) => {
+        const points = summary.rows[index];
+        return [index + 1, row.name, Number.isFinite(points.weight) ? points.weight / 10000 : row.weight,
+          row.criteria, row.excellent, row.good, row.pass, row.improve,
+          Number.isFinite(points.score) ? points.score / 100 : row.score,
+          points.weighted === null ? null : points.weighted / 100, row.comment];
+      });
+      const data = [
+        ['员工述职考评'], Object.values(metaLabels), Object.keys(metaLabels).map(key => record.meta[key]), [],
+        ['序号', '评分维度', '权重', '考察要点（评分要素）', '优秀（90–100 分）', '良好（75–89 分）', '合格（60–74 分）', '待改进（60 分以下）', '评委打分', '加权得分', '评语与改进建议'],
+        ...rows,
+        ['合计', '', summary.weightSum / 10000, '', '', '', '', '', '总分', summary.total === null ? null : summary.total / 100, `定级建议 · ${summary.grade}`]
+      ];
+      const sheet = XLSX.utils.aoa_to_sheet(data);
+      sheet['!cols'] = [8, 25, 12, 36, 40, 40, 40, 40, 12, 12, 40].map(wch => ({ wch }));
+      for (let index = 0; index <= rows.length; index++) {
+        const line = index + 6;
+        if (sheet[`C${line}`]?.t === 'n') sheet[`C${line}`].z = '0.00%';
+        if (sheet[`J${line}`]?.t === 'n') sheet[`J${line}`].z = '0.00';
+      }
+      const book = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(book, sheet, '述职考评');
+      const name = record.meta.name.trim().replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').slice(0, 80);
+      XLSX.writeFile(book, `员工述职考评${name ? `-${name}` : ''}.xlsx`, { compression: true });
+      showToast('已生成述职考评 Excel 文件');
+    } catch {
+      setMessage('action-error', '无法生成 Excel。请重新打开文件后再试，或先保存当前考评。');
+    }
+  });
+
+  const initialSnapshot = JSON.stringify(record);
+  window.addEventListener('beforeunload', event => {
+    if (JSON.stringify(record) === (savedSnapshot ?? initialSnapshot)) return;
+    event.preventDefault();
+    event.returnValue = '';
+  });
+  renderRows();
+  updateSavedStatus();
+</script>
+<!-- Embedded workbook library -->
+</body>
+</html>

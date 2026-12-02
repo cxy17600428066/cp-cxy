@@ -380,11 +380,11 @@
   }
 
   function renderMonthOptions() {
-    const year = monthYear.value;
-    const valid = monthYear.validity.valid && /^\d{4}$/.test(year);
+    const valid = monthYear.validity.valid;
     $('month-fields').hidden = !valid;
     $('month-fields').disabled = !valid;
     if (!valid) return;
+    const year = String(monthYear.valueAsNumber);
     $('month-legend').textContent = `${year} 年月份`;
     monthOptions.replaceChildren(...Array.from({ length: 12 }, (_, index) => {
       const number = index + 1;
@@ -660,7 +660,9 @@
       return;
     }
     const hiredMonth = fields.start.slice(0, 7);
-    if (hiredMonth > selectedMonths[0]) selectedMonths = [hiredMonth, ...selectedMonths];
+    if (hiredMonth > selectedMonths[0]) {
+      selectedMonths = selectedMonths.length === 1 ? [hiredMonth] : [hiredMonth, ...selectedMonths];
+    }
     employeeDialog.close();
     clearFilters();
     showToast(editingId ? '员工档案已更新' : '员工已添加，可以录入绩效了');

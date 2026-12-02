@@ -585,6 +585,7 @@
     if (!data || !['demo', 'own'].includes(data.mode) || !Array.isArray(data.demo) || !Array.isArray(data.own)) {
       throw new Error('Invalid data');
     }
+    if (!data.own.some(employee => employee.id === data.employeeRoleId)) data.employeeRoleId = data.own[0]?.id;
     return data;
   }
 
@@ -599,6 +600,7 @@
   function persist(update) {
     const latest = readDatabase();
     update(latest);
+    if (latest.own.length && !latest.employeeRoleId) latest.employeeRoleId = latest.own[0].id;
     localStorage.setItem(storageKey, JSON.stringify(latest));
     database = latest;
     setError('storage-error', '');
@@ -629,16 +631,34 @@
     return Object.entries(employee?.months ?? {}).sort(([a], [b]) => b.localeCompare(a));
   }
 
-  function renderHistory(periods, list, empty) {
+  function renderHistory(periods, list, empty, canEditSelfReview = false) {
     const rows = document.createDocumentFragment();
     for (const [month, record] of periods) {
       const hasScore = Number.isFinite(record.score);
       const score = hasScore ? `${numberFormatter.format(record.score)} 分` : '得分未录入';
       const card = element('li', '', 'history-item');
+      const comments = element('div', '', 'history-comments');
+      for (const [label, value] of [['人事评价', record.evaluation], ['员工自评', record.selfEvaluation]]) {
+        const comment = document.createElement('div');
+        comment.append(
+          element('strong', label, 'history-evaluation-label'),
+          element('p', value || '未填写', 'history-evaluation')
+        );
+        comments.append(comment);
+      }
+      if (canEditSelfReview) {
+        const label = record.selfEvaluation ? '编辑自评' : '填写自评';
+        const action = element('button', label, 'text-button self-review-action');
+        action.type = 'button';
+        action.dataset.selfReview = month;
+        action.setAttribute('aria-haspopup', 'dialog');
+        action.setAttribute('aria-label', `${label} · ${monthLabel(month)}`);
+        comments.append(action);
+      }
       card.append(
         element('h3', monthLabel(month), 'history-period'),
         element('p', score, hasScore ? 'history-score' : 'history-score pending'),
-        element('p', record.evaluation || '暂无工作评价', 'history-evaluation')
+        comments
       );
       rows.append(card);
     }
@@ -673,7 +693,12 @@
     if (showMonth) row.insertCell().append(element('span', monthLabel(month), 'numeric'));
     const hasScore = Number.isFinite(record?.score);
     row.insertCell().append(element('span', hasScore ? numberFormatter.format(record.score) : '未录入', hasScore ? 'score-value numeric' : 'muted'));
-    row.insertCell().append(element('span', record?.evaluation ? '已评价' : '待评价', record?.evaluation ? 'review-state done' : 'review-state'));
+    const statuses = element('div', '', 'review-states');
+    statuses.append(
+      element('span', record?.evaluation ? '已评价' : '待评价', record?.evaluation ? 'review-state done' : 'review-state'),
+      element('span', record?.selfEvaluation ? '已自评' : '待自评', record?.selfEvaluation ? 'review-state self-done' : 'review-state')
+    );
+    row.insertCell().append(statuses);
 
     const label = record ? '查看 / 编辑' : '录入绩效';
     const action = element('button', label, 'text-button');
@@ -726,6 +751,8 @@
     $('average-unit').hidden = average === null;
     $('evaluation-count').textContent = records.filter(record => record?.evaluation).length;
     $('evaluation-unit').textContent = showMonth ? '条' : '人';
+    $('self-review-count').textContent = records.filter(record => record?.selfEvaluation).length;
+    $('self-review-unit').textContent = showMonth ? '条' : '人';
     $('average-help').textContent = showMonth ? '平均得分按所选月份已录入的各月得分计算' : '平均得分按当月已录入得分的员工计算';
 
     $('data-note').textContent = mode === 'demo'
@@ -790,8 +817,8 @@
   }
 
   function openPerformance(employee, month) {
-    performanceTarget = { id: employee.id, month };
     const record = employee.months[month];
+    performanceTarget = { id: employee.id, month, initialSelfReview: record?.selfEvaluation ?? '' };
     performanceForm.reset();
     setError('performance-error', '');
     $('score').removeAttribute('aria-invalid');
@@ -799,6 +826,7 @@
     $('performance-context').textContent = `${employee.name} · ${employee.department} · ${monthLabel(month)}`;
     $('score').value = record?.score ?? '';
     $('evaluation').value = record?.evaluation ?? '';
+    $('hr-self-review').value = performanceTarget.initialSelfReview;
     performanceDialog.showModal();
   }
 

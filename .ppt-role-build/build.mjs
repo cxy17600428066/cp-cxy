@@ -145,6 +145,7 @@ async function screenPage(pres, layouts, role, [title,menu,number,steps,reminder
     tx(slide, 'Step explanation',description,pos(835,y+39,389,86),17,body,{verticalAlignment:'top'});
     if (i<steps.length-1) rect(slide,'Step divider',pos(790,y+125,434,1),line);
   }
+  tx(slide,'Screenshot caption','手册截图，记录仅供演示',pos(56,569,702,20),10.5,muted);
   band(slide,'操作提示',reminder,role);
   notes(slide, role, cue, '第 '+number+' 节（含原始截图）');
 }
@@ -197,4 +198,5 @@ for (const role of roles.filter(role=>!process.argv[2] || role.role === process.
     console.log(role.role, pres.slides.items.length, finalPath);
   } else console.log(role.role, pres.slides.items.length, draft);
 }
+
 

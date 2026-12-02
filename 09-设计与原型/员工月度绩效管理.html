@@ -35,6 +35,7 @@
   .frame { width: min(100% - 64px, 1296px); margin-inline: auto; }
   .topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
   .topbar-inner { min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .topbar-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
   .brand { display: flex; align-items: center; gap: 12px; font-weight: 750; letter-spacing: .025em; }
   .brand-mark { display: flex; width: 36px; height: 36px; align-items: end; justify-content: center; gap: 3px; padding-bottom: 9px; border-radius: 10px; background: var(--accent); }
   .brand-mark i { width: 4px; border-radius: 2px; background: #fff; }
@@ -196,7 +197,10 @@
   .import-issues { margin: 0; padding: 8px 16px 8px 32px; background: #fff3f4; }
   .import-issues li + li { margin-top: 6px; }
   .preview-summary { font-weight: 700; }
-  .report-picker { display: grid; gap: 12px; }
+  .employee-hero .period { min-width: 204px; }
+  .employee-hero .latest-value { margin: 0; color: #fff; font-size: 1.75rem; font-weight: 750; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .employee-hero .latest-value small { margin-left: 5px; font-size: .875rem; font-weight: 500; }
+  .employee-hero .latest-month { margin: 0; font-size: .875rem; }
   .toast { position: fixed; z-index: 3; right: 24px; bottom: 24px; max-width: calc(100% - 48px); padding: 12px 16px; border: 1px solid #c1e3d8; border-radius: 10px; background: #edfaf5; color: #155a45; box-shadow: 0 3px 16px #15223f1a; font-weight: 700; font-size: .875rem; }
   @media (max-width: 946px) {
     .scroll-hint { display: block; padding: 0 24px 10px; color: var(--muted); font-size: .875rem; }
@@ -209,6 +213,7 @@
   }
   @media (max-width: 760px) {
     .frame { width: calc(100% - 32px); }
+    .topbar-inner { flex-wrap: wrap; column-gap: 12px; row-gap: 8px; padding-block: 12px; }
     main { padding-top: 16px; }
     .hero { align-items: stretch; flex-direction: column; padding: 24px; }
     .period { width: min(100%, 260px); min-width: 0; }
@@ -240,29 +245,38 @@
     .month-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
 </style>
-<style id="personal-report-style">
-  .personal-report { color: #18243c; }
-  .personal-report h1, .personal-report h2, .personal-report h3, .personal-report p { margin: 0; }
-  .report-intro { padding: 20px; color: #fff; background: #242d5a; border-radius: 12px; }
-  .report-intro p { margin-top: 6px; color: #e0e6fb; overflow-wrap: anywhere; }
-  .report-intro h1, .report-intro h2 { margin-top: 4px; font-size: 1.5rem; }
-  .report-list { display: grid; gap: 12px; margin-top: 16px; }
-  .report-record, .report-empty { padding: 16px; border: 1px solid #e2e7f0; border-radius: 10px; background: #fff; }
-  .report-period { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
-  .report-period h2, .report-period h3 { font-size: 1rem; }
-  .report-score { padding: 3px 8px; border-radius: 6px; background: #efeeff; color: #3c369e; font-size: .875rem; font-weight: 700; }
-  .report-record .report-evaluation { margin-top: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .report-empty, .report-muted { color: #526078; }
+<style>
+  .history-panel { margin-top: 20px; }
+  .history-year { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .875rem; }
+  .history-year select { width: auto; min-width: 126px; }
+  .history-list { margin: 0; padding: 0; list-style: none; }
+  .history-item { display: grid; grid-template-columns: 145px 110px minmax(0, 1fr); align-items: start; gap: 16px; padding: 16px 24px; border-top: 1px solid var(--line); }
+  .history-period { margin: 2px 0 0; font-size: 1rem; }
+  .history-item p { min-width: 0; }
+  .history-score { width: fit-content; padding: 4px 9px; border-radius: 6px; background: var(--accent-soft); color: var(--accent-hover); font-size: .875rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .history-score.pending { background: var(--canvas); color: var(--muted); }
+  .history-evaluation { padding-top: 2px; color: var(--muted); font-size: .875rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .history-empty { padding: 24px; border-top: 1px solid var(--line); color: var(--muted); }
+  @media (max-width: 600px) {
+    .history-item { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; padding-inline: 16px; }
+    .history-evaluation { grid-column: 1 / -1; }
+  }
 </style>
 </head>
 <body>
-<a class="skip" href="#main">跳到绩效管理</a>
+<a class="skip" id="skip-workspace" href="#main">跳到绩效管理</a>
 <header class="topbar">
   <div class="frame topbar-inner">
-    <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>人事工作台</div>
-    <div class="switch" role="group" aria-label="数据来源">
-      <button type="button" data-mode="demo" aria-pressed="true">示例数据</button>
-      <button type="button" data-mode="own" aria-pressed="false">我的记录</button>
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>绩效工作台</div>
+    <div class="topbar-tools">
+      <div class="switch" role="group" aria-label="选择演示角色">
+        <button type="button" data-role="hr" aria-pressed="true" aria-controls="main">人事角色</button>
+        <button type="button" data-role="employee" aria-pressed="false" aria-controls="employee-main">员工角色</button>
+      </div>
+      <div class="switch" id="data-mode" role="group" aria-label="数据来源">
+        <button type="button" data-mode="demo" aria-pressed="true">示例数据</button>
+        <button type="button" data-mode="own" aria-pressed="false">我的记录</button>
+      </div>
     </div>
   </div>
 </header>
@@ -287,7 +301,6 @@
     <div class="panel-header">
       <div><h2 id="list-title">员工绩效明细</h2><p id="period-summary"></p></div>
       <div class="panel-actions">
-        <button class="button" type="button" id="open-personal" aria-haspopup="dialog">员工视角</button>
         <button class="button" type="button" id="open-import" aria-haspopup="dialog">导入 Excel</button>
         <button class="button primary" type="button" id="add-employee"><span class="plus" aria-hidden="true">+</span>新增员工</button>
       </div>
@@ -314,6 +327,30 @@
     </footer>
   </section>
   <p class="notice" id="data-note"></p>
+</main>
+<main class="frame" id="employee-main" tabindex="-1" aria-labelledby="my-performance-title" hidden>
+  <section class="hero employee-hero" aria-labelledby="my-performance-title">
+    <div>
+      <h1 id="my-performance-title">我的绩效</h1>
+      <p id="my-identity"></p>
+    </div>
+    <div class="period" id="latest-rating" hidden>
+      <span class="period-label">最近一次评分</span>
+      <p class="latest-value"><span id="latest-score"></span><small>分</small></p>
+      <p class="latest-month" id="latest-month"></p>
+    </div>
+  </section>
+  <section class="panel history-panel" aria-labelledby="history-title">
+    <div class="panel-header">
+      <div><h2 id="history-title">历史绩效</h2><p id="history-count" role="status"></p></div>
+      <div class="history-year" id="history-filter" hidden>
+        <label for="history-year">考核年份</label><select class="field" id="history-year"></select>
+      </div>
+    </div>
+    <ol class="history-list" id="history-list" aria-label="按月份从近到远排列的绩效"></ol>
+    <p class="history-empty" id="history-empty" hidden>暂无历史绩效记录。</p>
+  </section>
+  <p class="notice">员工角色使用固定演示身份，与人事角色中的示例档案同步。</p>
 </main>
 <div class="toast" id="toast" role="status" hidden></div>
 
@@ -343,16 +380,6 @@
     </div>
     <footer class="dialog-actions"><button class="button" type="button" data-cancel>取消</button><button class="button primary" id="confirm-import" type="submit" disabled>确认导入</button></footer>
   </form>
-</dialog>
-
-<dialog id="personal-dialog" class="wide-dialog" aria-labelledby="personal-title" aria-describedby="personal-help">
-  <header class="dialog-head"><h2 id="personal-title">员工视角</h2><p class="muted" id="personal-help">选择员工，预览并下载仅包含该员工绩效的个人页面。</p></header>
-  <div class="form-body report-picker">
-    <div class="form-field"><label for="personal-employee">选择员工</label><select class="field" id="personal-employee"></select></div>
-    <p class="muted" id="personal-empty" hidden>暂无员工档案。添加员工或导入 Excel 后，即可查看个人绩效。</p>
-    <div id="personal-preview" hidden></div>
-  </div>
-  <footer class="dialog-actions"><button class="button" type="button" data-cancel>关闭</button><button class="button primary" id="download-personal" type="button" disabled>下载个人页面</button></footer>
 </dialog>
 
 <dialog id="month-dialog" aria-labelledby="month-title" aria-describedby="month-help">

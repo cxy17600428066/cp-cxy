@@ -830,5 +830,425 @@
   department.addEventListener('change', render);
   render();
 </script>
+<script>
+  'use strict';
+
+  const importDialog = $('import-dialog');
+  const importFile = $('import-file');
+  const importMonth = $('import-month');
+  const importSheet = $('import-sheet');
+  const maxImportRows = 5000;
+  const headerSearchRows = 20;
+  const importColumns = [
+    ['name', ['姓名', '员工姓名']],
+    ['department', ['部门', '所属部门']],
+    ['month', ['考核月份', '绩效月份', '月份']],
+    ['score', ['月度绩效得分', '绩效得分', '绩效分', '绩效评分', '绩效分数', '得分', '分数']],
+    ['evaluation', ['评价', '绩效评价', '工作评价', '月度评价', '绩效评语', '评语']],
+    ['position', ['岗位', '职位', '职务']],
+    ['age', ['年龄']],
+    ['gender', ['性别']],
+    ['start', ['入职时间', '入职日期']]
+  ];
+  const importHeaders = new Map(importColumns.flatMap(([key, labels]) => labels.map(label => [label, key])));
+  let importWorkbook = null;
+  let importSource = null;
+  let importPlan = null;
+  let importReadVersion = 0;
+
+  function importText(value) {
+    return String(value ?? '').trim();
+  }
+
+  function importIdentity(value) {
+    return importText(value).normalize('NFKC').toLocaleLowerCase('zh-CN');
+  }
+
+  function excelDate(value, date1904, monthOnly) {
+    let parts;
+    const text = importText(value).normalize('NFKC');
+    if (/^\d{6}(?:\d{2})?$/.test(text)) {
+      parts = [text.slice(0, 4), text.slice(4, 6), text.slice(6)];
+    } else if (typeof value === 'number' && value > 0) {
+      const date = XLSX.SSF.parse_date_code(value, { date1904 });
+      if (date) parts = [date.y, date.m, date.d];
+    } else {
+      parts = text.match(/^(\d{4})[-/.年](\d{1,2})(?:(?:[-/.]|月)(\d{1,2})日?|月)?$/)?.slice(1);
+    }
+    if (!parts) return '';
+    const [year, month] = parts.map(Number);
+    const day = parts[2] ? Number(parts[2]) : 0;
+    if (year < 1900 || year > 9999 || month < 1 || month > 12) return '';
+    if (!day && !monthOnly) return '';
+    if (day > new Date(Date.UTC(year, month, 0)).getUTCDate()) return '';
+    const key = `${year}-${String(month).padStart(2, '0')}`;
+    return monthOnly ? key : `${key}-${String(day).padStart(2, '0')}`;
+  }
+
+  function readImportSheet(workbook, name) {
+    const sheet = workbook.Sheets[name];
+    if (!sheet?.['!ref']) throw new Error('这张工作表没有数据，请选择其他工作表或检查文件。');
+    const bounds = XLSX.utils.decode_range(sheet['!ref']);
+    const lastRow = XLSX.utils.decode_range(sheet['!fullref'] ?? sheet['!ref']).e.r;
+    const cellAt = (r, c) => sheet[XLSX.utils.encode_cell({ r, c })];
+    let headerRow;
+    let columns;
+    for (let row = bounds.s.r; row <= Math.min(bounds.e.r, headerSearchRows - 1); row++) {
+      const found = new Map();
+      const duplicates = [];
+      for (let column = bounds.s.c; column <= bounds.e.c; column++) {
+        const label = importText(cellAt(row, column)?.v).normalize('NFKC').replace(/\s+/g, '');
+        const key = importHeaders.get(label);
+        if (!key) continue;
+        if (found.has(key)) duplicates.push(label);
+        found.set(key, column);
+      }
+      if (found.has('name') && (found.has('score') || found.has('evaluation'))) {
+        if (duplicates.length) throw new Error(`第 ${row + 1} 行的表头重复（${duplicates.join('、')}），每个导入字段请保留一列。`);
+        headerRow = row;
+        columns = found;
+        break;
+      }
+    }
+    if (!columns) throw new Error('前 20 行未找到可识别的表头，请添加“姓名”及“绩效得分”或“评价”。');
+    if (lastRow - headerRow > maxImportRows) throw new Error(`一张工作表最多导入 ${maxImportRows} 行，请分到多张工作表后分别导入。`);
+    const rows = [];
+    let blankCount = 0;
+    for (let row = headerRow + 1; row <= bounds.e.r; row++) {
+      const values = {};
+      const invalidFields = [];
+      let scoreIsPercent = false;
+      for (const [key, column] of columns) {
+        const cell = cellAt(row, column);
+        if (!cell) continue;
+        if (cell.t === 'e' || (cell.f && cell.v == null)) invalidFields.push(importColumns.find(([field]) => field === key)[1][0]);
+        if (key === 'score') scoreIsPercent = typeof cell.v === 'number' && /%/.test(cell.z ?? '');
+        values[key] = cell.v;
+      }
+      if (!invalidFields.length && !importText(values.score) && !importText(values.evaluation)) {
+        if (Object.values(values).some(value => importText(value))) blankCount++;
+        continue;
+      }
+      rows.push({ line: row + 1, values, invalidFields, scoreIsPercent });
+    }
+    return { rows, blankCount, date1904: Boolean(workbook.Workbook?.WBProps?.date1904) };
+  }
+
+  function planImport(source, employees, fallbackMonth) {
+    const employeesByName = new Map();
+    for (const employee of employees) {
+      const key = importIdentity(employee.name);
+      if (!employeesByName.has(key)) employeesByName.set(key, []);
+      employeesByName.get(key).push(employee);
+    }
+    const newEmployees = [];
+    const items = [];
+    const issues = [];
+    const seen = new Map();
+
+    for (const row of source.rows) {
+      try {
+        const { values, invalidFields, scoreIsPercent } = row;
+        if (invalidFields.length) throw new Error(`请修正 ${invalidFields.join('、')} 的错误值，或将公式结果粘贴为数值。`);
+        const name = importText(values.name);
+        const departmentName = importText(values.department);
+        const position = importText(values.position);
+        if (!name || name.length > 40) throw new Error('请填写姓名，最长 40 字。');
+        const month = importText(values.month) ? excelDate(values.month, source.date1904, true) : fallbackMonth;
+        if (!month) throw new Error('请填写有效考核月份（如 2026-12），或在页面选择默认考核月份。');
+        const scoreText = importText(values.score).normalize('NFKC');
+        const score = !scoreText ? null : Number(scoreText);
+        if (score !== null && (scoreIsPercent || !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(scoreText) || !Number.isFinite(score) || score < 0 || score > 100 || Math.abs(score * 100 - Math.round(score * 100)) > 1e-8)) {
+          throw new Error('绩效得分应为 0–100 的数字，最多两位小数，请使用分数值。');
+        }
+        const evaluation = importText(values.evaluation);
+        if (evaluation.length > 1000) throw new Error('评价超过 1000 字，请删减后重新导入。');
+
+        const nameKey = importIdentity(name);
+        const sameName = employeesByName.get(nameKey) ?? [];
+        let matches = departmentName ? sameName.filter(employee => importIdentity(employee.department) === importIdentity(departmentName)) : sameName;
+        if (matches.length > 1 && position) matches = matches.filter(employee => importIdentity(employee.position) === importIdentity(position));
+        if (matches.length > 1 || (!matches.length && sameName.length && !departmentName)) {
+          throw new Error(`“${name}”有同名员工，请核对部门和岗位。`);
+        }
+
+        let employee = matches[0];
+        const createEmployee = !employee;
+        if (createEmployee) {
+          const ageText = importText(values.age).normalize('NFKC');
+          const age = Number(ageText);
+          const gender = importText(values.gender);
+          const start = excelDate(values.start, source.date1904, false);
+          if (!departmentName || departmentName.length > 40 || !position || position.length > 60 || !/^\d{1,3}$/.test(ageText) || age > 150 || !['男', '女', '其他', '未填写'].includes(gender) || !start) {
+            throw new Error(`找不到“${name}”的员工档案。请核对姓名和部门，或补全新员工的部门、岗位、年龄、性别和入职日期。`);
+          }
+          employee = { id: `import-row-${row.line}`, name, age, gender, department: departmentName, position, start, months: {} };
+        }
+        if (employee.start.slice(0, 7) > month) throw new Error(`考核月份早于“${employee.name}”的入职月份。`);
+        const key = `${employee.id}/${month}`;
+        if (seen.has(key)) throw new Error(`与第 ${seen.get(key)} 行重复，同一员工同一月份请保留一行。`);
+        seen.set(key, row.line);
+        if (createEmployee) {
+          newEmployees.push(employee);
+          employeesByName.set(nameKey, [...sameName, employee]);
+        }
+
+        const previous = employee.months[month] ?? null;
+        const record = { score: score === null ? (previous?.score ?? null) : Math.round(score * 100) / 100, evaluation: evaluation || previous?.evaluation || '' };
+        const outcome = createEmployee ? '新增员工及绩效'
+          : !previous ? '新增绩效'
+          : previous.score === record.score && previous.evaluation === record.evaluation ? '内容相同' : '更新绩效';
+        items.push({ line: row.line, employeeId: employee.id, name: employee.name, department: employee.department, month, record, previous, outcome });
+      } catch (error) {
+        issues.push(`第 ${row.line} 行 · ${error.message}`);
+      }
+    }
+    return { items, newEmployees, issues, blankCount: source.blankCount };
+  }
+
+  function renderImportPlan() {
+    const confirm = $('confirm-import');
+    const issues = $('import-issues');
+    const preview = $('import-preview');
+    const rows = $('import-rows');
+    const status = $('import-status');
+    confirm.disabled = true;
+    issues.hidden = true;
+    preview.hidden = true;
+    issues.replaceChildren();
+    rows.replaceChildren();
+    if (!importPlan) {
+      status.textContent = '';
+      return;
+    }
+
+    const { items, newEmployees, issues: problems, blankCount } = importPlan;
+    const added = items.filter(item => !item.previous).length;
+    const updated = items.filter(item => item.outcome === '更新绩效').length;
+    const unchanged = items.length - added - updated;
+    const summary = [`新增绩效 ${added} 条`, `更新 ${updated} 条`];
+    if (newEmployees.length) summary.push(`新增员工 ${newEmployees.length} 人`);
+    if (unchanged) summary.push(`内容相同 ${unchanged} 条`);
+    if (blankCount) summary.push(`跳过空绩效 ${blankCount} 行`);
+    if (problems.length) {
+      summary.push(`${problems.length} 行需修正后再导入`);
+      issues.append(...problems.map(message => element('li', message)));
+      issues.hidden = false;
+    }
+    status.textContent = items.length || problems.length || blankCount ? summary.join(' · ') : '工作表没有可导入的绩效。';
+    const fragment = document.createDocumentFragment();
+    for (const item of items) {
+      const row = document.createElement('tr');
+      const values = [item.line, `${item.name} · ${item.department}`, item.month, item.record.score ?? '未录入', item.record.evaluation || '未评价', item.outcome];
+      for (const value of values) row.append(element('td', value));
+      fragment.append(row);
+    }
+    rows.append(fragment);
+    preview.hidden = !items.length;
+    confirm.disabled = Boolean(problems.length) || !added && !updated;
+  }
+
+  function updateImportPreview() {
+    const fallbackMonth = importMonth.validity.valid ? importMonth.value : '';
+    importPlan = importSource ? planImport(importSource, database.own, fallbackMonth) : null;
+    renderImportPlan();
+  }
+
+  function selectImportSheet() {
+    importSource = null;
+    setError('import-error', '');
+    try {
+      importSource = readImportSheet(importWorkbook, importSheet.value);
+    } catch (error) {
+      setError('import-error', error.message);
+    }
+    updateImportPreview();
+  }
+
+  $('open-import').addEventListener('click', () => {
+    $('import-form').reset();
+    importMonth.value = selectedMonths.length === 1 ? selectedMonths[0] : '';
+    importWorkbook = importSource = importPlan = null;
+    $('import-sheet-field').hidden = true;
+    setError('import-error', '');
+    renderImportPlan();
+    importDialog.showModal();
+    importFile.focus();
+  });
+
+  importDialog.addEventListener('close', () => {
+    importReadVersion++;
+    $('import-content').removeAttribute('aria-busy');
+    importWorkbook = importSource = importPlan = null;
+    importFile.value = '';
+    importSheet.replaceChildren();
+    renderImportPlan();
+  });
+
+  importFile.addEventListener('change', async () => {
+    const version = ++importReadVersion;
+    const file = importFile.files[0];
+    importWorkbook = importSource = importPlan = null;
+    $('import-sheet-field').hidden = true;
+    setError('import-error', '');
+    renderImportPlan();
+    if (!file) return;
+    if (!/\.xlsx?$/i.test(file.name) || file.size > 10 * 1024 * 1024) {
+      setError('import-error', '请选择 10 MB 以内的 .xlsx 或 .xls 文件。');
+      return;
+    }
+    $('import-status').textContent = '正在读取 Excel…';
+    $('import-content').setAttribute('aria-busy', 'true');
+    try {
+      const buffer = await file.arrayBuffer();
+      if (version !== importReadVersion || !importDialog.open) return;
+      importWorkbook = XLSX.read(buffer, { cellHTML: false, cellNF: true, cellText: false, sheetRows: maxImportRows + headerSearchRows + 1 });
+      if (!importWorkbook.SheetNames.length) throw new Error('Empty workbook');
+      importSheet.replaceChildren(...importWorkbook.SheetNames.map(name => new Option(name)));
+      $('import-sheet-field').hidden = importWorkbook.SheetNames.length < 2;
+      selectImportSheet();
+    } catch {
+      if (version !== importReadVersion || !importDialog.open) return;
+      $('import-status').textContent = '';
+      setError('import-error', '无法读取此 Excel 文件。请确认文件可以在 Excel 中打开，解除密码保护后另存为 .xlsx 再试。');
+    } finally {
+      if (version === importReadVersion) $('import-content').removeAttribute('aria-busy');
+    }
+  });
+
+  importSheet.addEventListener('change', selectImportSheet);
+  importMonth.addEventListener('change', () => {
+    if (!importSource) return;
+    setError('import-error', '');
+    updateImportPreview();
+  });
+
+  $('download-template').addEventListener('click', () => {
+    const book = XLSX.utils.book_new();
+    const sheet = XLSX.utils.aoa_to_sheet([importColumns.map(([, labels]) => labels[0])]);
+    sheet['!cols'] = [14, 18, 16, 18, 42, 20, 10, 10, 16].map(wch => ({ wch }));
+    XLSX.utils.book_append_sheet(book, sheet, '绩效导入');
+    XLSX.writeFile(book, '员工月度绩效导入模板.xlsx');
+  });
+
+  $('import-form').addEventListener('submit', event => {
+    event.preventDefault();
+    if ($('confirm-import').disabled || !importPlan) return;
+    let refreshedPlan;
+    let differs = false;
+    let written = [];
+    try {
+      persist(latest => {
+        refreshedPlan = planImport(importSource, latest.own, importMonth.value);
+        differs = JSON.stringify(refreshedPlan) !== JSON.stringify(importPlan);
+        if (differs) throw new Error('Import preview changed');
+        const employeeById = new Map(latest.own.map(employee => [employee.id, employee]));
+        for (const draft of refreshedPlan.newEmployees) {
+          const employee = { ...draft, id: crypto.randomUUID(), months: {} };
+          employeeById.set(draft.id, employee);
+          latest.own.push(employee);
+        }
+        written = refreshedPlan.items.filter(item => item.outcome !== '内容相同');
+        for (const item of written) employeeById.get(item.employeeId).months[item.month] = item.record;
+        latest.mode = 'own';
+      });
+    } catch {
+      if (differs) {
+        importPlan = refreshedPlan;
+        renderImportPlan();
+      }
+      setError('import-error', differs ? '员工或绩效记录已变化，请核对更新后的预览再导入。' : '保存失败。请检查浏览器存储空间后重试，预览仍保留。');
+      return;
+    }
+    mode = 'own';
+    selectedMonths = [...new Set(written.map(item => item.month))].sort().reverse();
+    importDialog.close();
+    clearFilters();
+    showToast(`已导入 ${written.length} 条绩效，已显示导入的考核月份`);
+  });
+</script>
+<script>
+  'use strict';
+
+  const personalDialog = $('personal-dialog');
+  const personalEmployee = $('personal-employee');
+
+  function personalReport(employee, sample) {
+    const report = element('article', '', 'personal-report');
+    const intro = element('header', '', 'report-intro');
+    intro.append(
+      element('p', sample ? '员工视角 · 示例数据' : '员工视角'),
+      element('h2', `${employee.name}的月度绩效`),
+      element('p', `${employee.department} · ${employee.position}`)
+    );
+    const list = element('div', '', 'report-list');
+    const periods = Object.entries(employee.months).sort(([a], [b]) => b.localeCompare(a));
+    for (const [month, record] of periods) {
+      const card = element('section', '', 'report-record');
+      const title = element('div', '', 'report-period');
+      title.append(
+        element('h3', monthLabel(month)),
+        element('span', Number.isFinite(record.score) ? `${numberFormatter.format(record.score)} 分` : '得分未录入', 'report-score')
+      );
+      card.append(title, element('p', record.evaluation || '暂无工作评价', record.evaluation ? 'report-evaluation' : 'report-evaluation report-muted'));
+      list.append(card);
+    }
+    if (!periods.length) list.append(element('p', '暂无月度绩效记录。', 'report-empty'));
+    report.append(intro, list);
+    return report;
+  }
+
+  function selectedPersonalEmployee() {
+    return database[mode].find(employee => employee.id === personalEmployee.value);
+  }
+
+  $('open-personal').addEventListener('click', () => {
+    const employees = database[mode];
+    personalEmployee.replaceChildren(new Option('请选择员工', ''), ...employees.map(employee => new Option(`${employee.name} · ${employee.department} · ${employee.position}`, employee.id)));
+    personalEmployee.disabled = !employees.length;
+    $('personal-empty').hidden = Boolean(employees.length);
+    $('personal-preview').replaceChildren();
+    $('personal-preview').hidden = true;
+    $('download-personal').disabled = true;
+    personalDialog.showModal();
+    if (employees.length) personalEmployee.focus();
+  });
+
+  personalEmployee.addEventListener('change', () => {
+    const employee = selectedPersonalEmployee();
+    const preview = $('personal-preview');
+    preview.replaceChildren();
+    if (employee) preview.append(personalReport(employee, mode === 'demo'));
+    preview.hidden = !employee;
+    $('download-personal').disabled = !employee;
+  });
+
+  $('download-personal').addEventListener('click', () => {
+    const employee = selectedPersonalEmployee();
+    if (!employee) return;
+    const report = document.implementation.createHTMLDocument(`${employee.name}的月度绩效`);
+    report.documentElement.lang = 'zh-CN';
+    const charset = report.createElement('meta');
+    charset.setAttribute('charset', 'utf-8');
+    const viewport = report.createElement('meta');
+    viewport.name = 'viewport';
+    viewport.content = 'width=device-width, initial-scale=1';
+    const style = report.createElement('style');
+    style.textContent = 'body{margin:0;background:#f4f6fb;font:1rem/1.55 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}'
+      + 'main{max-width:760px;margin:auto;padding:24px 16px}' + $('personal-report-style').textContent;
+    report.head.prepend(charset, viewport, style);
+    const main = report.createElement('main');
+    main.append(personalReport(employee, mode === 'demo'));
+    report.body.append(main);
+    const file = new Blob([`<!doctype html>\n${report.documentElement.outerHTML}`], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `员工绩效-${employee.name.replace(/[\\/:*?"<>|]/g, '-')}.html`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+</script>
+<!-- Inline SheetJS distribution -->
 </body>
 </html>

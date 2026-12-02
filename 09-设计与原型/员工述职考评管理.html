@@ -875,7 +875,87 @@
   });
   renderDirectory();
 </script>
-<!-- Export script -->
+<script>
+  'use strict';
+
+  function excelFormula(sheet, address, expression, value, formatCode) {
+    const cell = value === null || typeof value === 'string' ? { t: 's', v: value ?? '' } : { t: 'n', v: value };
+    cell.f = expression;
+    if (formatCode) cell.z = formatCode;
+    sheet[address] = cell;
+  }
+
+  function excelGrade(scoreCell) {
+    return `IF(${scoreCell}="","",IF(${scoreCell}>=90,"A 优秀",IF(${scoreCell}>=80,"B 良好",IF(${scoreCell}>=70,"C 合格","D 待改进"))))`;
+  }
+
+  $('export-review').addEventListener('click', () => {
+    setMessage('review-error', '');
+    try {
+      const assessment = reviewDraft;
+      const person = database.people.find(item => item.id === assessment.personId);
+      const summary = rollup(assessment);
+      const current = summary.reviews[reviewerIndex];
+      const dimensions = assessment.template.dimensions;
+      const sheetRows = dimensions.map((dimension, index) => [index + 1, dimension.name, weightUnits(dimension.weight) / 10000,
+        dimension.criteria, dimension.excellent, dimension.good, dimension.pass, dimension.improve,
+        current.scores[index], current.weighted[index] === null ? null : current.weighted[index] / 10000, assessment.reviewers[reviewerIndex].comments[index]]);
+      const detail = XLSX.utils.aoa_to_sheet([
+        ['员工述职考评'], ['被考评人', '部门', '岗位', '述职周期', '考评模板', '评委'],
+        [person.name, person.department, person.position, assessment.cycle, assessment.template.name, reviewerLabel(assessment.reviewers[reviewerIndex])], [],
+        ['序号', '评分维度', '权重', '考察要点', '优秀（90–100 分）', '良好（75–89 分）', '合格（60–74 分）', '待改进（60 分以下）', '评委打分', '加权得分', '评语与改进建议'],
+        ...sheetRows, ['合计', '', 1, '', '', '', '', '', '总分', current.total === null ? null : current.total / 10000, current.grade]
+      ]);
+      detail['!cols'] = [8, 24, 10, 32, 36, 36, 36, 36, 12, 12, 36].map(wch => ({ wch }));
+      const detailStart = 6;
+      const detailEnd = detailStart + dimensions.length - 1;
+      const detailTotal = detailEnd + 1;
+      sheetRows.forEach((row, index) => {
+        const line = index + detailStart;
+        detail[`C${line}`].z = '0.##%';
+        excelFormula(detail, `J${line}`, `IF(I${line}="","",I${line}*C${line})`, row[9], '0.0');
+      });
+      excelFormula(detail, `C${detailTotal}`, `SUM(C${detailStart}:C${detailEnd})`, 1, '0.##%');
+      excelFormula(detail, `J${detailTotal}`, `IF(COUNT(I${detailStart}:I${detailEnd})=0,"",SUM(J${detailStart}:J${detailEnd}))`, current.total === null ? null : current.total / 10000, '0.0');
+      excelFormula(detail, `K${detailTotal}`, excelGrade(`J${detailTotal}`), current.grade);
+
+      const reviewerRows = summary.reviews.map((review, index) => [reviewerLabel(assessment.reviewers[index]), ...review.scores,
+        review.total === null ? null : review.total / 10000, review.grade]);
+      const aggregate = XLSX.utils.aoa_to_sheet([
+        ['评委', ...dimensions.map(item => item.name), '加权总分', '等级'], ...reviewerRows,
+        ['平均得分', ...summary.means, summary.mean, summary.grade]
+      ]);
+      aggregate['!cols'] = [29, ...dimensions.map(() => 21), 14, 12].map(wch => ({ wch }));
+      const totalColumn = XLSX.utils.encode_col(dimensions.length + 1);
+      const gradeColumn = XLSX.utils.encode_col(dimensions.length + 2);
+      const lastDimension = XLSX.utils.encode_col(dimensions.length);
+      reviewerRows.forEach((row, index) => {
+        const line = index + 2;
+        const products = dimensions.map((_, index) => `${XLSX.utils.encode_col(index + 1)}${line}*'述职评分表'!$C$${detailStart + index}`).join('+');
+        const total = `${totalColumn}${line}`;
+        excelFormula(aggregate, total, `IF(COUNT(B${line}:${lastDimension}${line})=0,"",${products})`, row.at(-2), '0.0');
+        excelFormula(aggregate, `${gradeColumn}${line}`, excelGrade(total), row.at(-1));
+      });
+      const lastReview = reviewerRows.length + 1;
+      const finalRow = lastReview + 1;
+      [...summary.means, summary.mean].forEach((value, index) => {
+        const column = XLSX.utils.encode_col(index + 1);
+        const range = `${column}2:${column}${lastReview}`;
+        excelFormula(aggregate, `${column}${finalRow}`, `IF(COUNT(${range})=0,"",AVERAGE(${range}))`, value, '0.0');
+      });
+      excelFormula(aggregate, `${gradeColumn}${finalRow}`, excelGrade(`${totalColumn}${finalRow}`), summary.grade);
+
+      const book = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(book, detail, '述职评分表');
+      XLSX.utils.book_append_sheet(book, aggregate, '评委汇总');
+      const filename = `${person.name}-${assessment.cycle}`.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').slice(0, 100);
+      XLSX.writeFile(book, `员工述职考评-${filename}.xlsx`, { compression: true });
+      toast('已生成当前评委评分表及评委汇总');
+    } catch {
+      setMessage('review-error', '导出失败。请重新打开文件后再试，已录入的内容仍保留。');
+    }
+  });
+</script>
 <!-- Workbook library -->
 </body>
 </html>

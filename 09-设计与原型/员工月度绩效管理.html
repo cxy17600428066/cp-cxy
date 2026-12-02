@@ -193,11 +193,11 @@
   .file-input { max-width: 100%; }
   .file-input::file-selector-button { margin-right: 8px; color: var(--accent); }
   .import-preview, .import-issues { max-height: 280px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
-  .import-preview table { min-width: 560px; table-layout: auto; }
+  .import-preview table { min-width: 720px; table-layout: auto; }
   .import-preview th { border-top: 0; }
   .import-preview th:first-child, .import-preview td:first-child { position: static; padding-left: 12px; box-shadow: none; }
   .import-preview td { vertical-align: top; }
-  .import-preview td:nth-child(5) { min-width: 150px; max-width: 280px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .import-preview td:nth-child(5), .import-preview td:nth-child(6) { min-width: 144px; max-width: 280px; white-space: pre-wrap; overflow-wrap: anywhere; }
   .import-issues { margin: 0; padding: 8px 16px 8px 32px; background: #fff3f4; }
   .import-issues li + li { margin-top: 6px; }
   .preview-summary { font-weight: 700; }
@@ -414,7 +414,7 @@
       <ul id="import-issues" class="import-issues error" aria-label="导入错误明细" tabindex="0" hidden></ul>
       <div id="import-preview" class="import-preview" role="region" aria-label="导入预览，可滚动" tabindex="0" hidden>
         <table>
-          <thead><tr><th scope="col">行号</th><th scope="col">员工</th><th scope="col">月份</th><th scope="col">得分</th><th scope="col">评价</th><th scope="col">处理结果</th></tr></thead>
+          <thead><tr><th scope="col">行号</th><th scope="col">员工</th><th scope="col">月份</th><th scope="col">得分</th><th scope="col">人事评价</th><th scope="col">员工自评</th><th scope="col">处理结果</th></tr></thead>
           <tbody id="import-rows"></tbody>
         </table>
       </div>
@@ -1187,7 +1187,7 @@
     const fragment = document.createDocumentFragment();
     for (const item of items) {
       const row = document.createElement('tr');
-      const values = [item.line, `${item.name} · ${item.department}`, item.month, item.record.score ?? '未录入', item.record.evaluation || '未评价', item.outcome];
+      const values = [item.line, `${item.name} · ${item.department}`, item.month, item.record.score ?? '未录入', item.record.evaluation || '未填写', item.record.selfEvaluation || '未填写', item.outcome];
       for (const value of values) row.append(element('td', value));
       fragment.append(row);
     }
@@ -1346,9 +1346,20 @@
 
   const demoEmployeeId = 'demo-0';
   const historyYear = $('history-year');
+  const selfReviewDialog = $('self-review-dialog');
+  const selfReviewMonth = $('self-review-month');
+  const selfReviewInput = $('self-review-input');
+  const selfReviewDrafts = new Map();
+  let selfReviewTarget = null;
+  let activeDraftMonth = '';
+
+  function employeeForRole() {
+    const id = mode === 'demo' ? demoEmployeeId : database.employeeRoleId;
+    return database[mode].find(item => item.id === id);
+  }
 
   function renderEmployeeRole() {
-    const employee = database.demo.find(item => item.id === demoEmployeeId);
+    const employee = employeeForRole();
     const periods = historyPeriods(employee);
     const years = [...new Set(periods.map(([month]) => month.slice(0, 4)))];
     const chosenYear = historyYear.value;
@@ -1358,10 +1369,9 @@
 
     $('my-identity').textContent = employee
       ? `${employee.name} · ${employee.department} · ${employee.position}`
-      : '暂无可用的员工演示档案';
-    $('employee-note').textContent = mode === 'demo'
-      ? '员工角色使用固定演示身份，与人事角色中的示例档案同步。'
-      : '员工角色使用固定演示身份，展示该员工的示例绩效。';
+      : '请先在人事角色添加员工档案';
+    $('employee-note').textContent = '此原型使用固定员工身份，自评与人事页在当前浏览器内同步。';
+    $('write-self-review').disabled = !employee;
     const latestScoredPeriod = periods.find(([, record]) => Number.isFinite(record.score));
     $('latest-rating').hidden = !latestScoredPeriod;
     if (latestScoredPeriod) {
@@ -1371,9 +1381,79 @@
     }
 
     const filtered = periods.filter(([month]) => !historyYear.value || month.startsWith(historyYear.value));
-    renderHistory(filtered, $('history-list'), $('history-empty'));
+    renderHistory(filtered, $('history-list'), $('history-empty'), true);
     $('history-count').textContent = `共 ${filtered.length} 条月度绩效`;
   }
+
+  function selectSelfReviewMonth() {
+    const month = selfReviewMonth.value;
+    if (!selfReviewMonth.validity.valid || month === activeDraftMonth) return;
+    if (activeDraftMonth) selfReviewDrafts.set(activeDraftMonth, selfReviewInput.value);
+    activeDraftMonth = month;
+    const employee = database[selfReviewTarget.mode].find(item => item.id === selfReviewTarget.id);
+    const saved = employee?.months[month]?.selfEvaluation ?? '';
+    selfReviewInput.value = selfReviewDrafts.get(month) ?? saved;
+    $('self-review-title').textContent = saved ? '编辑自评' : '填写自评';
+    setError('self-review-error', '');
+    selfReviewInput.removeAttribute('aria-invalid');
+  }
+
+  function openSelfReview(month) {
+    const employee = employeeForRole();
+    if (!employee) return;
+    selfReviewTarget = { id: employee.id, mode };
+    selfReviewDrafts.clear();
+    activeDraftMonth = '';
+    const startMonth = employee.start.slice(0, 7);
+    selfReviewMonth.min = startMonth;
+    selfReviewMonth.value = month ?? (defaultMonth >= startMonth ? defaultMonth : startMonth);
+    $('self-review-context').textContent = `${employee.name} · ${employee.department}`;
+    selectSelfReviewMonth();
+    selfReviewDialog.showModal();
+  }
+
+  $('write-self-review').addEventListener('click', () => openSelfReview());
+  $('history-list').addEventListener('click', event => {
+    const action = event.target.closest('[data-self-review]');
+    if (action) openSelfReview(action.dataset.selfReview);
+  });
+  selfReviewMonth.addEventListener('change', selectSelfReviewMonth);
+  selfReviewInput.addEventListener('input', () => {
+    setError('self-review-error', '');
+    selfReviewInput.removeAttribute('aria-invalid');
+  });
+
+  $('self-review-form').addEventListener('submit', event => {
+    event.preventDefault();
+    selectSelfReviewMonth();
+    const month = selfReviewMonth.value;
+    const selfEvaluation = selfReviewInput.value.trim();
+    if (!selfEvaluation) {
+      setError('self-review-error', '请填写自评内容。');
+      selfReviewInput.setAttribute('aria-invalid', 'true');
+      selfReviewInput.focus();
+      return;
+    }
+    try {
+      persist(latest => {
+        const employee = latest[selfReviewTarget.mode].find(item => item.id === selfReviewTarget.id);
+        if (!employee) throw new Error('Missing employee');
+        if (employee.start.slice(0, 7) > month) throw new RangeError('考核月份早于入职月份，请重新选择。');
+        const previous = employee.months[month];
+        employee.months[month] = { score: null, evaluation: '', ...previous, selfEvaluation };
+      });
+    } catch (error) {
+      setError('self-review-error', error instanceof RangeError ? error.message : '保存失败。请检查浏览器存储后重试，自评内容仍保留。');
+      return;
+    }
+    selfReviewDialog.close();
+    if (historyYear.value && !month.startsWith(historyYear.value)) historyYear.value = '';
+    renderEmployeeRole();
+    render();
+    showToast(`${monthLabel(month)}自评已保存，人事角色可查看`);
+    const savedAction = [...$('history-list').querySelectorAll('[data-self-review]')].find(button => button.dataset.selfReview === month);
+    (savedAction ?? $('write-self-review')).focus({ preventScroll: true });
+  });
 
   historyYear.addEventListener('change', renderEmployeeRole);
   document.querySelectorAll('[data-role]').forEach(button => {

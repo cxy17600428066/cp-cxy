@@ -501,7 +501,381 @@
     $('template-dialog').showModal();
   }
 </script>
-<!-- Review script -->
+<script>
+  'use strict';
+
+  function reviewerLabel(reviewer) {
+    return reviewer.name.trim() ? `${reviewer.name.trim()} · ${reviewer.role}` : reviewer.role;
+  }
+
+  function renderReviewRows() {
+    const reviewer = reviewDraft.reviewers[reviewerIndex];
+    const rows = reviewDraft.template.dimensions.map((dimension, index) => {
+      const row = document.createElement('tr');
+      row.dataset.index = index;
+      const name = node('th', dimension.name);
+      name.scope = 'row';
+      row.append(name);
+      tableText(row, `${decimal.format(weightUnits(dimension.weight) / 100)}%`, 'center');
+      for (const [key] of dimensionFields.slice(2)) tableText(row, dimension[key] || '—', 'copy');
+      const score = node('input', '', 'field center');
+      score.inputMode = 'numeric';
+      score.placeholder = '0–100';
+      score.value = reviewer.scores[index];
+      score.dataset.reviewField = 'scores';
+      score.setAttribute('aria-label', `${dimension.name}的评委打分`);
+      score.setAttribute('aria-describedby', `score-error-${index}`);
+      const error = node('p', '请输入 0–100 的整数', 'error');
+      error.id = `score-error-${index}`;
+      error.hidden = true;
+      row.insertCell().append(score, error);
+      tableText(row, '—', 'center weighted');
+      const comment = node('textarea', '', 'field');
+      comment.value = reviewer.comments[index];
+      comment.placeholder = '填写评语或改进建议';
+      comment.dataset.reviewField = 'comments';
+      comment.setAttribute('aria-label', `${dimension.name}的评语与改进建议`);
+      row.insertCell().append(comment);
+      return row;
+    });
+    $('score-rows').replaceChildren(...rows);
+  }
+
+  function renderSummary(summary) {
+    const head = document.createElement('tr');
+    for (const label of ['评委', ...reviewDraft.template.dimensions.map(item => item.name), '加权总分', '等级']) {
+      const th = node('th', label);
+      th.scope = 'col';
+      head.append(th);
+    }
+    $('summary-head').replaceChildren(head);
+    $('summary-rows').replaceChildren(...summary.reviews.map((review, index) => {
+      const row = document.createElement('tr');
+      tableText(row, reviewerLabel(reviewDraft.reviewers[index]));
+      for (const score of review.scores) tableText(row, score ?? '—');
+      tableText(row, format(review.total === null ? null : review.total / 10000), 'weighted');
+      tableText(row, review.grade || '—');
+      return row;
+    }));
+    const foot = document.createElement('tr');
+    const label = node('th', '平均得分');
+    label.scope = 'row';
+    foot.append(label);
+    for (const mean of summary.means) tableText(foot, format(mean));
+    tableText(foot, format(summary.mean), 'weighted');
+    tableText(foot, summary.grade || '—');
+    $('summary-foot').replaceChildren(foot);
+  }
+
+  function hasReviewChanges() {
+    return Boolean(reviewDraft) && JSON.stringify(reviewDraft) !== reviewBaseline;
+  }
+
+  function updateReviewStatus() {
+    const summary = rollup(reviewDraft);
+    const reviewer = summary.reviews[reviewerIndex];
+    const invalid = reviewDraft.reviewers[reviewerIndex].scores.map((raw, index) => Boolean(raw.trim()) && reviewer.scores[index] === null);
+    for (const [index, row] of Array.from($('score-rows').children).entries()) {
+      const input = row.querySelector('[data-review-field="scores"]');
+      if (invalid[index]) input.setAttribute('aria-invalid', 'true');
+      else input.removeAttribute('aria-invalid');
+      row.querySelector('.error').hidden = !invalid[index];
+      const weighted = reviewer.weighted[index];
+      row.querySelector('.weighted').textContent = format(weighted === null ? null : weighted / 10000);
+    }
+    $('reviewer-total').textContent = format(reviewer.total === null ? null : reviewer.total / 10000);
+    $('reviewer-grade').textContent = reviewer.grade || '待评分';
+    $('review-mean').textContent = format(summary.mean);
+    $('review-grade').textContent = summary.grade ? `${summary.grade} · ${summary.state[0]}` : summary.state[0];
+    $('score-progress').textContent = `已评分 ${summary.rated}/${reviewDraft.reviewers.length} 位评委 · ${summary.filled}/${reviewDraft.reviewers.length * reviewDraft.template.dimensions.length} 项分数`;
+    $('review-save-state').textContent = hasReviewChanges() ? '有未保存的评分或评语' : '已保存到当前浏览器';
+    if (reviewTab === 'summary') renderSummary(summary);
+  }
+
+  function updateReviewTab() {
+    const scoring = reviewTab === 'scoring';
+    $('scoring-scroll').hidden = !scoring;
+    $('summary-scroll').hidden = scoring;
+    $('reviewer-field').hidden = !scoring;
+    $('reviewer-name-field').hidden = !scoring;
+    document.querySelectorAll('[data-review-tab]').forEach(button => button.setAttribute('aria-pressed', button.dataset.reviewTab === reviewTab));
+    $('scoring-title').textContent = scoring ? '述职评分表' : '评委汇总';
+    $('review-hint').textContent = scoring ? '各维度按 0–100 的整数打分，得分按原始精度计算、显示一位小数。'
+      : '已输入分数的评委参与平均，未填写的维度暂不计入该评委总分。';
+    updateReviewStatus();
+  }
+
+  function renderReview() {
+    const person = database.people.find(item => item.id === reviewDraft.personId);
+    $('review-context').textContent = `${person.name} · ${person.department} · ${person.position}`;
+    const info = [['被考评人', person.name], ['部门及岗位', `${person.department} · ${person.position}`], ['述职周期', reviewDraft.cycle], ['考评模板', reviewDraft.template.name]];
+    $('review-meta').replaceChildren(...info.map(([label, value]) => {
+      const item = document.createElement('div');
+      item.append(node('dt', label), node('dd', value));
+      return item;
+    }));
+    const records = recordsFor(person.id);
+    selectOptions($('review-cycle'), records.map(item => [item.cycle, item.id]), reviewDraft.id);
+    selectOptions($('reviewer-choice'), reviewDraft.reviewers.map((reviewer, index) => [reviewer.role, String(index)]), String(reviewerIndex));
+    $('reviewer-name').value = reviewDraft.reviewers[reviewerIndex].name;
+    setMessage('review-error', '');
+    renderReviewRows();
+    updateReviewTab();
+  }
+
+  function openReview(id) {
+    const assessment = database.assessments.find(item => item.id === id);
+    if (!assessment) return;
+    reviewDraft = structuredClone(assessment);
+    reviewBaseline = JSON.stringify(assessment);
+    reviewerIndex = 0;
+    renderReview();
+  }
+
+  function saveReview(quiet = false) {
+    if (!hasReviewChanges()) {
+      if (!quiet) toast('评分已保存在当前浏览器');
+      return true;
+    }
+    try {
+      commit(latest => {
+        const index = latest.assessments.findIndex(item => item.id === reviewDraft.id);
+        if (index < 0 || JSON.stringify(latest.assessments[index]) !== reviewBaseline) throw new RangeError('这份考评已在其他页面更新。请保留本页输入，核对后重新录入。');
+        latest.assessments[index] = structuredClone(reviewDraft);
+      });
+      reviewBaseline = JSON.stringify(reviewDraft);
+      setMessage('review-error', '');
+      updateReviewStatus();
+      if (!quiet) toast('评分和评语已保存');
+      return true;
+    } catch (error) {
+      setMessage('review-error', error instanceof RangeError ? error.message : '保存失败。请检查浏览器存储设置，已填写的内容仍保留。');
+      return false;
+    }
+  }
+
+  function renderEmployee() {
+    const employee = database.people.find(person => person.id === database.employeeRoleId);
+    const records = employee ? recordsFor(employee.id) : [];
+    $('employee-context').textContent = employee ? `${employee.name} · ${employee.department} · ${employee.position}` : '暂无员工档案';
+    $('employee-empty').hidden = Boolean(records.length);
+    $('employee-list').replaceChildren(...records.map(item => {
+      const summary = rollup(item);
+      const card = node('article', '', 'employee-item');
+      const about = node('div');
+      about.append(node('strong', item.cycle), node('p', item.template.name, 'hint'));
+      const result = node('div');
+      result.append(node('strong', '评委平均分'), node('p', summary.mean === null ? '待评分' : `${format(summary.mean)} 分 · ${summary.grade}`));
+      const status = node('div');
+      status.append(node('strong', '考评状态'), tag(...summary.state));
+      card.append(about, result, status);
+      return card;
+    }));
+  }
+
+  function showView(view) {
+    if (currentView === 'review' && view !== 'review' && !saveReview(true)) return;
+    currentView = view;
+    for (const id of views) $(id).hidden = id !== view;
+    document.querySelectorAll('[data-role]').forEach(button => button.setAttribute('aria-pressed', button.dataset.role === (view === 'employee' ? 'employee' : 'hr')));
+    if (view === 'directory') renderDirectory();
+    if (view === 'templates') renderTemplates();
+    if (view === 'employee') renderEmployee();
+    window.scrollTo(0, 0);
+    const button = view === 'directory' && directoryReturn
+      ? Array.from($('people-rows').querySelectorAll('[data-score]')).find(item => item.dataset.score === directoryReturn) : null;
+    (button || $('main')).focus({ preventScroll: true });
+  }
+
+  $('person-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const fields = Object.fromEntries(Array.from(new FormData(event.target), ([key, value]) => [key, String(value).trim()]));
+    if (!fields.name || !fields.department || !fields.position) {
+      setMessage('person-error', '请填写员工姓名、部门和岗位。');
+      return;
+    }
+    const id = personTarget || crypto.randomUUID();
+    try {
+      commit(latest => {
+        const person = latest.people.find(item => item.id === id);
+        if (person) Object.assign(person, fields);
+        else latest.people.unshift({ id, ...fields });
+        if (!latest.employeeRoleId) latest.employeeRoleId = id;
+      });
+    } catch {
+      setMessage('person-error', '保存失败。请检查浏览器存储设置后重试。');
+      return;
+    }
+    $('person-dialog').close();
+    $('search-name').value = '';
+    $('filter-department').value = '';
+    renderDirectory();
+    toast(personTarget ? '员工档案已更新' : '员工已添加，可分配考评模板');
+    Array.from($('people-rows').querySelectorAll('[data-assign]')).find(button => button.dataset.assign === id)?.focus();
+  });
+
+  $('assignment-template').addEventListener('change', updateAssignmentPreview);
+  $('assignment-cycle').addEventListener('input', () => setMessage('assignment-error', ''));
+  $('assignment-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const cycle = $('assignment-cycle').value.trim();
+    if (!cycle) {
+      setMessage('assignment-error', '请填写述职周期。');
+      return;
+    }
+    let assessmentId;
+    let changed = false;
+    try {
+      commit(latest => {
+        const template = latest.templates.find(item => item.id === $('assignment-template').value);
+        if (!template || !latest.people.some(item => item.id === assignmentTarget)) throw new RangeError('员工或模板已更新，请重新选择。');
+        const key = value => value.normalize('NFKC').replace(/\s+/g, '').toLocaleLowerCase('zh-CN');
+        const index = latest.assessments.findIndex(item => item.personId === assignmentTarget && key(item.cycle) === key(cycle));
+        const existing = latest.assessments[index];
+        if (existing) {
+          assessmentId = existing.id;
+          if (JSON.stringify(existing.template) === JSON.stringify(template)) return;
+          if (existing.reviewers.some(reviewer => [reviewer.name, ...reviewer.scores, ...reviewer.comments].some(value => value.trim()))) {
+            throw new RangeError('该周期已有评分、评语或评委信息。可从人员列表继续评分，或填写其他述职周期。');
+          }
+          latest.assessments[index] = newAssessment(assessmentId, assignmentTarget, existing.cycle, template);
+        } else {
+          assessmentId = crypto.randomUUID();
+          latest.assessments.push(newAssessment(assessmentId, assignmentTarget, cycle, template));
+        }
+        changed = true;
+      });
+    } catch (error) {
+      setMessage('assignment-error', error instanceof RangeError ? error.message : '分配失败。请检查浏览器存储设置后重试。');
+      return;
+    }
+    $('assignment-dialog').close();
+    renderDirectory();
+    const score = Array.from($('people-rows').querySelectorAll('[data-score]')).find(button => button.dataset.score === assessmentId);
+    if (score) score.focus();
+    else {
+      directoryReturn = null;
+      reviewTab = 'scoring';
+      openReview(assessmentId);
+      showView('review');
+    }
+    toast(changed ? '模板已分配，可进入评分' : '该周期已分配此模板');
+  });
+
+  $('template-rows').addEventListener('input', event => {
+    const field = event.target.dataset.field;
+    if (!field) return;
+    const index = Number(event.target.closest('tr').dataset.index);
+    templateDraft.dimensions[index][field] = event.target.value;
+    if (field === 'weight') updateTemplateWeights();
+    setMessage('template-error', '');
+  });
+  $('template-rows').addEventListener('click', event => {
+    const button = event.target.closest('[data-remove-dimension]');
+    if (!button) return;
+    templateDraft.dimensions.splice(Number(button.dataset.removeDimension), 1);
+    renderTemplateRows();
+    $('add-dimension').focus();
+  });
+  $('add-dimension').addEventListener('click', () => {
+    templateDraft.dimensions.push(Object.fromEntries(dimensionFields.map(([key]) => [key, ''])));
+    renderTemplateRows();
+    $('template-rows').lastElementChild.querySelector('input').focus();
+  });
+  $('template-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const name = $('template-name').value.trim();
+    const rows = templateDraft.dimensions.map(dimension => Object.fromEntries(Object.entries(dimension).map(([key, value]) => [key, value.trim()])));
+    if (!name || !rows.length || rows.some(row => !row.name)) {
+      setMessage('template-error', '请填写模板名称和每项评分维度的名称。');
+      return;
+    }
+    const weights = rows.map(row => weightUnits(row.weight));
+    if (weights.some(weight => weight === null) || weights.reduce((total, weight) => total + weight, 0) !== 10000) {
+      setMessage('template-error', '每项权重需在 0–100% 之间，最多两位小数，合计须为 100%。');
+      return;
+    }
+    try {
+      commit(latest => {
+        const index = latest.templates.findIndex(item => item.id === templateDraft.id);
+        if (templateBaseline && (index < 0 || JSON.stringify(latest.templates[index]) !== templateBaseline)) throw new RangeError('模板已在其他页面更新，请重新打开核对。');
+        const saved = { id: templateDraft.id, name, dimensions: rows };
+        if (index === -1) latest.templates.push(saved);
+        else latest.templates[index] = saved;
+      });
+    } catch (error) {
+      setMessage('template-error', error instanceof RangeError ? error.message : '模板保存失败，请检查浏览器存储设置后重试。');
+      return;
+    }
+    $('template-dialog').close();
+    renderTemplates();
+    toast('考评模板已保存，可分配给员工');
+    Array.from($('template-list').querySelectorAll('[data-template]')).find(button => button.dataset.template === templateDraft.id)?.focus();
+  });
+
+  $('search-name').addEventListener('input', renderDirectory);
+  $('filter-department').addEventListener('change', renderDirectory);
+  $('clear-filters').addEventListener('click', clearFilters);
+  $('clear-empty').addEventListener('click', clearFilters);
+  $('add-person').addEventListener('click', () => openPerson());
+  $('open-templates').addEventListener('click', () => showView('templates'));
+  $('create-template').addEventListener('click', () => openTemplate());
+  $('template-list').addEventListener('click', event => {
+    const button = event.target.closest('[data-template]');
+    if (button) openTemplate(database.templates.find(item => item.id === button.dataset.template));
+  });
+  $('people-rows').addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const { person, assign, score } = button.dataset;
+    if (person) openPerson(database.people.find(item => item.id === person));
+    if (assign) openAssignment(database.people.find(item => item.id === assign));
+    if (score) {
+      directoryReturn = score;
+      reviewTab = 'scoring';
+      openReview(score);
+      showView('review');
+    }
+  });
+  document.querySelectorAll('[data-directory]').forEach(button => button.addEventListener('click', () => showView('directory')));
+  document.querySelectorAll('[data-role]').forEach(button => button.addEventListener('click', () => showView(button.dataset.role === 'hr' ? 'directory' : 'employee')));
+  document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
+  document.querySelectorAll('[data-review-tab]').forEach(button => button.addEventListener('click', () => {
+    reviewTab = button.dataset.reviewTab;
+    updateReviewTab();
+  }));
+  $('review-cycle').addEventListener('change', event => {
+    const id = event.target.value;
+    if (saveReview(true)) openReview(id);
+    else event.target.value = reviewDraft.id;
+  });
+  $('reviewer-choice').addEventListener('change', event => {
+    reviewerIndex = Number(event.target.value);
+    $('reviewer-name').value = reviewDraft.reviewers[reviewerIndex].name;
+    renderReviewRows();
+    updateReviewStatus();
+  });
+  $('reviewer-name').addEventListener('input', event => {
+    reviewDraft.reviewers[reviewerIndex].name = event.target.value;
+    updateReviewStatus();
+  });
+  $('score-rows').addEventListener('input', event => {
+    const key = event.target.dataset.reviewField;
+    if (!key) return;
+    const index = Number(event.target.closest('tr').dataset.index);
+    reviewDraft.reviewers[reviewerIndex][key][index] = event.target.value;
+    updateReviewStatus();
+  });
+  $('save-review').addEventListener('click', () => saveReview());
+  window.addEventListener('beforeunload', event => {
+    if (hasReviewChanges()) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  });
+  renderDirectory();
+</script>
+<!-- Export script -->
 <!-- Workbook library -->
 </body>
 </html>

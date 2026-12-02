@@ -371,6 +371,42 @@
     return `${year} 年 ${Number(number)} 月`;
   }
 
+  function updateMonthSelection() {
+    const count = draftMonths.size;
+    $('month-draft-count').textContent = count ? `已选 ${count} 个月份` : '请至少选择一个月份';
+    $('month-draft-values').hidden = !count;
+    $('month-draft-values').textContent = [...draftMonths].sort().reverse().map(monthLabel).join('、');
+    $('apply-months').disabled = !count;
+  }
+
+  function renderMonthOptions() {
+    const year = monthYear.value;
+    const valid = monthYear.validity.valid && /^\d{4}$/.test(year);
+    $('month-fields').hidden = !valid;
+    $('month-fields').disabled = !valid;
+    if (!valid) return;
+    $('month-legend').textContent = `${year} 年月份`;
+    monthOptions.replaceChildren(...Array.from({ length: 12 }, (_, index) => {
+      const number = index + 1;
+      const option = element('label', '', 'month-option');
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.value = `${year}-${String(number).padStart(2, '0')}`;
+      checkbox.checked = draftMonths.has(checkbox.value);
+      option.append(checkbox, `${number} 月`);
+      return option;
+    }));
+  }
+
+  function openMonths() {
+    draftMonths = new Set(selectedMonths);
+    monthYear.value = selectedMonths[0].slice(0, 4);
+    renderMonthOptions();
+    updateMonthSelection();
+    monthDialog.showModal();
+    (monthOptions.querySelector(':checked') ?? monthYear).focus();
+  }
+
   function makeDemo() {
     const employees = [
       ['林语晴', 29, '女', '产品部', '产品经理', '2022-06-13', 94.5, '完成新品需求评审，并协调各团队按期交付。下月可补充上线后的用户反馈。'],
@@ -440,8 +476,8 @@
     return node;
   }
 
-  function rowFor(employee) {
-    const record = employee.months[selectedMonth];
+  function rowFor(employee, month, showMonth) {
+    const record = employee.months[month];
     const row = document.createElement('tr');
     const name = document.createElement('button');
     name.type = 'button';
@@ -464,6 +500,7 @@
       row.insertCell().append(text);
     });
     row.insertCell().append(element('span', employee.start, 'numeric'));
+    if (showMonth) row.insertCell().append(element('span', monthLabel(month), 'numeric'));
     const hasScore = Number.isFinite(record?.score);
     row.insertCell().append(element('span', hasScore ? numberFormatter.format(record.score) : '未录入', hasScore ? 'score-value numeric' : 'muted'));
     row.insertCell().append(element('span', record?.evaluation ? '已评价' : '待评价', record?.evaluation ? 'review-state done' : 'review-state'));
@@ -472,14 +509,17 @@
     const action = element('button', label, 'text-button');
     action.type = 'button';
     action.dataset.performance = employee.id;
-    action.setAttribute('aria-label', `${label} ${employee.name} 的月度绩效`);
+    action.dataset.month = month;
+    action.setAttribute('aria-label', `${label} ${employee.name} ${monthLabel(month)}的绩效`);
     row.insertCell().append(action);
     return row;
   }
 
   function render() {
     const employees = database[mode];
-    const eligible = employees.filter(employee => employee.start.slice(0, 7) <= selectedMonth);
+    const showMonth = selectedMonths.length > 1;
+    const monthSummary = showMonth ? `已选 ${selectedMonths.length} 个月份` : monthLabel(selectedMonths[0]);
+    const eligible = employees.filter(employee => employee.start.slice(0, 7) <= selectedMonths[0]);
     const departments = [...new Set(eligible.map(employee => employee.department))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
     const priorDepartment = department.value;
     department.replaceChildren(new Option('全部部门', ''), ...departments.map(value => new Option(value)));
@@ -490,25 +530,43 @@
       return matchesSearch && (!department.value || employee.department === department.value);
     });
 
-    const records = eligible.map(employee => employee.months[selectedMonth]);
+    const records = eligible.flatMap(employee => selectedMonths
+      .filter(month => employee.start.slice(0, 7) <= month)
+      .map(month => employee.months[month]));
     const scores = records.map(record => record?.score).filter(Number.isFinite);
     const average = scores.length ? scores.reduce((total, score) => total + score, 0) / scores.length : null;
     $('employee-count').textContent = eligible.length;
     $('average-score').textContent = average === null ? '—' : averageFormatter.format(average);
     $('average-unit').hidden = average === null;
     $('evaluation-count').textContent = records.filter(record => record?.evaluation).length;
+    $('evaluation-unit').textContent = showMonth ? '条' : '人';
+    $('average-help').textContent = showMonth ? '平均得分按所选月份已录入的各月得分计算' : '平均得分按当月已录入得分的员工计算';
 
     document.querySelectorAll('[data-mode]').forEach(button => button.setAttribute('aria-pressed', button.dataset.mode === mode));
     $('data-note').textContent = mode === 'demo'
       ? '当前展示虚构的示例数据。可以切换到“我的记录”录入自己的数据。'
       : '员工档案和绩效保存在当前浏览器。请使用同一浏览器和文件路径重新打开。';
-    $('period-summary').textContent = `${monthLabel(selectedMonth)} · ${mode === 'demo' ? '示例数据' : '我的记录'}`;
+    $('month-trigger-text').textContent = monthSummary;
+    const visibleMonths = selectedMonths.length <= 3 ? selectedMonths.map(monthLabel).join('、') : monthSummary;
+    $('period-summary').textContent = `${visibleMonths} · ${mode === 'demo' ? '示例数据' : '我的记录'}`;
     $('clear-filters').hidden = !keyword && !department.value;
-    $('rows').replaceChildren(...filtered.map(rowFor));
+    $('performance-table').classList.toggle('has-months', showMonth);
+    $('month-column').hidden = !showMonth;
+    $('month-heading').hidden = !showMonth;
+    const rows = document.createDocumentFragment();
+    let rowCount = 0;
+    filtered.forEach(employee => {
+      selectedMonths.forEach(month => {
+        if (employee.start.slice(0, 7) > month) return;
+        rows.append(rowFor(employee, month, showMonth));
+        rowCount++;
+      });
+    });
+    $('rows').replaceChildren(rows);
     $('table-scroll').hidden = !filtered.length;
     $('scroll-hint').hidden = !filtered.length;
     $('empty').hidden = Boolean(filtered.length);
-    $('row-count').textContent = `显示 ${filtered.length} 人，共 ${eligible.length} 人`;
+    $('row-count').textContent = `显示 ${filtered.length} 人，共 ${eligible.length} 人${showMonth ? ` · ${rowCount} 条月度明细` : ''}`;
 
     if (!filtered.length) {
       let title = '暂无员工档案';
@@ -550,21 +608,22 @@
     employeeDialog.showModal();
   }
 
-  function openPerformance(employee) {
-    performanceTarget = { id: employee.id, month: selectedMonth };
-    const record = employee.months[selectedMonth];
+  function openPerformance(employee, month) {
+    performanceTarget = { id: employee.id, month };
+    const record = employee.months[month];
     performanceForm.reset();
     setError('performance-error', '');
     $('score').removeAttribute('aria-invalid');
     $('performance-title').textContent = record ? '查看与编辑绩效' : '录入月度绩效';
-    $('performance-context').textContent = `${employee.name} · ${employee.department} · ${monthLabel(selectedMonth)}`;
+    $('performance-context').textContent = `${employee.name} · ${employee.department} · ${monthLabel(month)}`;
     $('score').value = record?.score ?? '';
     $('evaluation').value = record?.evaluation ?? '';
     performanceDialog.showModal();
   }
 
-  function focusRow(key, id) {
-    const button = [...$('rows').querySelectorAll(`[data-${key}]`)].find(item => item.dataset[key] === id);
+  function focusRow(key, id, month) {
+    const button = [...$('rows').querySelectorAll(`[data-${key}]`)]
+      .find(item => item.dataset[key] === id && (!month || item.dataset.month === month));
     (button ?? $('add-employee')).focus({ preventScroll: true });
   }
 
@@ -601,10 +660,7 @@
       return;
     }
     const hiredMonth = fields.start.slice(0, 7);
-    if (hiredMonth > selectedMonth) {
-      selectedMonth = hiredMonth;
-      monthInput.value = selectedMonth;
-    }
+    if (hiredMonth > selectedMonths[0]) selectedMonths = [hiredMonth, ...selectedMonths];
     employeeDialog.close();
     clearFilters();
     showToast(editingId ? '员工档案已更新' : '员工已添加，可以录入绩效了');
@@ -637,8 +693,8 @@
     }
     performanceDialog.close();
     render();
-    showToast('本月绩效已保存');
-    focusRow('performance', performanceTarget.id);
+    showToast(`${monthLabel(performanceTarget.month)}绩效已保存`);
+    focusRow('performance', performanceTarget.id, performanceTarget.month);
   });
 
   performanceForm.addEventListener('input', () => {
@@ -662,10 +718,11 @@
     });
   });
   $('add-employee').addEventListener('click', () => openEmployee());
+  $('choose-months').addEventListener('click', openMonths);
   $('clear-filters').addEventListener('click', () => { clearFilters(); search.focus(); });
   $('empty-action').addEventListener('click', event => {
     if (event.target.textContent === '新增员工') openEmployee();
-    else if (event.target.textContent === '选择月份') monthInput.focus();
+    else if (event.target.textContent === '选择月份') openMonths();
     else { clearFilters(); search.focus(); }
   });
   $('rows').addEventListener('click', event => {
@@ -673,16 +730,27 @@
     if (!button) return;
     const employee = database[mode].find(item => item.id === (button.dataset.employee ?? button.dataset.performance));
     if (button.dataset.employee) openEmployee(employee);
-    else openPerformance(employee);
+    else openPerformance(employee, button.dataset.month);
   });
-  monthInput.value = selectedMonth;
-  monthInput.addEventListener('change', () => {
-    if (!monthInput.checkValidity() || !/^\d{4}-\d{2}$/.test(monthInput.value)) {
-      monthInput.value = selectedMonth;
-      return;
-    }
-    selectedMonth = monthInput.value;
+  monthYear.addEventListener('input', renderMonthOptions);
+  monthOptions.addEventListener('change', event => {
+    if (event.target.checked) draftMonths.add(event.target.value);
+    else draftMonths.delete(event.target.value);
+    updateMonthSelection();
+  });
+  $('current-month').addEventListener('click', () => {
+    draftMonths = new Set([defaultMonth]);
+    monthYear.value = defaultMonth.slice(0, 4);
+    renderMonthOptions();
+    updateMonthSelection();
+  });
+  $('month-form').addEventListener('submit', event => {
+    event.preventDefault();
+    if (!draftMonths.size) return;
+    selectedMonths = [...draftMonths].sort().reverse();
+    monthDialog.close();
     render();
+    $('choose-months').focus({ preventScroll: true });
   });
   search.addEventListener('input', render);
   department.addEventListener('change', render);

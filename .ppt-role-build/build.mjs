@@ -12,8 +12,8 @@ const { makeSpeakerNotesParagraphs, finalizePresentation } = await import(pathTo
 
 const workspaceDir = 'E:/cxy';
 const build = path.join(workspaceDir, '.ppt-role-build');
-const output = path.join(workspaceDir, '99-附件与参考', '生产管理系统岗位宣讲');
-const roles = JSON.parse(await fs.readFile(path.join(build, 'content.json'), 'utf8'));
+const output = path.join(build, 'verified-v2');
+const roles = JSON.parse(await fs.readFile(path.join(build, 'refined.json'), 'utf8'));
 const assets = JSON.parse(await fs.readFile(path.join(build, 'assets.json'), 'utf8'));
 
 const w = 1280;
@@ -142,7 +142,7 @@ async function screenPage(pres, layouts, role, [title,menu,number,steps,reminder
     const y=166+i*135;
     tx(slide, 'Step number',String(i+1).padStart(2,'0'),pos(790,y,40,34),14,role.theme,{bold:true});
     tx(slide, 'Panel heading',label,pos(835,y,389,38),19,ink,{bold:true});
-    tx(slide, 'Step explanation',description,pos(835,y+39,389,86),17,body,{verticalAlignment:'top'});
+    tx(slide, 'Step explanation',description,pos(835,y+39,389,86),17,body,{verticalAlignment:'top',wrap:'none'});
     if (i<steps.length-1) rect(slide,'Step divider',pos(790,y+125,434,1),line);
   }
   tx(slide,'Screenshot caption','手册截图，记录仅供演示',pos(56,569,702,20),10.5,muted);
@@ -172,7 +172,7 @@ async function finish(role, draft, finalPath) {
     explicitTotalSlideCount:role.slides.length+3,
     fontPolicy:{basis:'design',families:[font]},
     verifyArtifactToolImport:true,
-    receiptPath:path.join(build,role.role+'-validation.json'),
+    receiptPath:path.join(build,role.role+'-validation-v2.json'),
   });
 }
 
@@ -198,5 +198,7 @@ for (const role of roles.filter(role=>!process.argv[2] || role.role === process.
     console.log(role.role, pres.slides.items.length, finalPath);
   } else console.log(role.role, pres.slides.items.length, draft);
 }
+
+
 
 

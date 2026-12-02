@@ -177,7 +177,331 @@
 </form></dialog>
 
 <script id="reference-template" type="application/json">null</script>
-<!-- Application script -->
+<script>
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  const reference = JSON.parse($('reference-template').textContent);
+  const storageKey = 'employee-presentation-directory-v1';
+  const year = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', timeZone: 'Asia/Shanghai' }).formatToParts(new Date()).find(part => part.type === 'year').value;
+  const defaultCycle = `${year} 年度`;
+  const decimal = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 });
+  const oneDecimal = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const dimensionFields = [
+    ['name', '评分维度'], ['weight', '权重'], ['criteria', '考察要点'], ['excellent', '优秀标准'],
+    ['good', '良好标准'], ['pass', '合格标准'], ['improve', '待改进标准']
+  ];
+  const demoPeople = [
+    ['林语晴', 29, '女', '产品部', '产品经理', '2022-06-13'], ['周明远', 34, '男', '销售部', '销售总监', '2020-09-07'],
+    ['许然', 31, '女', '人力资源部', '招聘专员', '2021-03-15'], ['陈禹', 27, '男', '技术部', '前端工程师', '2023-04-17'],
+    ['宋书瑶', 32, '女', '财务部', '财务专员', '2020-11-02'], ['程浩', 30, '男', '销售部', '渠道运营', '2022-08-08'],
+    ['顾以宁', 28, '女', '产品部', '用户研究员', '2023-09-11'], ['徐一航', 33, '男', '技术部', '测试工程师', '2021-05-10']
+  ];
+  const referenceTemplate = { id: 'food-sales-director', name: '食品销售总监述职评分表', dimensions: reference.dimensions };
+  const views = ['directory', 'templates', 'review', 'employee'];
+  let currentView = 'directory';
+  let toastTimer;
+  let personTarget = '';
+  let assignmentTarget = '';
+  let templateDraft = null;
+  let templateBaseline = '';
+  let reviewDraft = null;
+  let reviewBaseline = '';
+  let reviewerIndex = 0;
+  let reviewTab = 'scoring';
+  let directoryReturn = null;
+  const initial = initialDatabase();
+  let database = initial;
+
+  function node(tag, text = '', className = '') {
+    const element = document.createElement(tag);
+    element.textContent = text;
+    if (className) element.className = className;
+    return element;
+  }
+
+  function setMessage(id, message) {
+    $(id).textContent = message;
+    $(id).hidden = !message;
+  }
+
+  function toast(message) {
+    clearTimeout(toastTimer);
+    setMessage('toast', message);
+    toastTimer = setTimeout(() => setMessage('toast', ''), 3500);
+  }
+
+  function newAssessment(id, personId, cycle, template) {
+    return {
+      id, personId, cycle,
+      template: structuredClone(template),
+      reviewers: reference.reviewers.map(role => ({
+        role, name: '', scores: template.dimensions.map(() => ''), comments: template.dimensions.map(() => '')
+      }))
+    };
+  }
+
+  function initialDatabase() {
+    let oldPeople = [];
+    try {
+      const old = JSON.parse(localStorage.getItem('employee-monthly-performance-v1'));
+      if (Array.isArray(old?.own)) oldPeople = old.own.filter(person => person?.id && person.name && person.department && person.position).map(person => ({
+        id: person.id, name: person.name, age: person.age ?? '', gender: person.gender ?? '', department: person.department, position: person.position, start: person.start ?? ''
+      }));
+    } catch { /* The directory can be populated manually. */ }
+    const people = oldPeople.length ? oldPeople : demoPeople.map(([name, age, gender, department, position, start], index) => ({
+      id: `demo-${index}`, name, age, gender, department, position, start, sample: true
+    }));
+    const exampleAssessment = newAssessment('demo-assessment', 'demo-1', defaultCycle, referenceTemplate);
+    return {
+      people, templates: [structuredClone(referenceTemplate)],
+      assessments: oldPeople.length ? [] : [exampleAssessment],
+      employeeRoleId: oldPeople.length ? people[0].id : 'demo-1'
+    };
+  }
+
+  function readDatabase() {
+    const raw = localStorage.getItem(storageKey);
+    if (raw === null) return structuredClone(initial);
+    const data = JSON.parse(raw);
+    if (!Array.isArray(data?.people) || !Array.isArray(data?.templates) || !Array.isArray(data?.assessments)) throw new Error('Invalid records');
+    return data;
+  }
+
+  try {
+    database = readDatabase();
+  } catch {
+    setMessage('load-error', '无法读取本机考评记录。请检查浏览器存储设置后重新打开。');
+  }
+
+  function commit(update) {
+    const latest = readDatabase();
+    update(latest);
+    localStorage.setItem(storageKey, JSON.stringify(latest));
+    database = latest;
+    setMessage('load-error', '');
+  }
+
+  function weightUnits(raw) {
+    const text = raw.normalize('NFKC').trim().replace(/%$/, '').trim();
+    if (!/^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/.test(text)) return null;
+    const number = Number(text);
+    return number <= 100 ? Math.round(number * 100) : null;
+  }
+
+  function scoreNumber(raw) {
+    const text = raw.normalize('NFKC').trim();
+    if (!/^\d{1,3}$/.test(text)) return null;
+    const score = Number(text);
+    return score <= 100 ? score : null;
+  }
+
+  function grade(units, count = 1) {
+    if (!count || units === null) return '';
+    if (units >= 900000 * count) return 'A 优秀';
+    if (units >= 800000 * count) return 'B 良好';
+    if (units >= 700000 * count) return 'C 合格';
+    return 'D 待改进';
+  }
+
+  function rollup(assessment) {
+    const weights = assessment.template.dimensions.map(dimension => weightUnits(dimension.weight));
+    const reviews = assessment.reviewers.map(reviewer => {
+      const scores = reviewer.scores.map(scoreNumber);
+      const weighted = scores.map((score, index) => score === null ? null : score * weights[index]);
+      const filled = scores.filter(score => score !== null).length;
+      const total = filled ? weighted.reduce((sum, value) => sum + (value ?? 0), 0) : null;
+      return { scores, weighted, filled, total, grade: grade(total) };
+    });
+    const rated = reviews.filter(reviewer => reviewer.filled);
+    const sum = rated.reduce((total, reviewer) => total + reviewer.total, 0);
+    const filled = rated.reduce((total, reviewer) => total + reviewer.filled, 0);
+    const means = weights.map((_, index) => {
+      const scores = reviews.map(reviewer => reviewer.scores[index]).filter(score => score !== null);
+      return scores.length ? scores.reduce((total, score) => total + score, 0) / scores.length : null;
+    });
+    const state = !filled ? ['待评分', 'assigned'] : filled < weights.length * reviews.length ? ['评分中', 'progress'] : ['已完成', 'complete'];
+    return { reviews, rated: rated.length, filled, means, mean: rated.length ? sum / rated.length / 10000 : null, grade: grade(sum, rated.length), state };
+  }
+
+  const format = value => value === null ? '—' : oneDecimal.format(value);
+  const latestFor = personId => database.assessments.findLast(item => item.personId === personId);
+  const recordsFor = personId => database.assessments.filter(item => item.personId === personId).slice().reverse();
+  const tag = (text, state = '') => node('span', text, `tag ${state}`.trim());
+
+  function selectOptions(control, options, current = '') {
+    control.replaceChildren(...options.map(([label, value]) => new Option(label, value)));
+    if (options.some(([, value]) => value === current)) control.value = current;
+  }
+
+  function tableText(row, text, className = '') {
+    const cell = row.insertCell();
+    if (className) cell.className = className;
+    cell.textContent = text;
+    return cell;
+  }
+
+  function action(text, kind, id, className = 'text-button') {
+    const button = node('button', text, className);
+    button.type = 'button';
+    button.dataset[kind] = id;
+    return button;
+  }
+
+  function personRow(person) {
+    const assessment = latestFor(person.id);
+    const summary = assessment ? rollup(assessment) : null;
+    const row = document.createElement('tr');
+    const name = action('', 'person', person.id, 'person-name');
+    name.setAttribute('aria-label', `编辑${person.name}的员工档案`);
+    const avatar = node('span', Array.from(person.name)[0], 'avatar');
+    avatar.dataset.tone = person.name.codePointAt(0) % 4;
+    avatar.setAttribute('aria-hidden', 'true');
+    const label = node('span', person.name, 'truncate');
+    label.title = person.name;
+    name.append(avatar, label);
+    row.insertCell().append(name);
+    tableText(row, person.age === '' ? '—' : person.age, 'tabular');
+    tableText(row, person.gender || '—');
+    [person.department, person.position, person.start || '—', assessment?.template.name ?? '—', assessment?.cycle ?? '—'].forEach(text => {
+      const value = node('span', text, 'truncate');
+      value.title = text;
+      row.insertCell().append(value);
+    });
+    row.insertCell().append(summary ? tag(...summary.state) : tag('未分配'));
+    tableText(row, summary ? format(summary.mean) : '—', 'tabular');
+    const actions = node('div', '', 'row-actions');
+    const assign = action('分配模板', 'assign', person.id, assessment ? 'text-button' : 'button');
+    assign.setAttribute('aria-label', `为${person.name}分配模板`);
+    actions.append(assign);
+    if (assessment) {
+      const score = action('进入评分', 'score', assessment.id, 'button');
+      score.setAttribute('aria-label', `进入${person.name}的述职评分`);
+      actions.append(score);
+    }
+    row.insertCell().append(actions);
+    return row;
+  }
+
+  function renderDirectory() {
+    const department = $('filter-department');
+    const departments = [...new Set(database.people.map(person => person.department))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
+    selectOptions(department, [['全部部门', ''], ...departments.map(value => [value, value])], department.value);
+    const query = $('search-name').value.trim().toLocaleLowerCase('zh-CN');
+    const people = database.people.filter(person => (!department.value || person.department === department.value)
+      && [person.name, person.position].some(text => text.toLocaleLowerCase('zh-CN').includes(query)));
+    const assigned = database.people.map(person => latestFor(person.id)).filter(Boolean);
+    const statuses = assigned.map(item => rollup(item).state[1]);
+    $('directory-period').replaceChildren(node('span', '可分配模板'), node('strong', `${database.templates.length} 份`));
+    $('people-count').textContent = database.people.length;
+    $('assigned-count').textContent = assigned.length;
+    $('in-progress-count').textContent = statuses.filter(state => state === 'progress').length;
+    $('completed-count').textContent = statuses.filter(state => state === 'complete').length;
+    $('people-rows').replaceChildren(...people.map(personRow));
+    $('directory-scroll').hidden = !people.length;
+    $('people-empty').hidden = Boolean(people.length);
+    $('clear-filters').hidden = !query && !department.value;
+    $('list-count').textContent = `显示 ${people.length} 人，共 ${database.people.length} 人`;
+    $('directory-note').textContent = database.people.some(person => person.sample)
+      ? '含示例员工。考评保存在当前浏览器。' : '考评保存在当前浏览器。';
+  }
+
+  function clearFilters() {
+    $('search-name').value = '';
+    $('filter-department').value = '';
+    renderDirectory();
+    $('search-name').focus();
+  }
+
+  function openPerson(person) {
+    personTarget = person?.id ?? '';
+    const form = $('person-form');
+    form.reset();
+    for (const [key, value] of Object.entries(person ?? {})) {
+      const control = form.elements.namedItem(key);
+      if (control) control.value = value;
+    }
+    $('person-title').textContent = person ? '编辑员工档案' : '新增员工';
+    setMessage('person-error', '');
+    $('person-dialog').showModal();
+  }
+
+  function updateAssignmentPreview() {
+    const template = database.templates.find(item => item.id === $('assignment-template').value);
+    $('assignment-preview').textContent = template ? `${template.dimensions.length} 个评分维度 · ${reference.reviewers.length} 位评委` : '';
+    setMessage('assignment-error', '');
+  }
+
+  function openAssignment(person) {
+    assignmentTarget = person.id;
+    $('assignment-person').textContent = `${person.name} · ${person.department} · ${person.position}`;
+    selectOptions($('assignment-template'), database.templates.map(template => [template.name, template.id]));
+    $('assignment-cycle').value = defaultCycle;
+    updateAssignmentPreview();
+    $('assignment-dialog').showModal();
+  }
+
+  function renderTemplates() {
+    const cards = database.templates.map(template => {
+      const card = node('article', '', 'template-card');
+      card.append(node('h3', template.name), node('p', `${template.dimensions.length} 个评分维度 · ${reference.reviewers.length} 位评委`, 'hint'),
+        node('p', template.dimensions.map(dimension => dimension.name).join('、'), 'hint'));
+      const edit = action('编辑模板', 'template', template.id, 'button');
+      edit.setAttribute('aria-label', `编辑${template.name}`);
+      card.append(edit);
+      return card;
+    });
+    $('template-list').replaceChildren(...cards);
+  }
+
+  function updateTemplateWeights() {
+    const weights = templateDraft.dimensions.map(dimension => weightUnits(dimension.weight));
+    const sum = weights.reduce((total, weight) => total + (weight ?? 0), 0);
+    const valid = weights.length && weights.every(weight => weight !== null) && sum === 10000;
+    const status = $('template-weight');
+    status.textContent = `${weights.length} 个维度 · 权重合计 ${decimal.format(sum / 100)}%${valid ? '' : ' · 保存时需为 100%'}`;
+    status.classList.toggle('error', !valid);
+  }
+
+  function renderTemplateRows() {
+    const rows = templateDraft.dimensions.map((dimension, index) => {
+      const row = document.createElement('tr');
+      row.dataset.index = index;
+      for (const [key, title] of dimensionFields) {
+        const control = document.createElement(key === 'name' || key === 'weight' ? 'input' : 'textarea');
+        control.className = 'field';
+        control.dataset.field = key;
+        control.value = dimension[key];
+        control.setAttribute('aria-label', `第 ${index + 1} 项${title}`);
+        if (key === 'weight') control.inputMode = 'decimal';
+        row.insertCell().append(control);
+      }
+      const remove = action('删除', 'removeDimension', String(index), 'text-button danger');
+      remove.setAttribute('aria-label', `删除第 ${index + 1} 项维度`);
+      row.insertCell().append(remove);
+      return row;
+    });
+    if (!rows.length) {
+      const row = document.createElement('tr');
+      const empty = tableText(row, '暂无评分维度。点击「新增维度」开始配置。', 'empty');
+      empty.colSpan = 8;
+      rows.push(row);
+    }
+    $('template-rows').replaceChildren(...rows);
+    updateTemplateWeights();
+  }
+
+  function openTemplate(template) {
+    templateBaseline = template ? JSON.stringify(template) : '';
+    templateDraft = template ? structuredClone(template) : { id: crypto.randomUUID(), name: '', dimensions: structuredClone(reference.dimensions) };
+    $('template-dialog-title').textContent = template ? '编辑考评模板' : '新建考评模板';
+    $('template-name').value = templateDraft.name;
+    setMessage('template-error', '');
+    renderTemplateRows();
+    $('template-dialog').showModal();
+  }
+</script>
+<!-- Review script -->
 <!-- Workbook library -->
 </body>
 </html>

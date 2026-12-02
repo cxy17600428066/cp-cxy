@@ -239,10 +239,10 @@
 </style>
 <style id="personal-report-style">
   .personal-report { color: #18243c; }
-  .personal-report h2, .personal-report h3, .personal-report p { margin: 0; }
+  .personal-report h1, .personal-report h2, .personal-report h3, .personal-report p { margin: 0; }
   .report-intro { padding: 20px; color: #fff; background: #242d5a; border-radius: 12px; }
   .report-intro p { margin-top: 6px; color: #e0e6fb; overflow-wrap: anywhere; }
-  .report-intro h2 { margin-top: 4px; font-size: 1.5rem; }
+  .report-intro h1, .report-intro h2 { margin-top: 4px; font-size: 1.5rem; }
   .report-list { display: grid; gap: 12px; margin-top: 16px; }
   .report-record, .report-empty { padding: 16px; border: 1px solid #e2e7f0; border-radius: 10px; background: #fff; }
   .report-period { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
@@ -843,7 +843,7 @@
     ['name', ['姓名', '员工姓名']],
     ['department', ['部门', '所属部门']],
     ['month', ['考核月份', '绩效月份', '月份']],
-    ['score', ['月度绩效得分', '绩效得分', '绩效分', '绩效评分', '绩效分数', '得分', '分数']],
+    ['score', ['月度绩效得分', '月度绩效分', '绩效得分', '绩效分', '绩效评分', '绩效分数', '得分', '分数']],
     ['evaluation', ['评价', '绩效评价', '工作评价', '月度评价', '绩效评语', '评语']],
     ['position', ['岗位', '职位', '职务']],
     ['age', ['年龄']],
@@ -879,7 +879,7 @@
     const [year, month] = parts.map(Number);
     const day = parts[2] ? Number(parts[2]) : 0;
     if (year < 1900 || year > 9999 || month < 1 || month > 12) return '';
-    if (!day && !monthOnly) return '';
+    if (!day && (!monthOnly || parts[2])) return '';
     if (day > new Date(Date.UTC(year, month, 0)).getUTCDate()) return '';
     const key = `${year}-${String(month).padStart(2, '0')}`;
     return monthOnly ? key : `${key}-${String(day).padStart(2, '0')}`;
@@ -966,10 +966,11 @@
 
         const nameKey = importIdentity(name);
         const sameName = employeesByName.get(nameKey) ?? [];
+        if (sameName.length > 1 && !departmentName) throw new Error(`“${name}”有同名员工，请补填部门。`);
         let matches = departmentName ? sameName.filter(employee => importIdentity(employee.department) === importIdentity(departmentName)) : sameName;
-        if (matches.length > 1 && position) matches = matches.filter(employee => importIdentity(employee.position) === importIdentity(position));
-        if (matches.length > 1 || (!matches.length && sameName.length && !departmentName)) {
-          throw new Error(`“${name}”有同名员工，请核对部门和岗位。`);
+        if (matches.length > 1) {
+          matches = matches.filter(employee => position && importIdentity(employee.position) === importIdentity(position));
+          if (matches.length !== 1) throw new Error(`“${name}”在所填部门内有同名员工，请核对岗位。`);
         }
 
         let employee = matches[0];
@@ -1090,6 +1091,7 @@
     const file = importFile.files[0];
     importWorkbook = importSource = importPlan = null;
     $('import-sheet-field').hidden = true;
+    $('import-content').removeAttribute('aria-busy');
     setError('import-error', '');
     renderImportPlan();
     if (!file) return;
@@ -1173,12 +1175,12 @@
   const personalDialog = $('personal-dialog');
   const personalEmployee = $('personal-employee');
 
-  function personalReport(employee, sample) {
+  function personalReport(employee, sample, heading = 'h2') {
     const report = element('article', '', 'personal-report');
     const intro = element('header', '', 'report-intro');
     intro.append(
       element('p', sample ? '员工视角 · 示例数据' : '员工视角'),
-      element('h2', `${employee.name}的月度绩效`),
+      element(heading, `${employee.name}的月度绩效`),
       element('p', `${employee.department} · ${employee.position}`)
     );
     const list = element('div', '', 'report-list');
@@ -1187,7 +1189,7 @@
       const card = element('section', '', 'report-record');
       const title = element('div', '', 'report-period');
       title.append(
-        element('h3', monthLabel(month)),
+        element(heading === 'h1' ? 'h2' : 'h3', monthLabel(month)),
         element('span', Number.isFinite(record.score) ? `${numberFormatter.format(record.score)} 分` : '得分未录入', 'report-score')
       );
       card.append(title, element('p', record.evaluation || '暂无工作评价', record.evaluation ? 'report-evaluation' : 'report-evaluation report-muted'));
@@ -1238,7 +1240,7 @@
       + 'main{max-width:760px;margin:auto;padding:24px 16px}' + $('personal-report-style').textContent;
     report.head.prepend(charset, viewport, style);
     const main = report.createElement('main');
-    main.append(personalReport(employee, mode === 'demo'));
+    main.append(personalReport(employee, mode === 'demo', 'h1'));
     report.body.append(main);
     const file = new Blob([`<!doctype html>\n${report.documentElement.outerHTML}`], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(file);

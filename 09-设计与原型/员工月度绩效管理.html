@@ -35,7 +35,6 @@
   .frame { width: min(100% - 64px, 1296px); margin-inline: auto; }
   .topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
   .topbar-inner { min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-  .topbar-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
   .brand { display: flex; align-items: center; gap: 12px; font-weight: 750; letter-spacing: .025em; }
   .brand-mark { display: flex; width: 36px; height: 36px; align-items: end; justify-content: center; gap: 3px; padding-bottom: 9px; border-radius: 10px; background: var(--accent); }
   .brand-mark i { width: 4px; border-radius: 2px; background: #fff; }
@@ -123,6 +122,7 @@
   .button:hover { background: var(--canvas); }
   .button.primary { border-color: var(--accent); background: var(--accent); color: #fff; }
   .button.primary:hover { border-color: var(--accent-hover); background: var(--accent-hover); }
+  .button:disabled, .button:disabled:hover { border-color: var(--line); background: #eef0f6; color: var(--muted); }
   .button .plus { margin-right: 6px; font-size: 1.25rem; line-height: .8; }
   .text-button { min-height: 40px; padding: 4px 0; border: 0; background: transparent; color: var(--accent); font-size: .875rem; font-weight: 700; text-align: left; }
   .text-button:hover { text-decoration: underline; text-underline-offset: 4px; }
@@ -182,7 +182,7 @@
   .month-selection { padding: 10px 12px; border-radius: 8px; background: var(--canvas); font-size: .875rem; }
   .month-selection p + p { margin-top: 4px; }
   .month-values { max-height: 84px; overflow: auto; }
-  .dialog-actions .button:disabled { border-color: var(--line); background: #eef0f6; color: var(--muted); }
+  .export-error { padding: 0 24px 16px; }
   .wide-dialog { width: min(760px, 100% - 24px); }
   .import-tools { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; align-items: center; }
   .import-tools p, .import-hint, .preview-summary { font-size: .875rem; }
@@ -268,15 +268,9 @@
 <header class="topbar">
   <div class="frame topbar-inner">
     <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>绩效工作台</div>
-    <div class="topbar-tools">
-      <div class="switch" role="group" aria-label="选择演示角色">
-        <button type="button" data-role="hr" aria-pressed="true" aria-controls="main">人事角色</button>
-        <button type="button" data-role="employee" aria-pressed="false" aria-controls="employee-main">员工角色</button>
-      </div>
-      <div class="switch" id="data-mode" role="group" aria-label="数据来源">
-        <button type="button" data-mode="demo" aria-pressed="true">示例数据</button>
-        <button type="button" data-mode="own" aria-pressed="false">我的记录</button>
-      </div>
+    <div class="switch" role="group" aria-label="选择演示角色">
+      <button type="button" data-role="hr" aria-pressed="true" aria-controls="main">人事角色</button>
+      <button type="button" data-role="employee" aria-pressed="false" aria-controls="employee-main">员工角色</button>
     </div>
   </div>
 </header>
@@ -302,6 +296,7 @@
       <div><h2 id="list-title">员工绩效明细</h2><p id="period-summary"></p></div>
       <div class="panel-actions">
         <button class="button" type="button" id="open-import" aria-haspopup="dialog">导入 Excel</button>
+        <button class="button" type="button" id="export-excel" title="按当前考核月份和筛选条件导出" disabled>导出 Excel</button>
         <button class="button primary" type="button" id="add-employee"><span class="plus" aria-hidden="true">+</span>新增员工</button>
       </div>
     </div>
@@ -311,6 +306,7 @@
       <select id="department"><option value="">全部部门</option></select>
       <button class="text-button" type="button" id="clear-filters" hidden>清除筛选</button>
     </div>
+    <p class="error export-error" id="export-error" role="alert" hidden></p>
     <p class="scroll-hint" id="scroll-hint">左右滑动表格可查看得分与评价</p>
     <div class="table-scroll" id="table-scroll" tabindex="0" role="region" aria-label="员工绩效表，可横向滚动">
       <table id="performance-table">
@@ -350,13 +346,13 @@
     <ol class="history-list" id="history-list" aria-label="按月份从近到远排列的绩效"></ol>
     <p class="history-empty" id="history-empty" hidden>暂无历史绩效记录。</p>
   </section>
-  <p class="notice">员工角色使用固定演示身份，与人事角色中的示例档案同步。</p>
+  <p class="notice" id="employee-note">员工角色使用固定演示身份。</p>
 </main>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <dialog id="import-dialog" class="wide-dialog" aria-labelledby="import-title" aria-describedby="import-help">
   <form id="import-form">
-    <header class="dialog-head"><h2 id="import-title">导入 Excel 绩效</h2><p class="muted" id="import-help">预览核对后，写入「我的记录」。</p></header>
+    <header class="dialog-head"><h2 id="import-title">导入 Excel 绩效</h2><p class="muted" id="import-help">核对预览后，将得分与评价写入员工档案。</p></header>
     <div class="form-body" id="import-content">
       <div class="import-tools">
         <p class="muted">表头需有姓名，以及绩效得分或评价。</p>
@@ -543,7 +539,7 @@
 
   try {
     database = readDatabase();
-    mode = database.mode;
+    mode = database.own.length ? 'own' : database.mode;
   } catch {
     database = { mode, demo: makeDemo(), own: [] };
     setError('storage-error', '无法读取本机记录。请检查浏览器的本地存储设置后重新打开文件。');
@@ -617,6 +613,20 @@
     return row;
   }
 
+  function matchingEmployees(employees, keyword = search.value.trim().toLocaleLowerCase('zh-CN')) {
+    return employees.filter(employee => {
+      const matchesSearch = [employee.name, employee.position].some(value => value.toLocaleLowerCase('zh-CN').includes(keyword));
+      return matchesSearch && (!department.value || employee.department === department.value);
+    });
+  }
+
+  function performanceEntries(employees) {
+    return employees.flatMap(employee => {
+      const startMonth = employee.start.slice(0, 7);
+      return selectedMonths.filter(month => month >= startMonth).map(month => ({ employee, month }));
+    });
+  }
+
   function render() {
     const employees = database[mode];
     const showMonth = selectedMonths.length > 1;
@@ -627,14 +637,9 @@
     department.replaceChildren(new Option('全部部门', ''), ...departments.map(value => new Option(value)));
     if (departments.includes(priorDepartment)) department.value = priorDepartment;
     const keyword = search.value.trim().toLocaleLowerCase('zh-CN');
-    const filtered = eligible.filter(employee => {
-      const matchesSearch = [employee.name, employee.position].some(value => value.toLocaleLowerCase('zh-CN').includes(keyword));
-      return matchesSearch && (!department.value || employee.department === department.value);
-    });
+    const filtered = matchingEmployees(eligible, keyword);
 
-    const records = eligible.flatMap(employee => selectedMonths
-      .filter(month => employee.start.slice(0, 7) <= month)
-      .map(month => employee.months[month]));
+    const records = performanceEntries(eligible).map(({ employee, month }) => employee.months[month]);
     const scores = records.map(record => record?.score).filter(Number.isFinite);
     const average = scores.length ? scores.reduce((total, score) => total + score, 0) / scores.length : null;
     $('employee-count').textContent = eligible.length;
@@ -644,31 +649,26 @@
     $('evaluation-unit').textContent = showMonth ? '条' : '人';
     $('average-help').textContent = showMonth ? '平均得分按所选月份已录入的各月得分计算' : '平均得分按当月已录入得分的员工计算';
 
-    document.querySelectorAll('[data-mode]').forEach(button => button.setAttribute('aria-pressed', button.dataset.mode === mode));
     $('data-note').textContent = mode === 'demo'
-      ? '当前展示虚构的示例数据。可以切换到“我的记录”录入自己的数据。'
+      ? '当前展示虚构的示例员工。导入 Excel 后，页面会显示已导入的员工明细。'
       : '员工档案和绩效保存在当前浏览器。请使用同一浏览器和文件路径重新打开。';
     $('month-trigger-text').textContent = monthSummary;
     const visibleMonths = selectedMonths.length <= 3 ? selectedMonths.map(monthLabel).join('、') : monthSummary;
-    $('period-summary').textContent = `${visibleMonths} · ${mode === 'demo' ? '示例数据' : '我的记录'}`;
+    $('period-summary').textContent = mode === 'demo' ? `${visibleMonths} · 示例员工` : visibleMonths;
     $('clear-filters').hidden = !keyword && !department.value;
     $('performance-table').classList.toggle('has-months', showMonth);
     $('month-column').hidden = !showMonth;
     $('month-heading').hidden = !showMonth;
     const rows = document.createDocumentFragment();
-    let rowCount = 0;
-    filtered.forEach(employee => {
-      selectedMonths.forEach(month => {
-        if (employee.start.slice(0, 7) > month) return;
-        rows.append(rowFor(employee, month, showMonth));
-        rowCount++;
-      });
-    });
+    const entries = performanceEntries(filtered);
+    for (const { employee, month } of entries) rows.append(rowFor(employee, month, showMonth));
     $('rows').replaceChildren(rows);
+    $('export-excel').disabled = !entries.length;
+    setError('export-error', '');
     $('table-scroll').hidden = !filtered.length;
     $('scroll-hint').hidden = !filtered.length;
     $('empty').hidden = Boolean(filtered.length);
-    $('row-count').textContent = `显示 ${filtered.length} 人，共 ${eligible.length} 人${showMonth ? ` · ${rowCount} 条月度明细` : ''}`;
+    $('row-count').textContent = `显示 ${filtered.length} 人，共 ${eligible.length} 人${showMonth ? ` · ${entries.length} 条月度明细` : ''}`;
 
     if (!filtered.length) {
       let title = '暂无员工档案';
@@ -808,18 +808,6 @@
 
   document.querySelectorAll('[data-cancel]').forEach(button => {
     button.addEventListener('click', () => button.closest('dialog').close());
-  });
-  document.querySelectorAll('[data-mode]').forEach(button => {
-    button.addEventListener('click', () => {
-      if (mode === button.dataset.mode) return;
-      mode = button.dataset.mode;
-      try {
-        persist(latest => { latest.mode = mode; });
-      } catch {
-        setError('storage-error', '本地存储当前不可用。请检查浏览器设置后重试保存。');
-      }
-      clearFilters();
-    });
   });
   $('add-employee').addEventListener('click', () => openEmployee());
   $('choose-months').addEventListener('click', openMonths);

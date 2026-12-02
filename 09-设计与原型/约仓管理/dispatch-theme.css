@@ -202,3 +202,8 @@
 .screen-mode .dock-slots .yard-slot.has-truck>svg{top:42px;height:calc(100% - 68px)}
 .screen-mode .parking-slots .yard-slot>.slot-status{top:2px;left:auto;right:3px;transform:none;font-size:9px;line-height:12px;padding:0 4px}
 @media(max-width:760px){.screen-mode .yard-slot>.slot-status{font-size:9px;padding:0 3px}}
+
+.screen-mode .dispatch-review summary{cursor:pointer;min-height:32px;align-content:center;font-weight:600}
+.screen-mode .dispatch-review article{padding-top:8px;margin-top:8px;border-top:1px solid #6d624b}
+.screen-mode .dispatch-review article button{margin-top:8px;width:100%;padding:4px 8px;min-height:36px;background:#203a4b;border-color:#526a78}
+.screen-mode .dispatch-review article button:hover{background:#20475e}

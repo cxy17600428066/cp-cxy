@@ -12,7 +12,7 @@ const { makeSpeakerNotesParagraphs, finalizePresentation } = await import(pathTo
 
 const workspaceDir = 'E:/cxy';
 const build = path.join(workspaceDir, '.ppt-role-build');
-const output = path.join(build, 'verified-v2');
+const output = path.join(build, 'verified-final');
 const roles = JSON.parse(await fs.readFile(path.join(build, 'refined.json'), 'utf8'));
 const assets = JSON.parse(await fs.readFile(path.join(build, 'assets.json'), 'utf8'));
 
@@ -172,7 +172,7 @@ async function finish(role, draft, finalPath) {
     explicitTotalSlideCount:role.slides.length+3,
     fontPolicy:{basis:'design',families:[font]},
     verifyArtifactToolImport:true,
-    receiptPath:path.join(build,role.role+'-validation-v2.json'),
+    receiptPath:path.join(build,role.role+'-validation-final.json'),
   });
 }
 
@@ -183,9 +183,9 @@ for (const role of roles.filter(role=>!process.argv[2] || role.role === process.
   overview(pres,layouts,role);
   for (const info of role.slides) await screenPage(pres,layouts,role,info);
   exercise(pres,layouts,role);
-  const draft=path.join(build,role.role+'-draft.pptx');
+  const draft=path.join(build,role.role+'-draft-final.pptx');
   await (await PresentationFile.exportPptx(pres)).save(draft);
-  const images=path.join(build,role.role+'-render');
+  const images=path.join(build,role.role+'-render-final');
   await fs.mkdir(images,{recursive:true});
   for (const [i,slide] of pres.slides.items.entries()) {
     const preview=await pres.export({slide,format:'png',scale:1});
@@ -198,6 +198,7 @@ for (const role of roles.filter(role=>!process.argv[2] || role.role === process.
     console.log(role.role, pres.slides.items.length, finalPath);
   } else console.log(role.role, pres.slides.items.length, draft);
 }
+
 
 
 

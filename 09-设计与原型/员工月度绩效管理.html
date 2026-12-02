@@ -255,24 +255,33 @@
   .history-year select { width: auto; min-width: 126px; }
   .history-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
   .history-list { margin: 0; padding: 0; list-style: none; }
-  .history-item { display: grid; grid-template-columns: 145px 110px minmax(0, 1fr); align-items: start; gap: 16px; padding: 16px 24px; border-top: 1px solid var(--line); }
-  .history-period { margin: 2px 0 0; font-size: 1rem; }
-  .history-item p { min-width: 0; }
+  .history-item { display: grid; grid-template-columns: 132px minmax(0, 1fr); align-items: start; gap: 16px; padding: 16px 24px; border-top: 1px solid var(--line); }
+  .history-month { display: grid; justify-items: start; gap: 8px; padding-top: 8px; }
+  .history-period { margin: 0; font-size: 1rem; white-space: nowrap; }
   .history-score { width: fit-content; padding: 4px 9px; border-radius: 6px; background: var(--accent-soft); color: var(--accent-hover); font-size: .875rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .history-score.pending { background: var(--canvas); color: var(--muted); }
-  .history-comments { display: grid; gap: 12px; min-width: 0; }
-  .history-evaluation { color: var(--muted); font-size: .875rem; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .history-evaluation-label { display: block; margin-bottom: 2px; font-size: .875rem; }
-  .self-review-action { justify-self: start; }
+  .history-comments { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; min-width: 0; }
+  .history-comment { min-width: 0; padding: 8px 16px 12px; border: 1px solid var(--line); border-radius: 12px; background: #f7f9fc; }
+  .history-comment.self-comment { border-color: #e3e0fb; background: #f7f6ff; }
+  .history-comment-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; min-height: 36px; margin-bottom: 4px; }
+  .history-item:has(.self-review-action) .history-comment-head { min-height: 40px; }
+  .history-evaluation { color: var(--ink); font-size: .875rem; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .history-evaluation.is-empty { color: var(--muted); }
+  .history-evaluation-label { font-size: .875rem; }
+  .self-comment .history-evaluation-label { color: var(--accent-hover); }
+  .self-review-action { min-height: 40px; border-color: #ded9f5; color: var(--accent); padding: 4px 10px; }
+  .self-review-action:hover { background: var(--accent-soft); }
   .history-empty { padding: 24px; border-top: 1px solid var(--line); color: var(--muted); }
   .history-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
   .history-scroll { min-height: 0; overflow: auto; }
   .history-scroll:focus-visible { outline-offset: -3px; }
   .history-dialog .dialog-head, .history-dialog .dialog-actions { flex: none; }
   .history-dialog .history-item:first-child, .history-dialog .history-empty { border-top: 0; }
-  @media (max-width: 600px) {
-    .history-item { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; padding-inline: 16px; }
-    .history-comments { grid-column: 1 / -1; }
+  @media (max-width: 640px) {
+    .history-item { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-inline: 16px; }
+    .history-month { display: flex; align-items: center; justify-content: space-between; padding: 0; }
+    .history-comments { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .history-item:has(.self-review-action) .history-comment-head { min-height: 36px; }
   }
 </style>
 </head>
@@ -636,31 +645,31 @@
     for (const [month, record] of periods) {
       const hasScore = Number.isFinite(record.score);
       const score = hasScore ? `${numberFormatter.format(record.score)} 分` : '得分未录入';
-      const card = element('li', '', 'history-item');
+      const item = element('li', '', 'history-item');
+      const monthInfo = element('div', '', 'history-month');
+      monthInfo.append(
+        element('h3', monthLabel(month), 'history-period'),
+        element('p', score, hasScore ? 'history-score' : 'history-score pending')
+      );
       const comments = element('div', '', 'history-comments');
-      for (const [label, value] of [['人事评价', record.evaluation], ['员工自评', record.selfEvaluation]]) {
-        const comment = document.createElement('div');
-        comment.append(
-          element('strong', label, 'history-evaluation-label'),
-          element('p', value || '未填写', 'history-evaluation')
-        );
+      for (const [isSelfReview, label, value] of [[false, '人事评价', record.evaluation], [true, '员工自评', record.selfEvaluation]]) {
+        const comment = element('div', '', isSelfReview ? 'history-comment self-comment' : 'history-comment');
+        const heading = element('div', '', 'history-comment-head');
+        heading.append(element('strong', label, 'history-evaluation-label'));
+        if (isSelfReview && canEditSelfReview) {
+          const actionLabel = value ? '编辑自评' : '填写自评';
+          const action = element('button', actionLabel, 'button self-review-action');
+          action.type = 'button';
+          action.dataset.selfReview = month;
+          action.setAttribute('aria-haspopup', 'dialog');
+          action.setAttribute('aria-label', `${actionLabel} · ${monthLabel(month)}`);
+          heading.append(action);
+        }
+        comment.append(heading, element('p', value || '未填写', value ? 'history-evaluation' : 'history-evaluation is-empty'));
         comments.append(comment);
       }
-      if (canEditSelfReview) {
-        const label = record.selfEvaluation ? '编辑自评' : '填写自评';
-        const action = element('button', label, 'text-button self-review-action');
-        action.type = 'button';
-        action.dataset.selfReview = month;
-        action.setAttribute('aria-haspopup', 'dialog');
-        action.setAttribute('aria-label', `${label} · ${monthLabel(month)}`);
-        comments.append(action);
-      }
-      card.append(
-        element('h3', monthLabel(month), 'history-period'),
-        element('p', score, hasScore ? 'history-score' : 'history-score pending'),
-        comments
-      );
-      rows.append(card);
+      item.append(monthInfo, comments);
+      rows.append(item);
     }
     list.replaceChildren(rows);
     empty.hidden = Boolean(periods.length);

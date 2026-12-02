@@ -66,6 +66,7 @@
   .tag{display:inline-block;padding:3px 8px;border-radius:6px;color:var(--muted);background:#edf0f6;white-space:nowrap}.tag.assigned{color:#3845a3;background:#ebeeff}.tag.progress{color:#77520b;background:#fff3d7}.tag.complete{color:#11614a;background:#e0f4eb}
   .row-actions{display:flex;align-items:center;gap:12px}.row-actions .button{min-height:36px;padding-inline:9px}.row-actions .text-button{min-height:40px}
   .panel-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:12px 20px;border-top:1px solid var(--line)}
+  .scroll-hint{display:none;padding:0 20px 10px}
   .empty{padding:36px 18px;color:var(--muted);text-align:center}.empty p+p{margin-top:6px}
   .sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
   .skip{position:absolute;top:8px;left:8px;z-index:3;padding:8px;background:#fff;color:var(--brand);transform:translateY(-150%)}.skip:focus{transform:none}
@@ -87,6 +88,8 @@
   .summary-table{min-width:720px}.summary-table td:not(:first-child),.summary-table th:not(:first-child){text-align:center;font-variant-numeric:tabular-nums}.summary-table tfoot{background:var(--soft);font-weight:750}.summary-table td:first-child{max-width:180px;overflow-wrap:anywhere}
   .employee-list{display:grid;gap:10px;padding:0 20px 20px}.employee-item{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:12px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#f8f9ff;overflow-wrap:anywhere}.employee-item strong{display:block;margin-bottom:2px}
   .toast{position:fixed;z-index:3;right:20px;bottom:20px;max-width:calc(100% - 40px);padding:10px 14px;border:1px solid #bae0d1;border-radius:9px;background:#edf9f4;color:#145a44;box-shadow:0 3px 14px #16264720;font-size:.875rem;font-weight:700}
+  @media(max-width:1318px){.scroll-hint.scoring-hint{display:block}}
+  @media(max-width:1218px){.scroll-hint.directory-hint{display:block}}
   @media(max-width:900px){.frame{width:calc(100% - 32px)}.template-list{grid-template-columns:repeat(2,minmax(0,1fr))}.review-meta{grid-template-columns:repeat(2,minmax(0,1fr))}}
   @media(max-width:600px){main{padding-top:14px}.topbar-inner{min-height:64px}.brand{gap:6px;font-size:.875rem}.switch button{padding-inline:7px}.hero{align-items:start;flex-direction:column;min-height:0;gap:16px;padding:20px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.template-list,.employee-item{grid-template-columns:minmax(0,1fr)}.fields-grid{gap:10px}.panel-head,.filters,.panel-foot,.review-meta,.review-toolbar{padding-inline:14px}}
 </style>
@@ -108,6 +111,7 @@
     <section class="panel" aria-labelledby="people-title">
       <header class="panel-head"><div><h2 id="people-title">人员列表</h2><p class="hint">列表展示每位员工最近分配的考评。</p></div><div class="actions"><button class="button" id="open-templates" type="button">考评模板</button><button class="button primary" id="add-person" type="button">＋ 新增员工</button></div></header>
       <div class="filters" role="search" aria-label="筛选人员"><label class="sr" for="search-name">搜索姓名或岗位</label><input type="search" class="field" id="search-name" placeholder="搜索姓名或岗位"><label class="sr" for="filter-department">筛选部门</label><select class="field" id="filter-department"></select><button type="button" class="text-button" id="clear-filters" hidden>清除筛选</button></div>
+      <p class="hint scroll-hint directory-hint" id="directory-scroll-hint">左右滑动表格可查看模板分配和评分入口。</p>
       <div class="scroll" id="directory-scroll" tabindex="0" role="region" aria-label="人员列表，可横向滚动">
         <table class="directory-table"><colgroup><col style="width:12%"><col style="width:54px"><col style="width:54px"><col style="width:10%"><col style="width:11%"><col style="width:106px"><col style="width:15%"><col style="width:112px"><col style="width:98px"><col style="width:80px"><col style="width:174px"></colgroup>
           <thead><tr><th scope="col">姓名</th><th scope="col">年龄</th><th scope="col">性别</th><th scope="col">部门</th><th scope="col">岗位</th><th scope="col">入职时间</th><th scope="col">考评模板</th><th scope="col">述职周期</th><th scope="col">考评状态</th><th scope="col">平均分</th><th scope="col">操作</th></tr></thead>
@@ -130,6 +134,7 @@
     <section class="panel" aria-labelledby="scoring-title">
       <header class="panel-head"><div><h2 id="scoring-title">述职评分表</h2><p class="hint" id="review-hint">各维度按 0–100 的整数打分。空白维度暂不计分。</p></div><div class="switch" role="group" aria-label="选择评分视图"><button type="button" data-review-tab="scoring" aria-pressed="true">评分表</button><button type="button" data-review-tab="summary" aria-pressed="false">评委汇总</button></div></header>
       <div class="review-toolbar"><div class="form-field"><label for="review-cycle">考评记录</label><select id="review-cycle" class="field"></select></div><div class="form-field" id="reviewer-field"><label for="reviewer-choice">当前评委</label><select id="reviewer-choice" class="field"></select></div><div class="form-field" id="reviewer-name-field"><label for="reviewer-name">评委姓名</label><input id="reviewer-name" class="field" type="text" placeholder="选填姓名" maxlength="40"></div></div>
+      <p class="hint scroll-hint scoring-hint" id="scoring-scroll-hint">左右滑动表格可查看各档标准、打分及评语。</p>
       <div class="scroll" id="scoring-scroll" tabindex="0" role="region" aria-label="述职评分表，可横向滚动">
         <table class="rubric-table"><colgroup><col style="width:126px"><col style="width:68px"><col style="width:146px"><col style="width:146px"><col style="width:146px"><col style="width:146px"><col style="width:146px"><col style="width:75px"><col style="width:78px"><col style="width:158px"></colgroup><thead><tr><th scope="col">评分维度</th><th scope="col" class="center">权重</th><th scope="col">考察要点</th><th scope="col">优秀<small>90–100 分</small></th><th scope="col">良好<small>75–89 分</small></th><th scope="col">合格<small>60–74 分</small></th><th scope="col">待改进<small>60 分以下</small></th><th scope="col" class="center">评委打分</th><th scope="col" class="center">加权得分</th><th scope="col">评语与改进建议</th></tr></thead><tbody id="score-rows"></tbody><tfoot><tr><th scope="row" colspan="7">当前评委加权总分</th><td></td><td id="reviewer-total" class="center"></td><td id="reviewer-grade"></td></tr></tfoot></table>
       </div>
@@ -376,18 +381,20 @@
       const scores = reviewer.scores.map(scoreNumber);
       const weighted = scores.map((score, index) => score === null ? null : score * weights[index]);
       const filled = scores.filter(score => score !== null).length;
+      const invalid = reviewer.scores.filter((score, index) => score.trim() && scores[index] === null).length;
       const total = filled ? weighted.reduce((sum, value) => sum + (value ?? 0), 0) : null;
-      return { scores, weighted, filled, total, grade: grade(total) };
+      return { scores, weighted, filled, invalid, total, grade: grade(total) };
     });
     const rated = reviews.filter(reviewer => reviewer.filled);
     const sum = rated.reduce((total, reviewer) => total + reviewer.total, 0);
     const filled = rated.reduce((total, reviewer) => total + reviewer.filled, 0);
+    const invalid = reviews.reduce((total, reviewer) => total + reviewer.invalid, 0);
     const means = weights.map((_, index) => {
       const scores = reviews.map(reviewer => reviewer.scores[index]).filter(score => score !== null);
       return scores.length ? scores.reduce((total, score) => total + score, 0) / scores.length : null;
     });
     const state = !filled ? ['待评分', 'assigned'] : filled < weights.length * reviews.length ? ['评分中', 'progress'] : ['已完成', 'complete'];
-    return { reviews, rated: rated.length, filled, means, mean: rated.length ? sum / rated.length / 10000 : null, grade: grade(sum, rated.length), state };
+    return { reviews, rated: rated.length, filled, invalid, means, mean: rated.length ? sum / rated.length / 10000 : null, grade: grade(sum, rated.length), state };
   }
 
   const format = value => value === null ? '—' : oneDecimal.format(value);
@@ -465,6 +472,7 @@
     $('completed-count').textContent = statuses.filter(state => state === 'complete').length;
     $('people-rows').replaceChildren(...people.map(personRow));
     $('directory-scroll').hidden = !people.length;
+    $('directory-scroll-hint').hidden = !people.length;
     $('people-empty').hidden = Boolean(people.length);
     $('clear-filters').hidden = !query && !department.value;
     $('list-count').textContent = `显示 ${people.length} 人，共 ${database.people.length} 人`;
@@ -653,7 +661,9 @@
     $('reviewer-grade').textContent = reviewer.grade || '待评分';
     $('review-mean').textContent = format(summary.mean);
     $('review-grade').textContent = summary.grade ? `${summary.grade} · ${summary.state[0]}` : summary.state[0];
-    $('score-progress').textContent = `已评分 ${summary.rated}/${reviewDraft.reviewers.length} 位评委 · ${summary.filled}/${reviewDraft.reviewers.length * reviewDraft.template.dimensions.length} 项分数`;
+    const scoreProgress = $('score-progress');
+    scoreProgress.textContent = `已评分 ${summary.rated}/${reviewDraft.reviewers.length} 位评委 · ${summary.filled}/${reviewDraft.reviewers.length * reviewDraft.template.dimensions.length} 项分数${summary.invalid ? ` · ${summary.invalid} 项分数待修正` : ''}`;
+    scoreProgress.classList.toggle('error', Boolean(summary.invalid));
     $('review-save-state').textContent = hasReviewChanges() ? '有未保存的评分或评语' : '已保存到当前浏览器';
     if (reviewTab === 'summary') renderSummary(summary);
   }
@@ -661,13 +671,14 @@
   function updateReviewTab() {
     const scoring = reviewTab === 'scoring';
     $('scoring-scroll').hidden = !scoring;
+    $('scoring-scroll-hint').hidden = !scoring;
     $('summary-scroll').hidden = scoring;
     $('reviewer-field').hidden = !scoring;
     $('reviewer-name-field').hidden = !scoring;
     document.querySelectorAll('[data-review-tab]').forEach(button => button.setAttribute('aria-pressed', button.dataset.reviewTab === reviewTab));
     $('scoring-title').textContent = scoring ? '述职评分表' : '评委汇总';
     $('review-hint').textContent = scoring ? '各维度按 0–100 的整数打分，得分按原始精度计算、显示一位小数。'
-      : '已输入分数的评委参与平均，未填写的维度暂不计入该评委总分。';
+      : '已输入分数的评委参与平均。按原始精度定级，结果显示一位小数。';
     updateReviewStatus();
   }
 

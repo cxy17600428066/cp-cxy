@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>员工月度绩效管理</title>
+<style>
+  :root {
+    --canvas: #f4f6fb;
+    --surface: #fff;
+    --ink: #18243c;
+    --muted: #526078;
+    --line: #e2e7f0;
+    --accent: #4741bc;
+    --accent-hover: #352e9b;
+    --accent-soft: #efeeff;
+    --radius: 16px;
+    --shadow: 0 3px 12px #23305008;
+    --focus: #5c51e0;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--ink);
+    font: 1rem/1.55 "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+  [hidden] { display: none !important; }
+  h1, h2, p, dl, dd { margin: 0; }
+  .frame { width: min(100% - 64px, 1296px); margin-inline: auto; }
+  .topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+  .topbar-inner { min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 750; letter-spacing: .025em; }
+  .brand-mark { display: flex; width: 36px; height: 36px; align-items: end; justify-content: center; gap: 3px; padding-bottom: 9px; border-radius: 10px; background: var(--accent); }
+  .brand-mark i { width: 4px; border-radius: 2px; background: #fff; }
+  .brand-mark i:nth-child(1) { height: 7px; }
+  .brand-mark i:nth-child(2) { height: 12px; }
+  .brand-mark i:nth-child(3) { height: 17px; }
+  .switch { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--canvas); }
+  .switch button { min-height: 38px; padding: 4px 14px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--muted); white-space: nowrap; font-size: .875rem; }
+  .switch button:hover { color: var(--accent); }
+  .switch button[aria-pressed="true"] { border-color: var(--line); background: var(--surface); color: var(--accent); box-shadow: var(--shadow); font-weight: 700; }
+  main { padding-block: 28px 40px; }
+  .hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: 176px;
+    padding: 28px 32px;
+    border-radius: 20px;
+    background: linear-gradient(112deg, #172644 8%, #253267 55%, #42378c 100%);
+    color: #fff;
+  }
+  .hero::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 0 42%;
+    background: radial-gradient(ellipse at 87% 92%, #a69eff70 1.1px, transparent 1.6px) 0 0 / 16px 16px;
+    mask-image: linear-gradient(110deg, transparent 10%, #000 92%);
+    content: "";
+  }
+  .hero h1 { font-size: clamp(1.75rem, 3vw, 2.5rem); line-height: 1.25; letter-spacing: .015em; }
+  .hero p { margin-top: 12px; color: #e0e6fb; }
+  .period {
+    display: grid;
+    gap: 8px;
+    min-width: 228px;
+    padding: 12px;
+    border: 1px solid #ffffff48;
+    border-radius: 12px;
+    background: #262858d9;
+  }
+  .period label { color: #eeeefe; }
+  .period input { width: 100%; min-height: 42px; padding-inline: 11px; border: 0; border-radius: 7px; background: #fff; color: #24254f; font-weight: 700; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-block: 20px; }
+  .stat { display: flex; align-items: center; gap: 16px; min-height: 96px; padding: 16px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .stat dt, .period label { font-size: .875rem; }
+  .stat dt { color: var(--muted); }
+  .stat dd { font-size: 1.7rem; line-height: 1.22; font-weight: 750; font-variant-numeric: tabular-nums; }
+  .unit { color: var(--muted); font-weight: 500; font-size: .875rem; margin-left: 5px; }
+  .stat-icon { position: relative; display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; border-radius: 12px; color: #4942ae; background: var(--accent-soft); }
+  .stat-icon.people::before { width: 9px; height: 9px; margin-top: -12px; border: 2px solid currentColor; border-radius: 50%; content: ""; }
+  .stat-icon.people::after { position: absolute; top: 23px; width: 16px; height: 9px; border: 2px solid currentColor; border-radius: 7px 7px 3px 3px; content: ""; }
+  .stat-icon.score { background: #e9f0ff; color: #315eab; }
+  .stat-icon.score::before { width: 17px; height: 16px; border: solid currentColor; border-width: 0 0 2px 2px; content: ""; }
+  .stat-icon.score::after { position: absolute; width: 3px; height: 6px; bottom: 17px; left: 18px; background: currentColor; box-shadow: 4px -3px currentColor, 8px -6px currentColor; content: ""; }
+  .stat-icon.note { background: #e2f5ee; color: #136b50; }
+  .stat-icon.note::before { width: 17px; height: 19px; border: 2px solid currentColor; border-radius: 3px; content: ""; }
+  .stat-icon.note::after { position: absolute; width: 7px; height: 2px; top: 19px; background: currentColor; box-shadow: 0 4px currentColor; content: ""; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+  .panel-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 24px 16px; }
+  h2 { font-size: 1.25rem; line-height: 1.35; }
+  .panel-header p { color: var(--muted); margin-top: 4px; font-size: .875rem; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 0 24px 16px; }
+  .search { position: relative; width: min(100%, 300px); }
+  .search::before { position: absolute; top: 13px; left: 14px; width: 12px; height: 12px; border: 1.7px solid var(--muted); border-radius: 50%; pointer-events: none; content: ""; }
+  .search::after { position: absolute; top: 24px; left: 24px; width: 6px; height: 1.7px; transform: rotate(45deg); background: var(--muted); pointer-events: none; content: ""; }
+  .field, .search input, .toolbar select { width: 100%; min-height: 42px; padding: 8px 12px; border: 1px solid #cbd4e3; border-radius: 8px; background: #fff; font-size: .875rem; }
+  .search input { padding-left: 36px; }
+  .toolbar select { width: auto; min-width: 142px; max-width: min(100%, 260px); }
+  select.field, .toolbar select {
+    appearance: none;
+    padding-right: 34px;
+    background-image: linear-gradient(45deg, transparent 50%, #526078 50%), linear-gradient(135deg, #526078 50%, transparent 50%);
+    background-position: right 16px center, right 11px center;
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
+  }
+  .button { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font-size: .875rem; font-weight: 700; white-space: nowrap; }
+  .button:hover { background: var(--canvas); }
+  .button.primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .button.primary:hover { border-color: var(--accent-hover); background: var(--accent-hover); }
+  .button .plus { margin-right: 6px; font-size: 1.25rem; line-height: .8; }
+  .text-button { min-height: 40px; padding: 4px 0; border: 0; background: transparent; color: var(--accent); font-size: .875rem; font-weight: 700; text-align: left; }
+  .text-button:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .table-scroll { overflow: auto; }
+  table { width: 100%; min-width: 880px; border-collapse: collapse; table-layout: fixed; font-size: .875rem; }
+  th, td { padding: 9px 12px; text-align: left; }
+  th:first-child, td:first-child { padding-left: 24px; }
+  th:last-child, td:last-child { padding-right: 24px; }
+  thead { background: #f5f7fc; color: #3c4a67; }
+  th { padding-block: 12px; border-block: 1px solid var(--line); font-weight: 700; }
+  tbody tr + tr { border-top: 1px solid var(--line); }
+  tbody tr:hover { background: #fafbff; }
+  .name-button { display: flex; max-width: 100%; min-height: 40px; align-items: center; gap: 9px; padding: 0; border: 0; background: none; font-weight: 750; text-align: left; }
+  .name-button:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
+  .avatar { display: grid; flex: 0 0 32px; width: 32px; height: 32px; place-items: center; border-radius: 9px; background: #e9e9fd; color: #434192; }
+  .avatar[data-tone="1"] { background: #e6effd; color: #274f8f; }
+  .avatar[data-tone="2"] { background: #e4f3ee; color: #20664f; }
+  .avatar[data-tone="3"] { background: #f9eaf3; color: #873d69; }
+  .truncate { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .numeric { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .score-value { display: inline-block; min-width: 42px; padding: 3px 6px; border-radius: 6px; background: var(--accent-soft); color: #3c369e; text-align: center; font-weight: 750; }
+  .muted { color: var(--muted); }
+  .table-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; padding: 13px 24px; border-top: 1px solid var(--line); color: var(--muted); font-size: .875rem; }
+  .empty { display: grid; gap: 8px; justify-items: center; padding: 40px 20px; text-align: center; }
+  .empty p { color: var(--muted); }
+  .notice { margin-top: 12px; color: var(--muted); font-size: .875rem; }
+  .error { color: #a02b35; font-size: .875rem; }
+  .storage-error { margin: 16px 0; padding: 12px 16px; border: 1px solid #e8b0b5; border-radius: 8px; background: #fff3f4; }
+  .skip { position: absolute; top: 8px; left: 8px; z-index: 2; padding: 8px; background: #fff; color: var(--accent); transform: translateY(-150%); }
+  .skip:focus { transform: none; }
+  .sr { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  dialog { width: min(520px, 100% - 24px); max-height: calc(100% - 24px); margin: auto; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); box-shadow: 0 16px 64px #15223f45; }
+  dialog::backdrop { background: #1421448c; }
+  .dialog-head { padding: 22px 24px 16px; border-bottom: 1px solid var(--line); }
+  .dialog-head p { margin-top: 6px; font-size: .875rem; overflow-wrap: anywhere; }
+  .form-body { display: grid; gap: 16px; padding: 20px 24px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-field { display: grid; gap: 6px; align-content: start; min-width: 0; font-size: .875rem; }
+  .form-field label { font-weight: 700; }
+  .form-field label span { font-weight: 400; }
+  .field[aria-invalid="true"] { border-color: #a02b35; }
+  textarea.field { min-height: 134px; resize: vertical; }
+  .dialog-actions { display: flex; justify-content: flex-end; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--line); background: #fafbfe; }
+  .toast { position: fixed; z-index: 3; right: 24px; bottom: 24px; max-width: calc(100% - 48px); padding: 12px 16px; border: 1px solid #c1e3d8; border-radius: 10px; background: #edfaf5; color: #155a45; box-shadow: 0 3px 16px #15223f1a; font-weight: 700; font-size: .875rem; }
+  @media (max-width: 760px) {
+    .frame { width: calc(100% - 32px); }
+    main { padding-top: 16px; }
+    .hero { align-items: stretch; flex-direction: column; padding: 24px; }
+    .period { width: min(100%, 260px); min-width: 0; }
+    .hero p { font-size: .875rem; }
+    .stats { gap: 8px; margin-block: 16px; }
+    .stat { flex-direction: column; align-items: start; gap: 8px; min-height: 0; padding: 12px; }
+    .stat-icon { flex-basis: 36px; width: 36px; height: 36px; }
+    .stat-icon.people::after { top: 19px; }
+    .stat-icon.score::after { bottom: 13px; left: 14px; }
+    .stat-icon.note::after { top: 15px; }
+    .stat dd { font-size: 1.375rem; }
+    .panel-header { padding: 16px; }
+    .toolbar { padding: 0 16px 16px; }
+    .search { width: 100%; }
+    .table-footer { padding-inline: 16px; }
+  }
+  @media (max-width: 370px) {
+    .brand { gap: 6px; font-size: .875rem; }
+    .brand-mark { width: 30px; height: 30px; padding-bottom: 6px; }
+    .switch button { padding-inline: 7px; }
+    .stat { padding-inline: 8px; }
+    .stat dt { font-size: .8125rem; }
+    .panel-header { align-items: flex-start; }
+    .form-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到绩效管理</a>
+<header class="topbar">
+  <div class="frame topbar-inner">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>人事工作台</div>
+    <div class="switch" role="group" aria-label="数据来源">
+      <button type="button" data-mode="demo" aria-pressed="true">示例数据</button>
+      <button type="button" data-mode="own" aria-pressed="false">我的记录</button>
+    </div>
+  </div>
+</header>
+<main class="frame" id="main" tabindex="-1">
+  <section class="hero" aria-labelledby="page-title">
+    <div>
+      <h1 id="page-title">员工月度绩效</h1>
+      <p>按月查看员工绩效，录入得分与工作评价。</p>
+    </div>
+    <div class="period">
+      <label for="month">考核月份</label>
+      <input id="month" type="month" min="1900-01" max="9999-12" required>
+    </div>
+  </section>
+  <p id="storage-error" class="storage-error error" role="alert" hidden></p>
+  <dl class="stats" aria-label="所选月份汇总">
+    <div class="stat"><span class="stat-icon people" aria-hidden="true"></span><div><dt>员工人数</dt><dd><span id="employee-count">—</span><span class="unit">人</span></dd></div></div>
+    <div class="stat"><span class="stat-icon score" aria-hidden="true"></span><div><dt>平均绩效得分</dt><dd><span id="average-score">—</span><span class="unit" id="average-unit" hidden>分</span></dd></div></div>
+    <div class="stat"><span class="stat-icon note" aria-hidden="true"></span><div><dt>已录入评价</dt><dd><span id="evaluation-count">—</span><span class="unit">人</span></dd></div></div>
+  </dl>
+  <section class="panel" aria-labelledby="list-title">
+    <div class="panel-header">
+      <div><h2 id="list-title">员工绩效明细</h2><p id="period-summary"></p></div>
+      <button class="button primary" type="button" id="add-employee"><span class="plus" aria-hidden="true">+</span>新增员工</button>
+    </div>
+    <div class="toolbar" role="search" aria-label="筛选员工">
+      <label class="search"><span class="sr">搜索员工姓名或岗位</span><input id="search" type="search" placeholder="搜索员工姓名或岗位" autocomplete="off"></label>
+      <label class="sr" for="department">选择部门</label>
+      <select id="department"><option value="">全部部门</option></select>
+      <button class="text-button" type="button" id="clear-filters" hidden>清除筛选</button>
+    </div>
+    <div class="table-scroll" id="table-scroll" tabindex="0" role="region" aria-label="员工绩效表，可横向滚动">
+      <table>
+        <colgroup><col style="width: 15%"><col style="width: 6%"><col style="width: 6%"><col style="width: 11%"><col style="width: 14%"><col style="width: 12%"><col style="width: 12%"><col style="width: 12%"><col style="width: 12%"></colgroup>
+        <thead><tr><th scope="col">姓名</th><th scope="col">年龄</th><th scope="col">性别</th><th scope="col">部门</th><th scope="col">岗位</th><th scope="col">入职时间</th><th scope="col">月度绩效得分</th><th scope="col">评价状态</th><th scope="col">操作</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="empty" hidden>
+      <strong id="empty-title"></strong><p id="empty-description"></p><button class="button" type="button" id="empty-action"></button>
+    </div>
+    <footer class="table-footer">
+      <span id="row-count" role="status"></span><span>平均得分按当月已录入得分的员工计算</span>
+    </footer>
+  </section>
+  <p class="notice" id="data-note"></p>
+</main>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<dialog id="employee-dialog" aria-labelledby="employee-title">
+  <form id="employee-form">
+    <header class="dialog-head"><h2 id="employee-title">新增员工</h2></header>
+    <div class="form-body">
+      <div class="form-grid">
+        <div class="form-field"><label for="employee-name">姓名</label><input id="employee-name" class="field" name="name" required maxlength="40" autofocus></div>
+        <div class="form-field"><label for="employee-age">年龄</label><input id="employee-age" class="field" name="age" type="number" min="0" max="150" step="1" required></div>
+        <div class="form-field"><label for="employee-gender">性别</label><select id="employee-gender" class="field" name="gender" required><option value="">请选择</option><option>女</option><option>男</option><option>其他</option><option>未填写</option></select></div>
+        <div class="form-field"><label for="employee-department">部门</label><input id="employee-department" class="field" name="department" list="department-options" maxlength="40" required><datalist id="department-options"></datalist></div>
+        <div class="form-field"><label for="employee-position">岗位</label><input id="employee-position" class="field" name="position" maxlength="60" required></div>
+        <div class="form-field"><label for="employee-start">入职时间</label><input id="employee-start" class="field" name="start" type="date" min="1900-01-01" max="9999-12-31" required></div>
+      </div>
+      <p class="error" id="employee-error" role="alert" hidden></p>
+    </div>
+    <footer class="dialog-actions"><button class="button" type="button" data-cancel>取消</button><button class="button primary" type="submit">保存员工</button></footer>
+  </form>
+</dialog>
+
+<dialog id="performance-dialog" aria-labelledby="performance-title" aria-describedby="performance-context">
+  <form id="performance-form">
+    <header class="dialog-head"><h2 id="performance-title">月度绩效</h2><p class="muted" id="performance-context"></p></header>
+    <div class="form-body">
+      <div class="form-field">
+        <label for="score">月度绩效得分 <span class="muted">（0–100 分）</span></label>
+        <input id="score" class="field" name="score" type="number" min="0" max="100" step="0.01" inputmode="decimal" placeholder="请输入得分" autofocus>
+      </div>
+      <div class="form-field">
+        <label for="evaluation">工作评价</label>
+        <textarea id="evaluation" class="field" name="evaluation" maxlength="1000" aria-describedby="evaluation-help" placeholder="可填写本月成果、待改进事项及下一步行动"></textarea>
+        <p class="muted" id="evaluation-help">得分与评价至少填写一项。评价最多 1000 字。</p>
+      </div>
+      <p class="error" id="performance-error" role="alert" hidden></p>
+    </div>
+    <footer class="dialog-actions"><button class="button" type="button" data-cancel>取消</button><button class="button primary" type="submit">保存绩效</button></footer>
+  </form>
+</dialog>
+
+<script>
+  'use strict';
+
+  const storageKey = 'employee-monthly-performance-v1';
+  const monthFormatter = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: '2-digit', timeZone: 'Asia/Shanghai' });
+  const numberFormatter = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 });
+  const averageFormatter = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const $ = id => document.getElementById(id);
+  const monthInput = $('month');
+  const search = $('search');
+  const department = $('department');
+  const employeeDialog = $('employee-dialog');
+  const employeeForm = $('employee-form');
+  const performanceDialog = $('performance-dialog');
+  const performanceForm = $('performance-form');
+  const defaultMonth = monthKey(new Date());
+  let selectedMonth = defaultMonth;
+  let mode = 'demo';
+  let editingId = null;
+  let performanceTarget = null;
+  let toastTimer;
+  let database;
+
+  function monthKey(date) {
+    const parts = monthFormatter.formatToParts(date);
+    return `${parts.find(part => part.type === 'year').value}-${parts.find(part => part.type === 'month').value}`;
+  }
+
+  function monthLabel(month) {
+    const [year, number] = month.split('-');
+    return `${year} 年 ${Number(number)} 月`;
+  }
+
+  function makeDemo() {
+    const employees = [
+      ['示例-林语晴', 29, '女', '产品部', '产品经理', '2022-06-13', 94.5, '完成新品需求评审，并协调各团队按期交付。下月可补充上线后的用户反馈。'],
+      ['示例-周明远', 34, '男', '运营部', '运营主管', '2020-09-07', 91, '完成月度推广排期和复盘。建议在下次复盘中补充分渠道的效果数据。'],
+      ['示例-许然', 31, '女', '人力资源部', '招聘专员', '2021-03-15', 89, '完成重点岗位面试安排与跟进。建议按周更新候选人的进展。'],
+      ['示例-陈禹', 27, '男', '技术部', '前端工程师', '2023-04-17', 96, '按期交付工作台功能，修复了联调中发现的交互问题。'],
+      ['示例-宋书瑶', 32, '女', '财务部', '财务专员', '2020-11-02', 88.5, ''],
+      ['示例-程浩', 30, '男', '运营部', '渠道运营', '2022-08-08', 86, '完成合作渠道资料整理，下月优先更新重点客户的跟进记录。'],
+      ['示例-顾以宁', 28, '女', '产品部', '用户研究员', '2023-09-11', null, ''],
+      ['示例-徐一航', 33, '男', '技术部', '测试工程师', '2021-05-10', null, '']
+    ];
+    const [year, month] = defaultMonth.split('-').map(Number);
+    const previousMonth = monthKey(new Date(Date.UTC(year, month - 2, 15)));
+
+    return employees.map(([name, age, gender, department, position, start, score, evaluation], index) => {
+      const months = {};
+      if (score !== null) months[defaultMonth] = { score, evaluation };
+      if (index === 0) months[previousMonth] = { score: 91, evaluation: '完成原有流程梳理，明确了新品上线所需的协作节点。' };
+      return { id: `demo-${index}`, name, age, gender, department, position, start, months };
+    });
+  }
+
+  function readDatabase() {
+    const raw = localStorage.getItem(storageKey);
+    if (raw === null) return { mode: 'demo', demo: makeDemo(), own: [] };
+    const data = JSON.parse(raw);
+    if (!data || !['demo', 'own'].includes(data.mode) || !Array.isArray(data.demo) || !Array.isArray(data.own)) {
+      throw new Error('Invalid data');
+    }
+    return data;
+  }
+
+  try {
+    database = readDatabase();
+    mode = database.mode;
+  } catch {
+    database = { mode, demo: makeDemo(), own: [] };
+    setError('storage-error', '无法读取本机记录。请检查浏览器的本地存储设置后重新打开文件。');
+  }
+
+  function persist(update) {
+    const latest = readDatabase();
+    update(latest);
+    localStorage.setItem(storageKey, JSON.stringify(latest));
+    database = latest;
+    setError('storage-error', '');
+  }
+
+  function setError(id, message) {
+    const target = $(id);
+    target.hidden = !message;
+    target.textContent = message;
+  }
+
+  function showToast(message) {
+    const toast = $('toast');
+    clearTimeout(toastTimer);
+    toast.hidden = false;
+    toast.textContent = message;
+    toastTimer = setTimeout(() => { toast.hidden = true; }, 3800);
+  }
+
+  function element(tag, value, classes = '') {
+    const node = document.createElement(tag);
+    node.className = classes;
+    node.textContent = value;
+    return node;
+  }
+
+  function rowFor(employee) {
+    const record = employee.months[selectedMonth];
+    const row = document.createElement('tr');
+    const name = document.createElement('button');
+    name.type = 'button';
+    name.className = 'name-button';
+    name.dataset.employee = employee.id;
+    name.setAttribute('aria-label', `编辑 ${employee.name} 的员工档案`);
+    const avatar = element('span', (employee.name.replace(/^示例-/, '').match(/^./u) || ['员'])[0], 'avatar');
+    avatar.dataset.tone = (employee.name.codePointAt(0) + employee.name.codePointAt(employee.name.length - 1)) % 4;
+    avatar.setAttribute('aria-hidden', 'true');
+    const nameText = element('span', employee.name, 'truncate');
+    nameText.title = employee.name;
+    name.append(avatar, nameText);
+    row.insertCell().append(name);
+
+    row.insertCell().append(element('span', employee.age, 'numeric'));
+    row.insertCell().textContent = employee.gender;
+    [employee.department, employee.position].forEach(value => {
+      const text = element('span', value, 'truncate');
+      text.title = value;
+      row.insertCell().append(text);
+    });
+    row.insertCell().append(element('span', employee.start, 'numeric'));
+    const hasScore = Number.isFinite(record?.score);
+    row.insertCell().append(element('span', hasScore ? numberFormatter.format(record.score) : '未录入', hasScore ? 'score-value numeric' : 'muted'));
+    row.insertCell().append(element('span', record?.evaluation ? '已评价' : '待评价', record?.evaluation ? '' : 'muted'));
+
+    const label = record ? '查看 / 编辑' : '录入绩效';
+    const action = element('button', label, 'text-button');
+    action.type = 'button';
+    action.dataset.performance = employee.id;
+    action.setAttribute('aria-label', `${label} ${employee.name} 的月度绩效`);
+    row.insertCell().append(action);
+    return row;
+  }
+
+  function render() {
+    const employees = database[mode];
+    const eligible = employees.filter(employee => employee.start.slice(0, 7) <= selectedMonth);
+    const departments = [...new Set(eligible.map(employee => employee.department))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
+    const priorDepartment = department.value;
+    department.replaceChildren(new Option('全部部门', ''), ...departments.map(value => new Option(value)));
+    if (departments.includes(priorDepartment)) department.value = priorDepartment;
+    const keyword = search.value.trim().toLocaleLowerCase('zh-CN');
+    const filtered = eligible.filter(employee => {
+      const matchesSearch = [employee.name, employee.position].some(value => value.toLocaleLowerCase('zh-CN').includes(keyword));
+      return matchesSearch && (!department.value || employee.department === department.value);
+    });
+
+    const records = eligible.map(employee => employee.months[selectedMonth]);
+    const scores = records.map(record => record?.score).filter(Number.isFinite);
+    const average = scores.length ? scores.reduce((total, score) => total + score, 0) / scores.length : null;
+    $('employee-count').textContent = eligible.length;
+    $('average-score').textContent = average === null ? '—' : averageFormatter.format(average);
+    $('average-unit').hidden = average === null;
+    $('evaluation-count').textContent = records.filter(record => record?.evaluation).length;
+
+    document.querySelectorAll('[data-mode]').forEach(button => button.setAttribute('aria-pressed', button.dataset.mode === mode));
+    $('data-note').textContent = mode === 'demo'
+      ? '当前展示虚构的示例数据。可以切换到“我的记录”录入自己的数据。'
+      : '员工档案和绩效保存在当前浏览器。请使用同一浏览器和文件路径重新打开。';
+    $('period-summary').textContent = `${monthLabel(selectedMonth)} · ${mode === 'demo' ? '示例数据' : '我的记录'}`;
+    $('clear-filters').hidden = !keyword && !department.value;
+    $('rows').replaceChildren(...filtered.map(rowFor));
+    $('table-scroll').hidden = !filtered.length;
+    $('empty').hidden = Boolean(filtered.length);
+    $('row-count').textContent = `显示 ${filtered.length} 人，共 ${eligible.length} 人`;
+
+    if (!filtered.length) {
+      let title = '暂无员工档案';
+      let description = '添加员工后，即可录入该员工的月度得分和评价。';
+      let action = '新增员工';
+      if (eligible.length) {
+        title = '没有符合条件的员工';
+        description = '请修改姓名、岗位或部门筛选条件。';
+        action = '清除筛选';
+      } else if (employees.length) {
+        title = '所选月份暂无已入职员工';
+        description = '选择较晚的考核月份，查看员工入职后的绩效。';
+        action = '选择月份';
+      }
+      $('empty-title').textContent = title;
+      $('empty-description').textContent = description;
+      $('empty-action').textContent = action;
+    }
+  }
+
+  function clearFilters() {
+    search.value = '';
+    department.value = '';
+    render();
+  }
+
+  function openEmployee(employee) {
+    editingId = employee?.id ?? null;
+    employeeForm.reset();
+    setError('employee-error', '');
+    $('employee-title').textContent = employee ? '编辑员工档案' : '新增员工';
+    ['name', 'age', 'gender', 'department', 'position', 'start'].forEach(key => {
+      const field = employeeForm.elements.namedItem(key);
+      field.setCustomValidity('');
+      if (employee) field.value = employee[key];
+    });
+    const departments = [...new Set(database[mode].map(item => item.department))];
+    $('department-options').replaceChildren(...departments.map(value => new Option(value)));
+    employeeDialog.showModal();
+  }
+
+  function openPerformance(employee) {
+    performanceTarget = { id: employee.id, month: selectedMonth };
+    const record = employee.months[selectedMonth];
+    performanceForm.reset();
+    setError('performance-error', '');
+    $('score').removeAttribute('aria-invalid');
+    $('performance-title').textContent = record ? '查看与编辑绩效' : '录入月度绩效';
+    $('performance-context').textContent = `${employee.name} · ${employee.department} · ${monthLabel(selectedMonth)}`;
+    $('score').value = record?.score ?? '';
+    $('evaluation').value = record?.evaluation ?? '';
+    performanceDialog.showModal();
+  }
+
+  function focusRow(key, id) {
+    const button = [...$('rows').querySelectorAll(`[data-${key}]`)].find(item => item.dataset[key] === id);
+    (button ?? $('add-employee')).focus({ preventScroll: true });
+  }
+
+  employeeForm.addEventListener('submit', event => {
+    event.preventDefault();
+    setError('employee-error', '');
+    const fields = Object.fromEntries(new FormData(employeeForm));
+    for (const key of ['name', 'department', 'position']) {
+      fields[key] = fields[key].trim();
+      if (!fields[key]) {
+        const input = employeeForm.elements.namedItem(key);
+        input.setCustomValidity('请填写具体内容，不能只输入空格。');
+        input.reportValidity();
+        return;
+      }
+    }
+    fields.age = Number(fields.age);
+    const id = editingId ?? crypto.randomUUID();
+    try {
+      persist(latest => {
+        if (!editingId) {
+          latest[mode].unshift({ id, ...fields, months: {} });
+          return;
+        }
+        const employee = latest[mode].find(item => item.id === id);
+        if (!employee) throw new Error('Missing employee');
+        if (Object.keys(employee.months).some(month => month < fields.start.slice(0, 7))) {
+          throw new RangeError('入职月份晚于已有的绩效记录。请核对入职时间。');
+        }
+        Object.assign(employee, fields);
+      });
+    } catch (error) {
+      setError('employee-error', error instanceof RangeError ? error.message : '保存失败。请检查浏览器的本地存储设置后重试。');
+      return;
+    }
+    const hiredMonth = fields.start.slice(0, 7);
+    if (hiredMonth > selectedMonth) {
+      selectedMonth = hiredMonth;
+      monthInput.value = selectedMonth;
+    }
+    employeeDialog.close();
+    clearFilters();
+    showToast(editingId ? '员工档案已更新' : '员工已添加，可以录入绩效了');
+    focusRow(editingId ? 'employee' : 'performance', id);
+  });
+
+  employeeForm.addEventListener('input', event => event.target.setCustomValidity(''));
+
+  performanceForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const score = $('score').value === '' ? null : Number($('score').value);
+    const evaluation = $('evaluation').value.trim();
+    setError('performance-error', '');
+    if (score === null && !evaluation) {
+      setError('performance-error', '请至少填写一项得分或评价。');
+      $('score').setAttribute('aria-invalid', 'true');
+      $('score').focus();
+      return;
+    }
+    try {
+      persist(latest => {
+        const employee = latest[mode].find(item => item.id === performanceTarget.id);
+        if (!employee) throw new Error('Missing employee');
+        if (employee.start.slice(0, 7) > performanceTarget.month) throw new RangeError('该考核月份早于入职月份，请重新选择考核月份。');
+        employee.months[performanceTarget.month] = { score, evaluation };
+      });
+    } catch (error) {
+      setError('performance-error', error instanceof RangeError ? error.message : '保存失败。请检查浏览器的本地存储设置后重试，已填写的内容仍保留在此处。');
+      return;
+    }
+    performanceDialog.close();
+    render();
+    showToast('本月绩效已保存');
+    focusRow('performance', performanceTarget.id);
+  });
+
+  performanceForm.addEventListener('input', () => {
+    setError('performance-error', '');
+    $('score').removeAttribute('aria-invalid');
+  });
+
+  document.querySelectorAll('[data-cancel]').forEach(button => {
+    button.addEventListener('click', () => button.closest('dialog').close());
+  });
+  document.querySelectorAll('[data-mode]').forEach(button => {
+    button.addEventListener('click', () => {
+      if (mode === button.dataset.mode) return;
+      mode = button.dataset.mode;
+      try {
+        persist(latest => { latest.mode = mode; });
+      } catch {
+        setError('storage-error', '本地存储当前不可用。请检查浏览器设置后重试保存。');
+      }
+      clearFilters();
+    });
+  });
+  $('add-employee').addEventListener('click', () => openEmployee());
+  $('clear-filters').addEventListener('click', () => { clearFilters(); search.focus(); });
+  $('empty-action').addEventListener('click', event => {
+    if (event.target.textContent === '新增员工') openEmployee();
+    else if (event.target.textContent === '选择月份') monthInput.focus();
+    else { clearFilters(); search.focus(); }
+  });
+  $('rows').addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const employee = database[mode].find(item => item.id === (button.dataset.employee ?? button.dataset.performance));
+    if (button.dataset.employee) openEmployee(employee);
+    else openPerformance(employee);
+  });
+  monthInput.value = selectedMonth;
+  monthInput.addEventListener('change', () => {
+    if (!monthInput.checkValidity() || !/^\d{4}-\d{2}$/.test(monthInput.value)) {
+      monthInput.value = selectedMonth;
+      return;
+    }
+    selectedMonth = monthInput.value;
+    render();
+  });
+  search.addEventListener('input', render);
+  department.addEventListener('change', render);
+  render();
+</script>
+</body>
+</html>

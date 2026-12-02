@@ -78,13 +78,14 @@
   thead th:last-child, tbody td:last-child { border-right: 0; }
   tbody [scope="row"] { color: var(--dark-green); }
   .sequence, .weight, .score, .weighted { text-align: center; font-variant-numeric: tabular-nums; }
+  .sequence { padding-inline: 4px; white-space: nowrap; }
   .copy { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   .weight-text { font-weight: 750; color: var(--brand-hover); }
   .score .field, .weight .field { text-align: center; }
-  .weighted { color: var(--brand-hover); font-weight: 750; }
+  tbody .weighted, tfoot .weighted { color: var(--brand-hover); font-weight: 750; }
   .cell-error, .alert { color: var(--error); font-size: .8125rem; }
   .cell-error { margin-top: 4px; }
-  .template-copy { min-height: 108px !important; }
+  textarea.template-copy { min-height: 108px; field-sizing: content; }
   .remove { display: block; width: 100%; margin-top: 6px; padding: 6px 2px; min-height: 38px; border: 0; background: transparent; color: var(--error); font-weight: 700; font-size: .8125rem; }
   .remove:hover { text-decoration: underline; }
   .empty-cell { padding: 24px; text-align: center; color: var(--muted); }

@@ -777,6 +777,10 @@
     border: 1px solid var(--line);
     border-radius: 8px;
   }
+  .history-tab-content {
+    display: grid;
+    gap: 12px;
+  }
   .history-detail .form-field {
     width: min(100%,420px);
   }
@@ -967,7 +971,7 @@
       <div class="scroll" id="scoring-scroll" tabindex="0" role="region" aria-label="述职评分表，可横向滚动">
         <table class="rubric-table"><colgroup><col style="width:126px"><col style="width:68px"><col style="width:146px"><col style="width:146px"><col style="width:146px"><col style="width:146px"><col style="width:146px"><col style="width:75px"><col style="width:78px"><col style="width:158px"></colgroup><thead><tr><th scope="col">评分维度</th><th scope="col" class="center">权重</th><th scope="col">考察要点</th><th scope="col">优秀<small>90–100 分</small></th><th scope="col">良好<small>75–89 分</small></th><th scope="col">合格<small>60–74 分</small></th><th scope="col">待改进<small>60 分以下</small></th><th scope="col" class="center">评委打分</th><th scope="col" class="center">加权得分</th><th scope="col">评语与改进建议</th></tr></thead><tbody id="score-rows"></tbody><tfoot><tr><th scope="row" colspan="7">当前评委加权总分</th><td></td><td id="reviewer-total" class="center"></td><td id="reviewer-grade"></td></tr></tfoot></table>
       </div>
-      <div class="scroll" id="summary-scroll" tabindex="0" role="region" aria-label="评委汇总表，可横向滚动" hidden><table class="summary-table"><thead id="summary-head"></thead><tbody id="summary-rows"></tbody><tfoot id="summary-foot"></tfoot></table></div>
+      <div class="scroll" id="summary-scroll" tabindex="0" role="region" aria-label="评委汇总表，可横向滚动" hidden><table class="summary-table" id="review-summary-table"><thead id="summary-head"></thead><tbody id="summary-rows"></tbody><tfoot id="summary-foot"></tfoot></table></div>
       <footer class="panel-foot"><p class="hint" id="score-progress"></p><p class="hint" id="review-save-state" role="status"></p><p class="error" id="review-error" role="alert" hidden></p></footer>
     </section>
   </section>
@@ -995,13 +999,25 @@
     <p class="empty" id="history-empty" hidden>暂无考评记录。分配模板后可在这里查看。</p>
     </div>
     <section class="history-detail" id="history-detail" aria-labelledby="history-detail-title" hidden>
-      <div class="backbar"><button class="text-button" id="history-back" type="button">返回历史列表</button></div>
+      <div class="backbar">
+        <button class="text-button" id="history-back" type="button">返回历史列表</button>
+        <div class="switch" role="group" aria-label="选择历史绩效视图">
+          <button type="button" data-history-tab="summary" aria-controls="history-summary" aria-pressed="true">评委汇总</button>
+          <button type="button" data-history-tab="individual" aria-controls="history-individual" aria-pressed="false">个人评分</button>
+        </div>
+      </div>
       <div class="history-highlight"><h3 id="history-detail-title"></h3><p class="hint" id="history-detail-template"></p><p id="history-detail-result"></p></div>
-      <div class="form-field"><label for="history-reviewer">查看考核人</label><select class="field" id="history-reviewer"></select><p class="hint" id="history-reviewer-result"></p></div>
-      <div class="scroll" role="region" tabindex="0" aria-label="分项评分与评语，可横向滚动"><table class="summary-table history-detail-table">
-        <colgroup><col style="width:150px"><col style="width:68px"><col><col style="width:64px"><col style="width:88px"><col style="width:190px"></colgroup>
-        <thead><tr><th scope="col">评分维度</th><th scope="col">权重</th><th scope="col">考察要点</th><th scope="col">打分</th><th scope="col">加权得分</th><th scope="col">评语与改进建议</th></tr></thead><tbody id="history-detail-rows"></tbody>
-      </table></div>
+      <div id="history-summary" class="history-tab-content">
+        <p class="hint">已有分数的评委参与平均。按原始精度定级，结果显示一位小数。</p>
+        <div class="scroll" role="region" tabindex="0" aria-label="历史评委汇总表，可横向滚动"><table class="summary-table" id="history-summary-table"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
+      </div>
+      <div id="history-individual" class="history-tab-content" hidden>
+        <div class="form-field"><label for="history-reviewer">查看考核人</label><select class="field" id="history-reviewer"></select><p class="hint" id="history-reviewer-result"></p></div>
+        <div class="scroll" role="region" tabindex="0" aria-label="分项评分与评语，可横向滚动"><table class="summary-table history-detail-table">
+          <colgroup><col style="width:150px"><col style="width:68px"><col><col style="width:64px"><col style="width:88px"><col style="width:190px"></colgroup>
+          <thead><tr><th scope="col">评分维度</th><th scope="col">权重</th><th scope="col">考察要点</th><th scope="col">打分</th><th scope="col">加权得分</th><th scope="col">评语与改进建议</th></tr></thead><tbody id="history-detail-rows"></tbody>
+        </table></div>
+      </div>
     </section>
   </div>
   <footer class="dialog-actions"><button class="button" type="button" data-close autofocus>关闭</button></footer>
@@ -1335,11 +1351,23 @@
     $('history-detail-template').textContent = assessment.template.name;
     const { summary } = historyDetail;
     $('history-detail-result').textContent = summary.mean === null ? '暂无评分' : `评委平均分 ${ratingText(summary)} · ${summary.state[0]}`;
+    const table = $('history-summary-table');
+    table.style.minWidth = `${Math.max(720, 260 + 110 * assessment.template.dimensions.length)}px`;
+    renderSummary(assessment, summary, table);
     const firstRated = summary.reviews.findIndex(item => item.filled);
     selectOptions($('history-reviewer'), assessment.reviewers.map((reviewer, index) => [reviewerLabel(reviewer), String(index)]), String(Math.max(0, firstRated)));
     renderHistoryReview();
+    showHistoryTab('summary');
     $('history-dialog').querySelector('.history-body').scrollTop = 0;
     $('history-back').focus();
+  }
+
+  function showHistoryTab(tab) {
+    $('history-summary').hidden = tab !== 'summary';
+    $('history-individual').hidden = tab !== 'individual';
+    document.querySelectorAll('[data-history-tab]').forEach(button => {
+      button.setAttribute('aria-pressed', button.dataset.historyTab === tab);
+    });
   }
 
   function renderHistoryReview() {
@@ -1616,17 +1644,19 @@
     $('score-rows').replaceChildren(...rows);
   }
 
-  function renderSummary(summary) {
+  function renderSummary(assessment, summary, table) {
     const head = document.createElement('tr');
-    for (const label of ['评委', ...reviewDraft.template.dimensions.map(item => item.name), '加权总分', '等级']) {
+    for (const label of ['评委', ...assessment.template.dimensions.map(item => item.name), '加权总分', '等级']) {
       const th = node('th', label);
       th.scope = 'col';
       head.append(th);
     }
-    $('summary-head').replaceChildren(head);
-    $('summary-rows').replaceChildren(...summary.reviews.map((review, index) => {
+    table.tHead.replaceChildren(head);
+    table.tBodies[0].replaceChildren(...summary.reviews.map((review, index) => {
       const row = document.createElement('tr');
-      tableText(row, reviewerLabel(reviewDraft.reviewers[index]));
+      const name = node('th', reviewerLabel(assessment.reviewers[index]));
+      name.scope = 'row';
+      row.append(name);
       for (const score of review.scores) tableText(row, score ?? '—');
       tableText(row, format(review.total === null ? null : review.total / 10000), 'weighted');
       tableText(row, review.grade || '—');
@@ -1639,7 +1669,7 @@
     for (const mean of summary.means) tableText(foot, format(mean));
     tableText(foot, format(summary.mean), 'weighted');
     tableText(foot, summary.grade || '—');
-    $('summary-foot').replaceChildren(foot);
+    table.tFoot.replaceChildren(foot);
   }
 
   function hasReviewChanges() {
@@ -1669,7 +1699,7 @@
     scoreProgress.textContent = `${progress}${invalidCount ? ` · ${invalidCount} 项分数待修正` : ''}`;
     scoreProgress.classList.toggle('error', Boolean(invalidCount));
     $('review-save-state').textContent = hasReviewChanges() ? '有未保存的评分或评语' : '已保存到当前浏览器';
-    if (reviewTab === 'summary') renderSummary(summary);
+    if (reviewTab === 'summary') renderSummary(reviewDraft, summary, $('review-summary-table'));
   }
 
   function updateReviewTab() {
@@ -2043,6 +2073,7 @@
     if (button) openHistoryDetail(button);
   });
   $('history-reviewer').addEventListener('change', renderHistoryReview);
+  document.querySelectorAll('[data-history-tab]').forEach(button => button.addEventListener('click', () => showHistoryTab(button.dataset.historyTab)));
   $('history-back').addEventListener('click', () => {
     showHistoryOverview();
     historyTrigger?.focus();

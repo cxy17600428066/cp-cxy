@@ -669,7 +669,7 @@
   .review-person-fields {
     grid-template-columns: repeat(3,minmax(0,1fr));
   }
-  .review-template-field.full-row {
+  .review-template-field {
     grid-column: 1 / -1;
   }
   .review-meta dt {
@@ -1795,7 +1795,7 @@
       }
       assessmentFields.push(item);
     }
-    assessmentFields.push(field('考评模板', reviewDraft.template.name, evaluatorMode ? '' : 'review-template-field full-row'));
+    assessmentFields.push(field('考评模板', reviewDraft.template.name, evaluatorMode ? '' : 'review-template-field'));
     $('review-assessment-fields').replaceChildren(...assessmentFields);
     const records = recordsFor(person.id);
     selectOptions($('review-cycle'), records.map(item => [item.cycle, item.id]), reviewDraft.id);

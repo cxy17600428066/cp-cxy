@@ -712,6 +712,9 @@
   .history-dialog {
     width: min(740px,100% - 24px);
   }
+  .history-dialog.detail-open {
+    width: min(1020px,100% - 24px);
+  }
   .history-dialog[open] {
     display: flex;
     flex-direction: column;
@@ -759,6 +762,79 @@
   }
   .history-record strong {
     display: block;
+  }
+  .history-record-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+  }
+  .history-detail {
+    display: grid;
+    gap: 12px;
+  }
+  .history-detail .scroll {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  .history-detail-table {
+    min-width: 640px;
+  }
+  .history-detail-table td {
+    vertical-align: top;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .history-detail-table th:first-child,
+  .history-detail-table td:first-child {
+    min-width: 110px;
+  }
+  .reviewer-picker {
+    min-width: 0;
+    margin: 0;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  .reviewer-picker legend {
+    padding-inline: 4px;
+    font-weight: 750;
+  }
+  .reviewer-choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr));
+    gap: 8px;
+    max-height: 176px;
+    overflow: auto;
+    margin-top: 10px;
+  }
+  .reviewer-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    min-height: 44px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: .875rem;
+    overflow-wrap: anywhere;
+  }
+  .reviewer-option:has(:checked) {
+    background: var(--soft);
+    border-color: #c4bff4;
+  }
+  .reviewer-option input {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    accent-color: var(--brand);
+  }
+  .reviewer-option strong {
+    display: block;
+  }
+  .evaluator-item .button {
+    justify-self: start;
   }
   .toast {
     position: fixed;
@@ -843,7 +919,7 @@
 <a class="skip" href="#main">跳到述职考评</a>
 <header class="topbar"><div class="frame topbar-inner">
   <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>人事工作台</div>
-  <div class="switch" role="group" aria-label="角色演示"><button type="button" data-role="hr" aria-pressed="true">人事角色</button><button type="button" data-role="employee" aria-pressed="false">员工角色</button></div>
+  <div class="switch" role="group" aria-label="角色演示"><button type="button" data-role="hr" aria-pressed="true">人事角色</button><button type="button" data-role="evaluator" aria-pressed="false">考核人</button><button type="button" data-role="employee" aria-pressed="false">员工角色</button></div>
 </div></header>
 <main class="frame" id="main" tabindex="-1">
   <p class="error local-error" id="load-error" role="alert" hidden></p>
@@ -873,11 +949,11 @@
     <section class="panel" aria-labelledby="library-title"><header class="panel-head"><div><h2 id="library-title">模板列表</h2><p class="hint">分配时会保存模板副本，已分配记录按当时的标准评分。</p></div><button class="button primary" type="button" id="create-template">＋ 新建模板</button></header><div class="template-list" id="template-list"></div></section>
   </section>
   <section class="view" id="review" aria-labelledby="review-title" hidden>
-    <div class="backbar"><button class="text-button" type="button" data-directory>返回人员列表</button><div class="actions"><button class="button" type="button" id="review-history" aria-haspopup="dialog">历史绩效</button><button class="button" type="button" id="export-review">导出 Excel</button><button class="button primary" type="button" id="save-review">保存评分</button></div></div>
-    <header class="hero"><div><h1 id="review-title">员工述职考评</h1><p id="review-context"></p></div><div class="hero-aside">评委平均分<strong id="review-mean">—</strong><span id="review-grade">待评分</span></div></header>
+    <div class="backbar"><button class="text-button" type="button" id="review-back" data-directory>返回人员列表</button><div class="actions"><button class="button" type="button" id="review-history" aria-haspopup="dialog">历史绩效</button><button class="button" type="button" id="export-review">导出 Excel</button><button class="button primary" type="button" id="save-review">保存评分</button></div></div>
+    <header class="hero"><div><h1 id="review-title">员工述职考评</h1><p id="review-context"></p></div><div class="hero-aside" id="review-result">评委平均分<strong id="review-mean">—</strong><span id="review-grade">待评分</span></div></header>
     <section class="panel" aria-label="本次考评信息"><dl class="review-meta" id="review-meta"></dl></section>
     <section class="panel" aria-labelledby="scoring-title">
-      <header class="panel-head"><div><h2 id="scoring-title">述职评分表</h2><p class="hint" id="review-hint">各维度按 0–100 的整数打分。空白维度暂不计分。</p></div><div class="switch" role="group" aria-label="选择评分视图"><button type="button" data-review-tab="scoring" aria-pressed="true">评分表</button><button type="button" data-review-tab="summary" aria-pressed="false">评委汇总</button></div></header>
+      <header class="panel-head"><div><h2 id="scoring-title">述职评分表</h2><p class="hint" id="review-hint">各维度按 0–100 的整数打分。空白维度暂不计分。</p></div><div class="switch" id="review-view-switch" role="group" aria-label="选择评分视图"><button type="button" data-review-tab="scoring" aria-pressed="true">评分表</button><button type="button" data-review-tab="summary" aria-pressed="false">评委汇总</button></div></header>
       <div class="review-toolbar"><div class="form-field"><label for="review-cycle">考评记录</label><select id="review-cycle" class="field"></select></div><div class="form-field" id="reviewer-field"><label for="reviewer-choice">当前评委</label><select id="reviewer-choice" class="field"></select></div><div class="form-field" id="reviewer-name-field"><label for="reviewer-name">评委姓名</label><input id="reviewer-name" class="field" type="text" placeholder="选填姓名" maxlength="40"></div></div>
       <p class="hint scroll-hint scoring-hint" id="scoring-scroll-hint">左右滑动表格可查看各档标准、打分及评语。</p>
       <div class="scroll" id="scoring-scroll" tabindex="0" role="region" aria-label="述职评分表，可横向滚动">
@@ -885,6 +961,14 @@
       </div>
       <div class="scroll" id="summary-scroll" tabindex="0" role="region" aria-label="评委汇总表，可横向滚动" hidden><table class="summary-table"><thead id="summary-head"></thead><tbody id="summary-rows"></tbody><tfoot id="summary-foot"></tfoot></table></div>
       <footer class="panel-foot"><p class="hint" id="score-progress"></p><p class="hint" id="review-save-state" role="status"></p><p class="error" id="review-error" role="alert" hidden></p></footer>
+    </section>
+  </section>
+  <section class="view" id="evaluator" aria-labelledby="evaluator-title" hidden>
+    <header class="hero"><div><h1 id="evaluator-title">我的考评任务</h1><p>选择演示身份，查看分配给该考核人的任务。</p></div></header>
+    <section class="panel" aria-labelledby="evaluator-tasks-title">
+      <header class="panel-head"><h2 id="evaluator-tasks-title">考评任务</h2><div class="form-field"><label for="evaluator-choice">演示考核人</label><select class="field" id="evaluator-choice"></select></div></header>
+      <div class="employee-list" id="evaluator-list"></div><p class="empty" id="evaluator-empty" hidden></p>
+      <footer class="panel-foot"><p class="hint">角色用于本机原型演示。</p></footer>
     </section>
   </section>
   <section class="view" id="employee" aria-labelledby="employee-title" hidden>
@@ -897,9 +981,19 @@
 <dialog class="history-dialog" id="history-dialog" aria-labelledby="history-title" aria-describedby="history-person">
   <header class="dialog-head"><h2 id="history-title">历史绩效</h2><p class="hint" id="history-person"></p></header>
   <div class="history-body" tabindex="0" role="region" aria-label="考评历史">
+    <div id="history-overview">
     <dl class="history-highlight"><dt class="hint" id="history-rating-title"></dt><dd id="history-rating-value"></dd><dd class="hint rating-detail" id="history-rating-context" hidden></dd></dl>
     <ol class="history-list" id="history-list" aria-label="按最近分配顺序排列的考评"></ol>
     <p class="empty" id="history-empty" hidden>暂无考评记录。分配模板后可在这里查看。</p>
+    </div>
+    <section class="history-detail" id="history-detail" aria-labelledby="history-detail-title" hidden>
+      <div class="backbar"><button class="text-button" id="history-back" type="button">返回历史列表</button></div>
+      <div class="history-highlight"><h3 id="history-detail-title"></h3><p class="hint" id="history-detail-template"></p><p id="history-detail-result"></p></div>
+      <div class="form-field"><label for="history-reviewer">查看考核人</label><select class="field" id="history-reviewer"></select><p class="hint" id="history-reviewer-result"></p></div>
+      <div class="scroll" role="region" tabindex="0" aria-label="分项评分与评语，可横向滚动"><table class="summary-table history-detail-table">
+        <thead><tr><th scope="col">评分维度</th><th scope="col">权重</th><th scope="col">考察要点</th><th scope="col">打分</th><th scope="col">加权得分</th><th scope="col">评语与改进建议</th></tr></thead><tbody id="history-detail-rows"></tbody>
+      </table></div>
+    </section>
   </div>
   <footer class="dialog-actions"><button class="button" type="button" data-close autofocus>关闭</button></footer>
 </dialog>
@@ -920,16 +1014,22 @@
 <dialog id="assignment-dialog" aria-labelledby="assignment-title"><form id="assignment-form">
   <header class="dialog-head"><h2 id="assignment-title">分配考评模板</h2><p class="hint" id="assignment-person"></p></header>
   <div class="dialog-body">
-    <div class="form-field"><label for="assignment-template">考评模板</label><select class="field" id="assignment-template" required autofocus></select><p class="hint" id="assignment-preview"></p></div>
+    <div class="form-field"><label for="assignment-template">考评模板</label><select class="field" id="assignment-template" required autofocus></select><p class="hint" id="assignment-preview"></p><button class="text-button" id="configure-assignment" type="button" hidden>配置该模板的考核人</button></div>
     <div class="form-field"><label for="assignment-cycle">述职周期</label><input class="field" id="assignment-cycle" placeholder="如 2026 年度或 2026 年第四季度" maxlength="48" required aria-describedby="assignment-hint"><p class="hint" id="assignment-hint">同一员工在同一周期保留一份考评。已录入评分或评语的考评保留当时的模板。</p></div>
     <p class="error" id="assignment-error" role="alert" hidden></p>
-  </div><footer class="dialog-actions"><button class="button" type="button" data-close>取消</button><button class="button primary" type="submit">确认分配</button></footer>
+  </div><footer class="dialog-actions"><button class="button" type="button" data-close>取消</button><button class="button primary" id="confirm-assignment" type="submit">确认分配</button></footer>
 </form></dialog>
 
 <dialog class="template-dialog" id="template-dialog" aria-labelledby="template-dialog-title"><form class="template-form" id="template-form">
   <header class="dialog-head"><h2 id="template-dialog-title">编辑考评模板</h2><p class="hint">各维度的权重合计需为 100%。</p></header>
   <div class="template-content">
-    <div class="dialog-body"><div class="editor-toolbar"><label class="form-field"><span>模板名称</span><input id="template-name" class="field" maxlength="70" required autofocus></label><button class="button" id="add-dimension" type="button">＋ 新增维度</button></div></div>
+    <div class="dialog-body">
+      <div class="editor-toolbar"><label class="form-field"><span>模板名称</span><input id="template-name" class="field" maxlength="70" required autofocus></label><button class="button" id="add-dimension" type="button">＋ 新增维度</button></div>
+      <fieldset class="reviewer-picker"><legend>考核人</legend>
+        <div class="editor-toolbar"><label class="form-field"><span>从员工档案选择考核人</span><input id="template-reviewer-search" class="field" type="search" placeholder="搜索姓名、部门或岗位"></label><p class="hint" id="template-reviewer-count" role="status"></p></div>
+        <div class="reviewer-choices" id="template-reviewer-choices"></div><p class="hint" id="template-reviewer-empty" hidden>没有符合搜索条件的员工。</p>
+      </fieldset>
+    </div>
     <div class="scroll" tabindex="0" role="region" aria-label="模板字段，可横向滚动"><table class="rubric-table template-table"><colgroup><col style="width:145px"><col style="width:72px"><col style="width:145px"><col style="width:145px"><col style="width:145px"><col style="width:145px"><col style="width:145px"><col style="width:84px"></colgroup><thead><tr><th scope="col">评分维度</th><th scope="col">权重 %</th><th scope="col">考察要点</th><th scope="col">优秀标准</th><th scope="col">良好标准</th><th scope="col">合格标准</th><th scope="col">待改进标准</th><th scope="col">操作</th></tr></thead><tbody id="template-rows"></tbody></table></div>
     <div class="dialog-body"><p class="hint" id="template-weight" role="status"></p><p class="error" id="template-error" role="alert" hidden></p></div>
   </div>

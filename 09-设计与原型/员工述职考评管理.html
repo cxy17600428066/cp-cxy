@@ -1159,7 +1159,20 @@
         <div class="reviewer-choices" id="template-reviewer-choices"></div><p class="hint" id="template-reviewer-empty" hidden>没有符合搜索条件的员工。</p>
       </fieldset>
     </div>
-    <div class="scroll" tabindex="0" role="region" aria-label="模板字段，可横向滚动"><table class="rubric-table template-table"><colgroup><col style="width:145px"><col style="width:72px"><col style="width:145px"><col style="width:145px"><col style="width:145px"><col style="width:145px"><col style="width:145px"><col style="width:84px"></colgroup><thead><tr><th scope="col">评分维度</th><th scope="col">权重 %</th><th scope="col">考察要点</th><th scope="col">优秀标准</th><th scope="col">良好标准</th><th scope="col">合格标准</th><th scope="col">待改进标准</th><th scope="col">操作</th></tr></thead><tbody id="template-rows"></tbody></table></div>
+    <div class="scroll" tabindex="0" role="region" aria-label="模板字段，可横向滚动">
+      <table class="rubric-table template-table">
+        <colgroup><col style="width:145px"><col style="width:72px"><col style="width:145px"><col style="width:145px"><col style="width:145px"><col style="width:145px"><col style="width:145px"><col style="width:84px"></colgroup>
+        <thead><tr>
+          <th scope="col">评分维度</th><th scope="col">权重 %</th><th scope="col">考察要点</th>
+          <th scope="col">优秀标准<small>90–100 分</small></th>
+          <th scope="col">良好标准<small>75–89 分</small></th>
+          <th scope="col">合格标准<small>60–74 分</small></th>
+          <th scope="col">待改进标准<small>60 分以下</small></th>
+          <th scope="col">操作</th>
+        </tr></thead>
+        <tbody id="template-rows"></tbody>
+      </table>
+    </div>
     <div class="dialog-body"><p class="hint" id="template-weight" role="status"></p><p class="error" id="template-error" role="alert" hidden></p></div>
   </div>
   <footer class="dialog-actions"><button class="button" type="button" data-close>取消</button><button class="button primary" type="submit">保存模板</button></footer>

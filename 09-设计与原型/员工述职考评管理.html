@@ -1257,8 +1257,10 @@
   let currentView = 'directory';
   let toastTimer;
   let personTarget = '';
+  let returnToRoster = false;
   let assignmentTarget = '';
   let assignmentRecordId = '';
+  let assignmentPickPerson = false;
   let assignmentResume = null;
   let templateDraft = null;
   let templateBaseline = '';
@@ -1538,10 +1540,9 @@
     return button;
   }
 
-  function personRow(person) {
-    const assessment = latestFor(person.id);
-    const summary = assessment ? rollup(assessment) : null;
+  function assessmentRow(person, assessment, summary) {
     const row = document.createElement('tr');
+    row.dataset.assessmentId = assessment.id;
     const name = action('', 'person', person.id, 'person-name');
     name.setAttribute('aria-label', `编辑${person.name}的员工档案`);
     const avatar = node('span', Array.from(person.name)[0], 'avatar');
@@ -1553,31 +1554,28 @@
     row.insertCell().append(name);
     tableText(row, person.age === '' ? '—' : person.age, 'tabular');
     tableText(row, person.gender || '—');
-    [person.department, person.position, person.start || '—', assessment?.template.name ?? '—'].forEach(text => {
+    [person.department, person.position, person.start || '—', assessment.template.name].forEach(text => {
       const value = node('span', text, 'truncate');
       value.title = text;
       row.insertCell().append(value);
     });
     const cycle = row.insertCell();
-    const cycleText = node('span', assessment?.cycle ?? '—', 'truncate');
-    cycleText.title = assessment?.cycle ?? '—';
-    cycle.append(cycleText);
-    if (assessment) cycle.append(node('span', roundLabel(assessment.round ?? 1), 'hint'));
-    row.insertCell().append(summary ? tag(...summary.state) : tag('未分配'));
-    tableText(row, summary ? format(summary.mean) : '—', 'tabular');
+    const cycleText = node('span', assessment.cycle, 'truncate');
+    cycleText.title = assessment.cycle;
+    cycle.append(cycleText, node('span', roundLabel(assessment.round ?? 1), 'hint'));
+    row.insertCell().append(tag(...summary.state));
+    tableText(row, format(summary.mean), 'tabular');
     const actions = node('div', '', 'row-actions');
-    const assign = action(assessment ? '新建考评' : '分配模板', 'assign', person.id, assessment ? 'text-button' : 'button');
-    assign.setAttribute('aria-label', assessment ? `为${person.name}新建考评` : `为${person.name}分配模板`);
-    actions.append(assign);
-    if (assessment) {
-      const score = action('进入评分', 'score', assessment.id, 'button');
-      score.setAttribute('aria-label', `进入${person.name}的述职评分`);
-      actions.append(score);
-    }
+    const labelText = `${person.name}的${assessmentLabel(assessment)}`;
+    const score = action('进入评分', 'score', assessment.id, 'button');
+    score.setAttribute('aria-label', `进入${labelText}评分`);
+    const details = action('查看详情', 'details', assessment.id);
+    details.setAttribute('aria-label', `查看${labelText}考评详情`);
+    details.setAttribute('aria-haspopup', 'dialog');
     const history = action('历史绩效', 'history', person.id);
     history.setAttribute('aria-label', `查看${person.name}的历史绩效`);
     history.setAttribute('aria-haspopup', 'dialog');
-    actions.append(history);
+    actions.append(score, details, history);
     row.insertCell().append(actions);
     return row;
   }
@@ -1587,22 +1585,29 @@
     const departments = [...new Set(database.people.map(person => person.department))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
     selectOptions(department, [['全部部门', ''], ...departments.map(value => [value, value])], department.value);
     const query = $('search-name').value.trim().toLocaleLowerCase('zh-CN');
-    const people = database.people.filter(person => (!department.value || person.department === department.value)
-      && [person.name, person.position].some(text => text.toLocaleLowerCase('zh-CN').includes(query)));
-    const assigned = database.people.map(person => latestFor(person.id)).filter(Boolean);
-    const statuses = assigned.map(item => rollup(item).state[1]);
+    const people = new Map(database.people.map(person => [person.id, person]));
+    const records = database.assessments.slice().reverse().flatMap(assessment => {
+      const person = people.get(assessment.personId);
+      return person ? [{ person, assessment, summary: rollup(assessment) }] : [];
+    });
+    const filtered = records.filter(({ person, assessment }) => (!department.value || person.department === department.value)
+      && [person.name, person.position, assessmentLabel(assessment)].some(text => text.toLocaleLowerCase('zh-CN').includes(query)));
+    const statuses = records.map(({ summary }) => summary.state[1]);
     $('directory-period').replaceChildren(node('span', '考评模板'), node('strong', `${database.templates.length} 份`));
-    $('people-count').textContent = database.people.length;
-    $('assigned-count').textContent = assigned.length;
+    $('assessment-count').textContent = records.length;
+    $('pending-count').textContent = statuses.filter(state => state === 'assigned').length;
     $('in-progress-count').textContent = statuses.filter(state => state === 'progress').length;
     $('completed-count').textContent = statuses.filter(state => state === 'complete').length;
-    $('people-rows').replaceChildren(...people.map(personRow));
-    $('directory-scroll').hidden = !people.length;
-    $('directory-scroll-hint').hidden = !people.length;
-    $('people-empty').hidden = Boolean(people.length);
+    $('people-rows').replaceChildren(...filtered.map(({ person, assessment, summary }) => assessmentRow(person, assessment, summary)));
+    $('directory-scroll').hidden = !filtered.length;
+    $('directory-scroll-hint').hidden = !filtered.length;
+    $('people-empty').hidden = Boolean(filtered.length);
+    $('directory-empty-text').textContent = records.length ? '没有符合条件的考评记录。' : '暂无考评记录。';
+    $('clear-empty').hidden = !records.length;
+    $('create-empty').hidden = Boolean(records.length);
     $('clear-filters').hidden = !query && !department.value;
-    $('list-count').textContent = `显示 ${people.length} 人，共 ${database.people.length} 人`;
-    $('directory-note').textContent = database.people.some(person => person.sample)
+    $('list-count').textContent = `显示 ${filtered.length} 条，共 ${records.length} 条`;
+    $('directory-note').textContent = records.some(({ person }) => person.sample)
       ? '含示例员工。考评保存在当前浏览器。' : '考评保存在当前浏览器。';
   }
 

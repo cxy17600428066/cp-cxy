@@ -381,20 +381,24 @@
     min-width: 1220px;
     table-layout: fixed;
   }
-  .directory-table thead,.summary-table thead {
+  .roster-table {
+    min-width: 760px;
+    table-layout: fixed;
+  }
+  .directory-table thead,.roster-table thead,.summary-table thead {
     background: #f2f5fb;
     color: #3b4967;
   }
-  .directory-table thead th,.summary-table thead th {
+  .directory-table thead th,.roster-table thead th,.summary-table thead th {
     border-block: 1px solid var(--line);
   }
   tbody tr+tr {
     border-top: 1px solid var(--line);
   }
-  .directory-table tbody tr:hover {
+  .directory-table tbody tr:hover,.roster-table tbody tr:hover {
     background: #f9faff;
   }
-  .directory-table th:first-child,.directory-table td:first-child {
+  :is(.directory-table,.roster-table) :is(th,td):first-child {
     padding-left: 20px;
   }
   .person-name {
@@ -574,24 +578,6 @@
     padding: 14px 20px;
     border-top: 1px solid var(--line);
     background: #fafbfe;
-  }
-  .roster-list {
-    max-height: 48vh;
-    overflow: auto;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .roster-list li + li {
-    border-top: 1px solid var(--line);
-  }
-  .roster-list li {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 6px 0;
-    overflow-wrap: anywhere;
   }
   .fields-grid {
     display: grid;
@@ -946,6 +932,11 @@
       display: block;
     }
   }
+  @media (max-width:818px) {
+    .scroll-hint.roster-hint {
+      display: block;
+    }
+  }
   @media (max-width:900px) {
     .frame {
       width: calc(100% - 32px);
@@ -1025,7 +1016,7 @@
       <div class="metric"><dt>评分中</dt><dd id="in-progress-count">—</dd></div><div class="metric"><dt>已完成</dt><dd id="completed-count">—</dd></div>
     </dl>
     <section class="panel" aria-labelledby="people-title">
-      <header class="panel-head"><div><h2 id="people-title">考评记录列表</h2><p class="hint">每轮考评单独列出，按创建时间由新到旧排列。</p></div><div class="actions"><button class="button" id="open-roster" type="button" aria-haspopup="dialog">员工名册</button><button class="button" id="open-templates" type="button">考评模板</button><button class="button primary" id="create-assessment" type="button" aria-haspopup="dialog">＋ 新建考评</button></div></header>
+      <header class="panel-head"><div><h2 id="people-title">考评记录列表</h2><p class="hint">每轮考评单独列出，按创建时间由新到旧排列。</p></div><div class="actions"><button class="button" id="open-roster" type="button">员工名册</button><button class="button" id="open-templates" type="button">考评模板</button><button class="button primary" id="create-assessment" type="button" aria-haspopup="dialog">＋ 新建考评</button></div></header>
       <div class="filters" role="search" aria-label="筛选考评记录"><label class="sr" for="search-name">搜索姓名、岗位或考评周期</label><input type="search" class="field" id="search-name" placeholder="搜索姓名、岗位或考评周期"><label class="sr" for="filter-department">筛选部门</label><select class="field" id="filter-department"></select><button type="button" class="text-button" id="clear-filters" hidden>清除筛选</button></div>
       <p class="hint scroll-hint directory-hint" id="directory-scroll-hint">左右滑动表格可查看评分和详情入口。</p>
       <div class="scroll" id="directory-scroll" tabindex="0" role="region" aria-label="考评记录列表，可横向滚动">
@@ -1036,6 +1027,28 @@
       </div>
       <div class="empty" id="people-empty" hidden><p id="directory-empty-text"></p><button type="button" class="text-button" id="clear-empty">清除筛选</button><button type="button" class="text-button" id="create-empty" hidden>新建考评</button></div>
       <footer class="panel-foot"><p class="result-count" id="list-count" role="status"></p><p class="hint" id="directory-note"></p></footer>
+    </section>
+  </section>
+  <section class="view" id="roster" aria-labelledby="roster-title" hidden>
+    <div class="backbar"><button class="text-button" type="button" data-directory>返回考评列表</button></div>
+    <header class="hero"><div><h1 id="roster-title">员工名册</h1><p>维护员工档案，供新建考评时选择。</p></div><div class="hero-aside">员工人数<strong id="roster-count">—</strong></div></header>
+    <section class="panel" aria-labelledby="roster-table-title">
+      <header class="panel-head"><h2 id="roster-table-title">员工档案</h2><button class="button primary" id="add-person" type="button" aria-haspopup="dialog">＋ 新增员工</button></header>
+      <div class="filters" role="search" aria-label="筛选员工">
+        <label class="sr" for="roster-search">搜索姓名或岗位</label><input type="search" class="field" id="roster-search" placeholder="搜索姓名或岗位">
+        <label class="sr" for="roster-department">筛选部门</label><select class="field" id="roster-department"></select>
+        <button class="text-button" id="roster-clear" type="button" hidden>清除筛选</button>
+      </div>
+      <p class="hint scroll-hint roster-hint" id="roster-scroll-hint">左右滑动表格可查看完整档案。</p>
+      <div class="scroll" id="roster-scroll" tabindex="0" role="region" aria-label="员工档案表，可横向滚动">
+        <table class="roster-table">
+          <colgroup><col style="width:22%"><col style="width:8%"><col style="width:8%"><col style="width:17%"><col style="width:19%"><col style="width:14%"><col style="width:112px"></colgroup>
+          <thead><tr><th scope="col">姓名</th><th scope="col">年龄</th><th scope="col">性别</th><th scope="col">部门</th><th scope="col">岗位</th><th scope="col">入职时间</th><th scope="col">操作</th></tr></thead>
+          <tbody id="roster-list"></tbody>
+        </table>
+      </div>
+      <p class="empty" id="roster-empty" hidden></p>
+      <footer class="panel-foot"><p class="result-count" id="roster-results" role="status"></p></footer>
     </section>
   </section>
   <section class="view" id="templates" aria-labelledby="templates-title" hidden>
@@ -1115,15 +1128,6 @@
     </section>
   </div>
   <footer class="dialog-actions"><button class="button" type="button" data-close autofocus>关闭</button></footer>
-</dialog>
-
-<dialog id="roster-dialog" aria-labelledby="roster-title">
-  <header class="dialog-head"><h2 id="roster-title">员工名册</h2></header>
-  <div class="dialog-body">
-    <label class="form-field"><span>搜索员工</span><input type="search" class="field" id="roster-search" placeholder="姓名、部门或岗位" autofocus></label>
-    <ul class="roster-list" id="roster-list"></ul><p class="hint" id="roster-empty" hidden>暂无符合条件的员工。</p>
-  </div>
-  <footer class="dialog-actions"><button class="button" type="button" data-close>关闭</button><button class="button primary" id="add-person" type="button">新增员工</button></footer>
 </dialog>
 
 <dialog id="person-dialog" aria-labelledby="person-title"><form id="person-form">

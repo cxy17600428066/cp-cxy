@@ -345,7 +345,7 @@
     font-weight: 750;
   }
   .directory-table {
-    min-width: 1160px;
+    min-width: 1220px;
     table-layout: fixed;
   }
   .directory-table thead,.summary-table thead {
@@ -647,7 +647,7 @@
   }
   .review-meta {
     display: grid;
-    grid-template-columns: repeat(4,minmax(0,1fr));
+    grid-template-columns: repeat(5,minmax(0,1fr));
     gap: 10px 16px;
     padding: 16px 20px;
   }
@@ -659,6 +659,11 @@
     margin-top: 3px;
     font-weight: 700;
     overflow-wrap: anywhere;
+  }
+  .rating-detail {
+    display: block;
+    margin-top: 2px;
+    font-weight: 500;
   }
   .review-toolbar {
     display: flex;
@@ -704,6 +709,57 @@
     display: block;
     margin-bottom: 2px;
   }
+  .history-dialog {
+    width: min(740px,100% - 24px);
+  }
+  .history-dialog[open] {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .history-dialog .dialog-head,.history-dialog .dialog-actions {
+    flex: none;
+  }
+  .history-body {
+    min-height: 0;
+    overflow: auto;
+    padding: 16px 20px;
+  }
+  .history-body:focus-visible {
+    outline-offset: -3px;
+  }
+  .history-highlight {
+    margin-bottom: 12px;
+    padding: 12px 14px;
+    border: 1px solid #deddf9;
+    border-radius: 10px;
+    background: var(--soft);
+    overflow-wrap: anywhere;
+  }
+  .history-highlight dd {
+    font-weight: 750;
+    color: var(--brand-dark);
+  }
+  .history-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .history-record {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(104px,auto) auto;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 12px 4px;
+    border-bottom: 1px solid var(--line);
+    overflow-wrap: anywhere;
+  }
+  .history-record:last-child {
+    border-bottom: 0;
+  }
+  .history-record strong {
+    display: block;
+  }
   .toast {
     position: fixed;
     z-index: 3;
@@ -724,7 +780,7 @@
       display: block;
     }
   }
-  @media (max-width:1218px) {
+  @media (max-width:1278px) {
     .scroll-hint.directory-hint {
       display: block;
     }
@@ -774,6 +830,12 @@
     .panel-head,.filters,.panel-foot,.review-meta,.review-toolbar {
       padding-inline: 14px;
     }
+    .history-record {
+      grid-template-columns: minmax(0,1fr) auto;
+    }
+    .history-record > :first-child {
+      grid-column: 1 / -1;
+    }
   }
 </style>
 </head>
@@ -796,7 +858,7 @@
       <div class="filters" role="search" aria-label="筛选人员"><label class="sr" for="search-name">搜索姓名或岗位</label><input type="search" class="field" id="search-name" placeholder="搜索姓名或岗位"><label class="sr" for="filter-department">筛选部门</label><select class="field" id="filter-department"></select><button type="button" class="text-button" id="clear-filters" hidden>清除筛选</button></div>
       <p class="hint scroll-hint directory-hint" id="directory-scroll-hint">左右滑动表格可查看模板分配和评分入口。</p>
       <div class="scroll" id="directory-scroll" tabindex="0" role="region" aria-label="人员列表，可横向滚动">
-        <table class="directory-table"><colgroup><col style="width:12%"><col style="width:54px"><col style="width:54px"><col style="width:10%"><col style="width:11%"><col style="width:106px"><col style="width:15%"><col style="width:112px"><col style="width:98px"><col style="width:80px"><col style="width:174px"></colgroup>
+        <table class="directory-table"><colgroup><col style="width:12%"><col style="width:54px"><col style="width:54px"><col style="width:10%"><col style="width:11%"><col style="width:106px"><col style="width:15%"><col style="width:112px"><col style="width:98px"><col style="width:80px"><col style="width:240px"></colgroup>
           <thead><tr><th scope="col">姓名</th><th scope="col">年龄</th><th scope="col">性别</th><th scope="col">部门</th><th scope="col">岗位</th><th scope="col">入职时间</th><th scope="col">考评模板</th><th scope="col">述职周期</th><th scope="col">考评状态</th><th scope="col">平均分</th><th scope="col">操作</th></tr></thead>
           <tbody id="people-rows"></tbody>
         </table>
@@ -811,7 +873,7 @@
     <section class="panel" aria-labelledby="library-title"><header class="panel-head"><div><h2 id="library-title">模板列表</h2><p class="hint">分配时会保存模板副本，已分配记录按当时的标准评分。</p></div><button class="button primary" type="button" id="create-template">＋ 新建模板</button></header><div class="template-list" id="template-list"></div></section>
   </section>
   <section class="view" id="review" aria-labelledby="review-title" hidden>
-    <div class="backbar"><button class="text-button" type="button" data-directory>返回人员列表</button><div class="actions"><button class="button" type="button" id="export-review">导出 Excel</button><button class="button primary" type="button" id="save-review">保存评分</button></div></div>
+    <div class="backbar"><button class="text-button" type="button" data-directory>返回人员列表</button><div class="actions"><button class="button" type="button" id="review-history" aria-haspopup="dialog">历史绩效</button><button class="button" type="button" id="export-review">导出 Excel</button><button class="button primary" type="button" id="save-review">保存评分</button></div></div>
     <header class="hero"><div><h1 id="review-title">员工述职考评</h1><p id="review-context"></p></div><div class="hero-aside">评委平均分<strong id="review-mean">—</strong><span id="review-grade">待评分</span></div></header>
     <section class="panel" aria-label="本次考评信息"><dl class="review-meta" id="review-meta"></dl></section>
     <section class="panel" aria-labelledby="scoring-title">
@@ -831,6 +893,16 @@
   </section>
 </main>
 <div class="toast" id="toast" role="status" hidden></div>
+
+<dialog class="history-dialog" id="history-dialog" aria-labelledby="history-title" aria-describedby="history-person">
+  <header class="dialog-head"><h2 id="history-title">历史绩效</h2><p class="hint" id="history-person"></p></header>
+  <div class="history-body" tabindex="0" role="region" aria-label="考评历史">
+    <dl class="history-highlight"><dt class="hint" id="history-rating-title"></dt><dd id="history-rating-value"></dd><dd class="hint rating-detail" id="history-rating-context" hidden></dd></dl>
+    <ol class="history-list" id="history-list" aria-label="按最近分配顺序排列的考评"></ol>
+    <p class="empty" id="history-empty" hidden>暂无考评记录。分配模板后可在这里查看。</p>
+  </div>
+  <footer class="dialog-actions"><button class="button" type="button" data-close autofocus>关闭</button></footer>
+</dialog>
 
 <dialog id="person-dialog" aria-labelledby="person-title"><form id="person-form">
   <header class="dialog-head"><h2 id="person-title">新增员工</h2></header>
@@ -1085,6 +1157,44 @@
   const recordsFor = personId => database.assessments.filter(item => item.personId === personId).slice().reverse();
   const tag = (text, state = '') => node('span', text, `tag ${state}`.trim());
 
+  function latestRating(history, currentId) {
+    const currentIndex = currentId ? history.findIndex(item => item.record.id === currentId) : -1;
+    return history.slice(currentIndex + 1).find(item => item.summary.mean !== null);
+  }
+
+  function historyFor(personId) {
+    return recordsFor(personId).map(record => ({ record, summary: rollup(record) }));
+  }
+
+  function ratingText(summary) {
+    return `${format(summary.mean)} 分 · ${summary.grade}`;
+  }
+
+  function openHistory(personId, currentId) {
+    const person = database.people.find(item => item.id === personId);
+    if (!person) return;
+    const history = historyFor(personId);
+    const latest = latestRating(history, currentId);
+    $('history-person').textContent = `${person.name} · ${person.department} · ${person.position}`;
+    $('history-rating-title').textContent = currentId ? '上次评级' : '最近一次有评分的考评';
+    $('history-rating-value').textContent = latest ? ratingText(latest.summary) : '暂无评分记录';
+    setMessage('history-rating-context', latest ? `${latest.record.cycle} · ${latest.summary.state[0]}` : '');
+    $('history-list').replaceChildren(...history.map(({ record, summary }) => {
+      const row = node('li', '', 'history-record');
+      const period = node('div');
+      period.append(node('strong', record.cycle), node('p', record.template.name, 'hint'));
+      if (record.id === currentId) period.append(node('p', '本次考评', 'hint'));
+      const score = node('div');
+      score.append(node('strong', summary.mean === null ? '—' : `${format(summary.mean)} 分`), node('p', summary.grade || '待评分', 'hint'));
+      row.append(period, score, tag(...summary.state));
+      return row;
+    }));
+    $('history-empty').hidden = Boolean(history.length);
+    const dialog = $('history-dialog');
+    dialog.showModal();
+    dialog.querySelector('.history-body').scrollTop = 0;
+  }
+
   function selectOptions(control, options, current = '') {
     control.replaceChildren(...options.map(([label, value]) => new Option(label, value)));
     if (options.some(([, value]) => value === current)) control.value = current;
@@ -1135,6 +1245,10 @@
       score.setAttribute('aria-label', `进入${person.name}的述职评分`);
       actions.append(score);
     }
+    const history = action('历史绩效', 'history', person.id);
+    history.setAttribute('aria-label', `查看${person.name}的历史绩效`);
+    history.setAttribute('aria-haspopup', 'dialog');
+    actions.append(history);
     row.insertCell().append(actions);
     return row;
   }
@@ -1374,6 +1488,12 @@
       item.append(node('dt', label), node('dd', value));
       return item;
     }));
+    const previous = latestRating(historyFor(person.id), reviewDraft.id);
+    const item = node('div');
+    const value = node('dd', previous ? ratingText(previous.summary) : '暂无上次评级');
+    if (previous) value.append(node('span', `${previous.record.cycle} · ${previous.summary.state[0]}`, 'hint rating-detail'));
+    item.append(node('dt', '上次评级'), value);
+    $('review-meta').append(item);
     const records = recordsFor(person.id);
     selectOptions($('review-cycle'), records.map(item => [item.cycle, item.id]), reviewDraft.id);
     selectOptions($('reviewer-choice'), reviewDraft.reviewers.map((reviewer, index) => [reviewer.role, String(index)]), String(reviewerIndex));
@@ -1587,9 +1707,10 @@
   $('people-rows').addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button) return;
-    const { person, assign, score } = button.dataset;
+    const { person, assign, score, history } = button.dataset;
     if (person) openPerson(database.people.find(item => item.id === person));
     if (assign) openAssignment(database.people.find(item => item.id === assign));
+    if (history) openHistory(history);
     if (score) {
       directoryReturn = score;
       reviewTab = 'scoring';
@@ -1627,6 +1748,7 @@
     updateReviewStatus();
   });
   $('save-review').addEventListener('click', () => saveReview());
+  $('review-history').addEventListener('click', () => openHistory(reviewDraft.personId, reviewDraft.id));
   window.addEventListener('beforeunload', event => {
     if (hasReviewChanges()) {
       event.preventDefault();

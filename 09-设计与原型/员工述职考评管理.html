@@ -878,6 +878,8 @@
     }
     .topbar-inner {
       min-height: 64px;
+      flex-wrap: wrap;
+      padding-block: 8px;
     }
     .brand {
       gap: 6px;
@@ -954,7 +956,7 @@
     <section class="panel" aria-label="本次考评信息"><dl class="review-meta" id="review-meta"></dl></section>
     <section class="panel" aria-labelledby="scoring-title">
       <header class="panel-head"><div><h2 id="scoring-title">述职评分表</h2><p class="hint" id="review-hint">各维度按 0–100 的整数打分。空白维度暂不计分。</p></div><div class="switch" id="review-view-switch" role="group" aria-label="选择评分视图"><button type="button" data-review-tab="scoring" aria-pressed="true">评分表</button><button type="button" data-review-tab="summary" aria-pressed="false">评委汇总</button></div></header>
-      <div class="review-toolbar"><div class="form-field"><label for="review-cycle">考评记录</label><select id="review-cycle" class="field"></select></div><div class="form-field" id="reviewer-field"><label for="reviewer-choice">当前评委</label><select id="reviewer-choice" class="field"></select></div><div class="form-field" id="reviewer-name-field"><label for="reviewer-name">评委姓名</label><input id="reviewer-name" class="field" type="text" placeholder="选填姓名" maxlength="40"></div></div>
+      <div class="review-toolbar"><div class="form-field" id="review-cycle-field"><label for="review-cycle">考评记录</label><select id="review-cycle" class="field"></select></div><div class="form-field" id="reviewer-field"><label for="reviewer-choice">当前考核人</label><select id="reviewer-choice" class="field"></select></div><div class="form-field" id="reviewer-name-field"><label for="reviewer-name">考核人姓名</label><input id="reviewer-name" class="field" type="text" placeholder="选填姓名" maxlength="40"></div></div>
       <p class="hint scroll-hint scoring-hint" id="scoring-scroll-hint">左右滑动表格可查看各档标准、打分及评语。</p>
       <div class="scroll" id="scoring-scroll" tabindex="0" role="region" aria-label="述职评分表，可横向滚动">
         <table class="rubric-table"><colgroup><col style="width:126px"><col style="width:68px"><col style="width:146px"><col style="width:146px"><col style="width:146px"><col style="width:146px"><col style="width:146px"><col style="width:75px"><col style="width:78px"><col style="width:158px"></colgroup><thead><tr><th scope="col">评分维度</th><th scope="col" class="center">权重</th><th scope="col">考察要点</th><th scope="col">优秀<small>90–100 分</small></th><th scope="col">良好<small>75–89 分</small></th><th scope="col">合格<small>60–74 分</small></th><th scope="col">待改进<small>60 分以下</small></th><th scope="col" class="center">评委打分</th><th scope="col" class="center">加权得分</th><th scope="col">评语与改进建议</th></tr></thead><tbody id="score-rows"></tbody><tfoot><tr><th scope="row" colspan="7">当前评委加权总分</th><td></td><td id="reviewer-total" class="center"></td><td id="reviewer-grade"></td></tr></tfoot></table>
@@ -1654,8 +1656,11 @@
     $('review-mean').textContent = format(summary.mean);
     $('review-grade').textContent = summary.grade ? `${summary.grade} · ${summary.state[0]}` : summary.state[0];
     const scoreProgress = $('score-progress');
-    scoreProgress.textContent = `已评分 ${summary.rated}/${reviewDraft.reviewers.length} 位评委 · ${summary.filled}/${reviewDraft.reviewers.length * reviewDraft.template.dimensions.length} 项分数${summary.invalid ? ` · ${summary.invalid} 项分数待修正` : ''}`;
-    scoreProgress.classList.toggle('error', Boolean(summary.invalid));
+    const invalidCount = reviewEvaluatorId ? reviewer.invalid : summary.invalid;
+    const progress = reviewEvaluatorId ? `已填写 ${reviewer.filled}/${reviewDraft.template.dimensions.length} 项分数`
+      : `已评分 ${summary.rated}/${reviewDraft.reviewers.length} 位考核人 · ${summary.filled}/${reviewDraft.reviewers.length * reviewDraft.template.dimensions.length} 项分数`;
+    scoreProgress.textContent = `${progress}${invalidCount ? ` · ${invalidCount} 项分数待修正` : ''}`;
+    scoreProgress.classList.toggle('error', Boolean(invalidCount));
     $('review-save-state').textContent = hasReviewChanges() ? '有未保存的评分或评语' : '已保存到当前浏览器';
     if (reviewTab === 'summary') renderSummary(summary);
   }
@@ -1665,7 +1670,7 @@
     $('scoring-scroll').hidden = !scoring;
     $('scoring-scroll-hint').hidden = !scoring;
     $('summary-scroll').hidden = scoring;
-    $('reviewer-field').hidden = !scoring;
+    $('reviewer-field').hidden = !scoring || Boolean(reviewEvaluatorId);
     $('reviewer-name-field').hidden = !scoring;
     document.querySelectorAll('[data-review-tab]').forEach(button => button.setAttribute('aria-pressed', button.dataset.reviewTab === reviewTab));
     $('scoring-title').textContent = scoring ? '述职评分表' : '评委汇总';
@@ -1676,6 +1681,9 @@
 
   function renderReview() {
     const person = database.people.find(item => item.id === reviewDraft.personId);
+    const evaluatorMode = Boolean(reviewEvaluatorId);
+    for (const id of ['review-history', 'export-review', 'review-result', 'review-view-switch', 'review-cycle-field']) $(id).hidden = evaluatorMode;
+    $('review-back').textContent = evaluatorMode ? '返回考评任务' : '返回人员列表';
     $('review-context').textContent = `${person.name} · ${person.department} · ${person.position}`;
     const info = [['被考评人', person.name], ['部门及岗位', `${person.department} · ${person.position}`], ['述职周期', reviewDraft.cycle], ['考评模板', reviewDraft.template.name]];
     $('review-meta').replaceChildren(...info.map(([label, value]) => {
@@ -1683,28 +1691,39 @@
       item.append(node('dt', label), node('dd', value));
       return item;
     }));
-    const previous = latestRating(historyFor(person.id), reviewDraft.id);
-    const item = node('div');
-    const value = node('dd', previous ? ratingText(previous.summary) : '暂无上次评级');
-    if (previous) value.append(node('span', `${previous.record.cycle} · ${previous.summary.state[0]}`, 'hint rating-detail'));
-    item.append(node('dt', '上次评级'), value);
-    $('review-meta').append(item);
+    if (!evaluatorMode) {
+      const previous = latestRating(historyFor(person.id), reviewDraft.id);
+      const item = node('div');
+      const value = node('dd', previous ? ratingText(previous.summary) : '暂无上次评级');
+      if (previous) value.append(node('span', `${previous.record.cycle} · ${previous.summary.state[0]}`, 'hint rating-detail'));
+      item.append(node('dt', '上次评级'), value);
+      $('review-meta').append(item);
+    }
     const records = recordsFor(person.id);
     selectOptions($('review-cycle'), records.map(item => [item.cycle, item.id]), reviewDraft.id);
-    selectOptions($('reviewer-choice'), reviewDraft.reviewers.map((reviewer, index) => [reviewer.role, String(index)]), String(reviewerIndex));
-    $('reviewer-name').value = reviewDraft.reviewers[reviewerIndex].name;
+    selectOptions($('reviewer-choice'), reviewDraft.reviewers.map((reviewer, index) => [reviewerLabel(reviewer), String(index)]), String(reviewerIndex));
+    updateReviewerName();
     setMessage('review-error', '');
     renderReviewRows();
     updateReviewTab();
   }
 
-  function openReview(id) {
+  function updateReviewerName() {
+    const reviewer = reviewDraft.reviewers[reviewerIndex];
+    $('reviewer-name').value = reviewer.name;
+    $('reviewer-name').readOnly = Boolean(reviewer.personId);
+  }
+
+  function openReview(id, assessorId = '') {
     const assessment = database.assessments.find(item => item.id === id);
-    if (!assessment) return;
+    const index = assessorId ? (assessment?.reviewers.findIndex(reviewer => reviewer.personId === assessorId) ?? -1) : 0;
+    if (!assessment || index < 0) return false;
     reviewDraft = structuredClone(assessment);
     reviewBaseline = JSON.stringify(assessment);
-    reviewerIndex = 0;
+    reviewEvaluatorId = assessorId;
+    reviewerIndex = index;
     renderReview();
+    return true;
   }
 
   function saveReview(quiet = false) {
@@ -1715,9 +1734,21 @@
     try {
       commit(latest => {
         const index = latest.assessments.findIndex(item => item.id === reviewDraft.id);
-        if (index < 0 || JSON.stringify(latest.assessments[index]) !== reviewBaseline) throw new RangeError('这份考评已在其他页面更新。请保留本页输入，核对后重新录入。');
-        latest.assessments[index] = structuredClone(reviewDraft);
+        const saved = latest.assessments[index];
+        if (reviewEvaluatorId) {
+          const draftReviewer = reviewDraft.reviewers[reviewerIndex];
+          const savedIndex = saved?.reviewers.findIndex(reviewer => reviewer.personId === reviewEvaluatorId) ?? -1;
+          const baseline = JSON.parse(reviewBaseline).reviewers.find(reviewer => reviewer.personId === reviewEvaluatorId);
+          if (savedIndex < 0 || draftReviewer.personId !== reviewEvaluatorId) throw new RangeError('你已不在该考评的考核人名单中。');
+          if (JSON.stringify(saved.reviewers[savedIndex]) !== JSON.stringify(baseline)) throw new RangeError('你的评分已在其他页面更新。请保留本页输入，核对后重新录入。');
+          saved.reviewers[savedIndex] = structuredClone(draftReviewer);
+        } else {
+          if (!saved || JSON.stringify(saved) !== reviewBaseline) throw new RangeError('这份考评已在其他页面更新。请保留本页输入，核对后重新录入。');
+          latest.assessments[index] = structuredClone(reviewDraft);
+        }
       });
+      reviewDraft = structuredClone(database.assessments.find(item => item.id === reviewDraft.id));
+      if (reviewEvaluatorId) reviewerIndex = reviewDraft.reviewers.findIndex(reviewer => reviewer.personId === reviewEvaluatorId);
       reviewBaseline = JSON.stringify(reviewDraft);
       setMessage('review-error', '');
       updateReviewStatus();
@@ -1748,14 +1779,35 @@
     }));
   }
 
+  function renderEvaluator() {
+    selectOptions($('evaluator-choice'), [['请选择演示身份', ''], ...database.people.map(person => [`${person.name} · ${person.department}`, person.id])], evaluatorId);
+    const assignments = evaluatorId ? database.assessments.filter(item => item.reviewers.some(reviewer => reviewer.personId === evaluatorId)).slice().reverse() : [];
+    $('evaluator-empty').hidden = Boolean(assignments.length);
+    $('evaluator-empty').textContent = evaluatorId ? '该考核人暂无已分配任务。' : '选择考核人后可查看任务。';
+    $('evaluator-list').replaceChildren(...assignments.map(assessment => {
+      const person = database.people.find(item => item.id === assessment.personId);
+      const reviewer = assessment.reviewers.find(item => item.personId === evaluatorId);
+      const filled = reviewer.scores.filter(score => scoreNumber(score) !== null).length;
+      const card = node('article', '', 'employee-item evaluator-item');
+      const about = node('div');
+      about.append(node('strong', `${person.name} · ${assessment.cycle}`), node('p', assessment.template.name, 'hint'));
+      const progress = node('div');
+      progress.append(node('strong', '我的进度'), node('p', `${filled}/${assessment.template.dimensions.length} 项已评分`, 'hint'));
+      card.append(about, progress, action('进入评分', 'evaluatorAssessment', assessment.id, 'button'));
+      return card;
+    }));
+  }
+
   function showView(view) {
     if (currentView === 'review' && view !== 'review' && !saveReview(true)) return;
     currentView = view;
     for (const id of views) $(id).hidden = id !== view;
-    document.querySelectorAll('[data-role]').forEach(button => button.setAttribute('aria-pressed', button.dataset.role === (view === 'employee' ? 'employee' : 'hr')));
+    const role = view === 'review' && reviewEvaluatorId ? 'evaluator' : view === 'employee' || view === 'evaluator' ? view : 'hr';
+    document.querySelectorAll('[data-role]').forEach(button => button.setAttribute('aria-pressed', button.dataset.role === role));
     if (view === 'directory') renderDirectory();
     if (view === 'templates') renderTemplates();
     if (view === 'employee') renderEmployee();
+    if (view === 'evaluator') renderEvaluator();
     window.scrollTo(0, 0);
     const button = view === 'directory' && directoryReturn
       ? Array.from($('people-rows').querySelectorAll('[data-score]')).find(item => item.dataset.score === directoryReturn) : null;

@@ -1611,13 +1611,27 @@
     setMessage('assignment-error', '');
   }
 
-  function openAssignment(person, templateId = '', cycle = defaultCycle) {
+  function updateAssignmentRound() {
+    const cycle = $('assignment-cycle').value.trim();
+    const original = database.assessments.find(item => item.id === assignmentRecordId);
+    const round = original ? (original.round ?? 1) : nextRound(database.assessments, assignmentTarget, cycle);
+    const message = cycle ? (original ? `当前为${roundLabel(round)}` : `将创建${roundLabel(round)}`) : '';
+    if ($('assignment-round').textContent !== message) $('assignment-round').textContent = message;
+  }
+
+  function openAssignment(person, templateId = '', cycle = latestFor(person.id)?.cycle ?? defaultCycle, recordId = '') {
     assignmentTarget = person.id;
+    assignmentRecordId = recordId;
     $('assignment-person').textContent = `${person.name} · ${person.department} · ${person.position}`;
+    $('assignment-title').textContent = recordId ? '调整考评模板' : '新建考评';
+    $('confirm-assignment').textContent = recordId ? '保存分配' : '确认创建';
+    $('assignment-hint').textContent = recordId ? '评分或评语录入后，系统会保留该轮的考评模板。' : '同一周期可创建多轮考评。每轮独立保存模板、评分和评语。';
     const firstConfigured = database.templates.find(template => configuredReviewers(template).length);
     selectOptions($('assignment-template'), database.templates.map(template => [template.name, template.id]), templateId || firstConfigured?.id);
     $('assignment-cycle').value = cycle;
+    $('assignment-cycle').readOnly = Boolean(recordId);
     updateAssignmentPreview();
+    updateAssignmentRound();
     $('assignment-dialog').showModal();
   }
 
@@ -1840,18 +1854,18 @@
       return item;
     };
     $('review-person-fields').replaceChildren(...personFields.map(([label, value]) => field(label, value)));
-    const assessmentFields = [field('述职周期', reviewDraft.cycle), field('考评模板', reviewDraft.template.name)];
+    const assessmentFields = [field('述职周期', assessmentLabel(reviewDraft)), field('考评模板', reviewDraft.template.name)];
     if (!evaluatorMode) {
       const previous = latestRating(historyFor(person.id), reviewDraft.id);
       const item = field('上次评级', previous ? ratingText(previous.summary) : '暂无上次评级');
       if (previous) {
-        item.lastElementChild.append(node('span', `${previous.record.cycle} · ${previous.summary.state[0]}`, 'hint rating-detail'));
+        item.lastElementChild.append(node('span', `${assessmentLabel(previous.record)} · ${previous.summary.state[0]}`, 'hint rating-detail'));
       }
       assessmentFields.push(item);
     }
     $('review-assessment-fields').replaceChildren(...assessmentFields);
     const records = recordsFor(person.id);
-    selectOptions($('review-cycle'), records.map(item => [item.cycle, item.id]), reviewDraft.id);
+    selectOptions($('review-cycle'), records.map(item => [assessmentLabel(item), item.id]), reviewDraft.id);
     selectOptions($('reviewer-choice'), reviewDraft.reviewers.map((reviewer, index) => [reviewerLabel(reviewer), String(index)]), String(reviewerIndex));
     updateReviewerName();
     setMessage('review-error', '');
@@ -1875,6 +1889,13 @@
     reviewerIndex = index;
     renderReview();
     return true;
+  }
+
+  function enterHrReview(id) {
+    if (currentView === 'review' && !saveReview(true)) return;
+    directoryReturn = id;
+    reviewTab = 'scoring';
+    if (openReview(id)) showView('review');
   }
 
   function saveReview(quiet = false) {
@@ -1922,7 +1943,7 @@
       const summary = rollup(item);
       const card = node('article', '', 'employee-item');
       const about = node('div');
-      about.append(node('strong', item.cycle), node('p', item.template.name, 'hint'));
+      about.append(node('strong', assessmentLabel(item)), node('p', item.template.name, 'hint'));
       const result = node('div');
       result.append(node('strong', '评委平均分'), node('p', summary.mean === null ? '待评分' : `${format(summary.mean)} 分 · ${summary.grade}`));
       const status = node('div');
@@ -1943,7 +1964,7 @@
       const filled = reviewer.scores.filter(score => scoreNumber(score) !== null).length;
       const card = node('article', '', 'employee-item evaluator-item');
       const about = node('div');
-      about.append(node('strong', `${person.name} · ${assessment.cycle}`), node('p', assessment.template.name, 'hint'));
+      about.append(node('strong', `${person.name} · ${assessmentLabel(assessment)}`), node('p', assessment.template.name, 'hint'));
       const progress = node('div');
       progress.append(node('strong', '我的进度'), node('p', `${filled}/${assessment.template.dimensions.length} 项已评分`, 'hint'));
       card.append(about, progress, action('进入评分', 'evaluatorAssessment', assessment.id, 'button'));
@@ -1962,8 +1983,12 @@
     if (view === 'employee') renderEmployee();
     if (view === 'evaluator') renderEvaluator();
     window.scrollTo(0, 0);
-    const button = view === 'directory' && directoryReturn
-      ? Array.from($('people-rows').querySelectorAll('[data-score]')).find(item => item.dataset.score === directoryReturn) : null;
+    let button = null;
+    if (view === 'directory' && directoryReturn) {
+      const record = database.assessments.find(item => item.id === directoryReturn);
+      button = Array.from($('people-rows').querySelectorAll('[data-score]')).find(item => item.dataset.score === directoryReturn)
+        ?? Array.from($('people-rows').querySelectorAll('[data-history]')).find(item => item.dataset.history === record?.personId);
+    }
     (button || $('main')).focus({ preventScroll: true });
   }
 
@@ -1995,21 +2020,24 @@
   });
 
   $('assignment-template').addEventListener('change', updateAssignmentPreview);
-  $('assignment-cycle').addEventListener('input', () => setMessage('assignment-error', ''));
+  $('assignment-cycle').addEventListener('input', () => {
+    updateAssignmentRound();
+    setMessage('assignment-error', '');
+  });
   $('configure-assignment').addEventListener('click', () => {
     const template = database.templates.find(item => item.id === $('assignment-template').value);
     if (!template) return;
-    assignmentResume = { personId: assignmentTarget, templateId: template.id, cycle: $('assignment-cycle').value };
+    assignmentResume = { personId: assignmentTarget, templateId: template.id, cycle: $('assignment-cycle').value, recordId: assignmentRecordId };
     $('assignment-dialog').close();
     openTemplate(template);
     $('template-reviewer-search').focus();
   });
   $('template-dialog').addEventListener('close', () => {
     if (!assignmentResume) return;
-    const { personId, templateId, cycle } = assignmentResume;
+    const { personId, templateId, cycle, recordId } = assignmentResume;
     assignmentResume = null;
     const person = database.people.find(item => item.id === personId);
-    if (person) openAssignment(person, templateId, cycle);
+    if (person) openAssignment(person, templateId, cycle, recordId);
   });
   $('assignment-form').addEventListener('submit', event => {
     event.preventDefault();
@@ -2019,28 +2047,25 @@
       return;
     }
     let assessmentId;
-    let changed = false;
+    let savedRound;
     try {
       commit(latest => {
         const template = latest.templates.find(item => item.id === $('assignment-template').value);
         if (!template || !latest.people.some(item => item.id === assignmentTarget)) throw new RangeError('员工或模板已更新，请重新选择。');
         const reviewers = configuredReviewers(template, latest.people).map(person => ({ personId: person.id, role: person.position, name: person.name }));
         if (!reviewers.length) throw new RangeError('请先为模板配置考核人。');
-        const key = value => value.normalize('NFKC').replace(/\s+/g, '').toLocaleLowerCase('zh-CN');
-        const index = latest.assessments.findIndex(item => item.personId === assignmentTarget && key(item.cycle) === key(cycle));
-        const existing = latest.assessments[index];
-        if (existing) {
+        if (assignmentRecordId) {
+          const index = latest.assessments.findIndex(item => item.id === assignmentRecordId && item.personId === assignmentTarget);
+          const existing = latest.assessments[index];
+          if (!existing || hasReviewContent(existing)) throw new RangeError('这轮考评已更新，保留当时的模板。可继续评分或新建下一轮。');
           assessmentId = existing.id;
-          if (JSON.stringify(existing.template) === JSON.stringify(template)) return;
-          if (existing.reviewers.some(reviewer => [reviewer.personId ? '' : reviewer.name, ...reviewer.scores, ...reviewer.comments].some(value => value.trim()))) {
-            throw new RangeError('该周期已有评分、评语或评委信息。可从人员列表继续评分，或填写其他述职周期。');
-          }
-          latest.assessments[index] = newAssessment(assessmentId, assignmentTarget, existing.cycle, template, reviewers);
+          savedRound = existing.round ?? 1;
+          latest.assessments[index] = newAssessment(assessmentId, assignmentTarget, existing.cycle, template, reviewers, savedRound);
         } else {
           assessmentId = crypto.randomUUID();
-          latest.assessments.push(newAssessment(assessmentId, assignmentTarget, cycle, template, reviewers));
+          savedRound = nextRound(latest.assessments, assignmentTarget, cycle);
+          latest.assessments.push(newAssessment(assessmentId, assignmentTarget, cycle, template, reviewers, savedRound));
         }
-        changed = true;
       });
     } catch (error) {
       setMessage('assignment-error', error instanceof RangeError ? error.message : '分配失败。请检查浏览器存储设置后重试。');
@@ -2049,14 +2074,9 @@
     $('assignment-dialog').close();
     renderDirectory();
     const score = Array.from($('people-rows').querySelectorAll('[data-score]')).find(button => button.dataset.score === assessmentId);
-    if (score) score.focus();
-    else {
-      directoryReturn = null;
-      reviewTab = 'scoring';
-      openReview(assessmentId);
-      showView('review');
-    }
-    toast(changed ? '模板已分配，可进入评分' : '该周期已分配此模板');
+    if (currentView === 'directory' && score) score.focus();
+    else enterHrReview(assessmentId);
+    toast(assignmentRecordId ? '本轮考评模板已调整' : `${roundLabel(savedRound)}考评已创建，可进入评分`);
   });
 
   $('template-rows').addEventListener('input', event => {

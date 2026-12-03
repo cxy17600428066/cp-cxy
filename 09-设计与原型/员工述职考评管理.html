@@ -1627,7 +1627,9 @@
     $('confirm-assignment').textContent = recordId ? '保存分配' : '确认创建';
     $('assignment-hint').textContent = recordId ? '评分或评语录入后，系统会保留该轮的考评模板。' : '同一周期可创建多轮考评。每轮独立保存模板、评分和评语。';
     const firstConfigured = database.templates.find(template => configuredReviewers(template).length);
-    selectOptions($('assignment-template'), database.templates.map(template => [template.name, template.id]), templateId || firstConfigured?.id);
+    const priorTemplate = database.templates.find(template => template.id === latestFor(person.id)?.template.id);
+    const preferred = configuredReviewers(priorTemplate).length ? priorTemplate : firstConfigured;
+    selectOptions($('assignment-template'), database.templates.map(template => [template.name, template.id]), templateId || preferred?.id);
     $('assignment-cycle').value = cycle;
     $('assignment-cycle').readOnly = Boolean(recordId);
     updateAssignmentPreview();
@@ -2158,12 +2160,7 @@
     if (person) openPerson(database.people.find(item => item.id === person));
     if (assign) openAssignment(database.people.find(item => item.id === assign));
     if (history) openHistory(history);
-    if (score) {
-      directoryReturn = score;
-      reviewTab = 'scoring';
-      openReview(score);
-      showView('review');
-    }
+    if (score) enterHrReview(score);
   });
   document.querySelectorAll('[data-directory]').forEach(button => button.addEventListener('click', () => showView(currentView === 'review' && reviewEvaluatorId ? 'evaluator' : 'directory')));
   document.querySelectorAll('[data-role]').forEach(button => button.addEventListener('click', () => showView(button.dataset.role === 'hr' ? 'directory' : button.dataset.role)));
@@ -2203,8 +2200,31 @@
     if (!reviewEvaluatorId) openHistory(reviewDraft.personId, reviewDraft.id);
   });
   $('history-list').addEventListener('click', event => {
-    const button = event.target.closest('[data-history-details]');
-    if (button) openHistoryDetail(button);
+    const button = event.target.closest('button');
+    if (!button) return;
+    const { historyDetails, historyScore, historyTemplate } = button.dataset;
+    if (historyDetails) openHistoryDetail(button);
+    if (historyScore) {
+      $('history-dialog').close();
+      enterHrReview(historyScore);
+    }
+    if (historyTemplate) {
+      $('history-dialog').close();
+      if (currentView === 'review' && !saveReview(true)) return;
+      const record = database.assessments.find(item => item.id === historyTemplate);
+      if (!record || hasReviewContent(record)) {
+        toast('这轮考评已有评分或评语，保留原模板');
+        return;
+      }
+      const person = database.people.find(item => item.id === record.personId);
+      if (person) openAssignment(person, record.template.id, record.cycle, record.id);
+    }
+  });
+  $('history-create').addEventListener('click', event => {
+    $('history-dialog').close();
+    if (currentView === 'review' && !saveReview(true)) return;
+    const person = database.people.find(item => item.id === event.currentTarget.dataset.personId);
+    if (person) openAssignment(person);
   });
   $('history-reviewer').addEventListener('change', renderHistoryReview);
   document.querySelectorAll('[data-history-tab]').forEach(button => button.addEventListener('click', () => showHistoryTab(button.dataset.historyTab)));
@@ -2259,7 +2279,7 @@
         current.scores[index], current.weighted[index] === null ? null : current.weighted[index] / 10000, assessment.reviewers[reviewerIndex].comments[index]]);
       const detail = XLSX.utils.aoa_to_sheet([
         ['员工述职考评'], ['被考评人', '部门', '岗位', '述职周期', '考评模板', '评委'],
-        [person.name, person.department, person.position, assessment.cycle, assessment.template.name, reviewerLabel(assessment.reviewers[reviewerIndex])], [],
+        [person.name, person.department, person.position, assessmentLabel(assessment), assessment.template.name, reviewerLabel(assessment.reviewers[reviewerIndex])], [],
         ['序号', '评分维度', '权重', '考察要点', '优秀（90–100 分）', '良好（75–89 分）', '合格（60–74 分）', '待改进（60 分以下）', '评委打分', '加权得分', '评语与改进建议'],
         ...sheetRows, ['合计', '', 1, '', '', '', '', '', '总分', current.total === null ? null : current.total / 10000, current.grade]
       ]);
@@ -2305,7 +2325,7 @@
       const book = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(book, detail, '述职评分表');
       XLSX.utils.book_append_sheet(book, aggregate, '评委汇总');
-      const filename = `${person.name}-${assessment.cycle}`.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').slice(0, 100);
+      const filename = `${person.name}-${assessment.cycle}-${roundLabel(assessment.round ?? 1)}`.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').slice(0, 100);
       XLSX.writeFile(book, `员工述职考评-${filename}.xlsx`, { compression: true });
       toast('已生成当前评委评分表及评委汇总');
     } catch {

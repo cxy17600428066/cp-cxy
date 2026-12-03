@@ -686,9 +686,12 @@
     background: var(--soft);
     font-weight: 750;
   }
-  .summary-table td:first-child {
+  .summary-table td:first-child,.summary-table tbody th:first-child {
     max-width: 180px;
     overflow-wrap: anywhere;
+  }
+  .summary-table tbody th:first-child {
+    font-weight: 500;
   }
   .employee-list {
     display: grid;

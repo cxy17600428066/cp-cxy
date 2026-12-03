@@ -1007,7 +1007,7 @@
       <div class="metric"><dt>评分中</dt><dd id="in-progress-count">—</dd></div><div class="metric"><dt>已完成</dt><dd id="completed-count">—</dd></div>
     </dl>
     <section class="panel" aria-labelledby="people-title">
-      <header class="panel-head"><div><h2 id="people-title">人员列表</h2><p class="hint">列表展示每位员工最近分配的考评。</p></div><div class="actions"><button class="button" id="open-templates" type="button">考评模板</button><button class="button primary" id="add-person" type="button">＋ 新增员工</button></div></header>
+      <header class="panel-head"><div><h2 id="people-title">人员列表</h2><p class="hint">列表显示最新考评。可新建一轮，或从「历史绩效」进入任一记录评分。</p></div><div class="actions"><button class="button" id="open-templates" type="button">考评模板</button><button class="button primary" id="add-person" type="button">＋ 新增员工</button></div></header>
       <div class="filters" role="search" aria-label="筛选人员"><label class="sr" for="search-name">搜索姓名或岗位</label><input type="search" class="field" id="search-name" placeholder="搜索姓名或岗位"><label class="sr" for="filter-department">筛选部门</label><select class="field" id="filter-department"></select><button type="button" class="text-button" id="clear-filters" hidden>清除筛选</button></div>
       <p class="hint scroll-hint directory-hint" id="directory-scroll-hint">左右滑动表格可查看模板分配和评分入口。</p>
       <div class="scroll" id="directory-scroll" tabindex="0" role="region" aria-label="人员列表，可横向滚动">
@@ -1070,6 +1070,7 @@
   <div class="history-body" tabindex="0" role="region" aria-label="考评历史">
     <div id="history-overview">
     <dl class="history-highlight"><dt class="hint" id="history-rating-title"></dt><dd id="history-rating-value"></dd><dd class="hint rating-detail" id="history-rating-context" hidden></dd></dl>
+    <div class="backbar"><h3>历次考评</h3><button class="button" id="history-create" type="button">新建考评</button></div>
     <ol class="history-list" id="history-list" aria-label="按最近分配顺序排列的考评"></ol>
     <p class="empty" id="history-empty" hidden>暂无考评记录。分配模板后可在这里查看。</p>
     </div>
@@ -1115,7 +1116,7 @@
   <header class="dialog-head"><h2 id="assignment-title">分配考评模板</h2><p class="hint" id="assignment-person"></p></header>
   <div class="dialog-body">
     <div class="form-field"><label for="assignment-template">考评模板</label><select class="field" id="assignment-template" required autofocus></select><p class="hint" id="assignment-preview"></p><button class="text-button" id="configure-assignment" type="button" hidden>配置该模板的考核人</button></div>
-    <div class="form-field"><label for="assignment-cycle">述职周期</label><input class="field" id="assignment-cycle" placeholder="如 2026 年度或 2026 年第四季度" maxlength="48" required aria-describedby="assignment-hint"><p class="hint" id="assignment-hint">同一员工在同一周期保留一份考评。已录入评分或评语的考评保留当时的模板。</p></div>
+    <div class="form-field"><label for="assignment-cycle">述职周期</label><input class="field" id="assignment-cycle" placeholder="如 2026 年度或 2026 年第四季度" maxlength="48" required aria-describedby="assignment-round assignment-hint"><p class="hint" id="assignment-round" role="status"></p><p class="hint" id="assignment-hint">同一周期可创建多轮考评。每轮独立保存模板、评分和评语。</p></div>
     <p class="error" id="assignment-error" role="alert" hidden></p>
   </div><footer class="dialog-actions"><button class="button" type="button" data-close>取消</button><button class="button primary" id="confirm-assignment" type="submit">确认分配</button></footer>
 </form></dialog>
@@ -1229,6 +1230,7 @@
   let toastTimer;
   let personTarget = '';
   let assignmentTarget = '';
+  let assignmentRecordId = '';
   let assignmentResume = null;
   let templateDraft = null;
   let templateBaseline = '';
@@ -1262,9 +1264,9 @@
     toastTimer = setTimeout(() => setMessage('toast', ''), 3500);
   }
 
-  function newAssessment(id, personId, cycle, template, reviewers = reference.reviewers.map(role => ({ role, name: '' }))) {
+  function newAssessment(id, personId, cycle, template, reviewers = reference.reviewers.map(role => ({ role, name: '' })), round = 1) {
     return {
-      id, personId, cycle,
+      id, personId, cycle, round,
       template: structuredClone(template),
       reviewers: reviewers.map(reviewer => ({
         ...reviewer, scores: template.dimensions.map(() => ''), comments: template.dimensions.map(() => '')
@@ -1361,6 +1363,22 @@
   const latestFor = personId => database.assessments.findLast(item => item.personId === personId);
   const recordsFor = personId => database.assessments.filter(item => item.personId === personId).slice().reverse();
   const tag = (text, state = '') => node('span', text, `tag ${state}`.trim());
+  const roundLabel = round => `第 ${round} 轮`;
+  const assessmentLabel = record => `${record.cycle} · ${roundLabel(record.round ?? 1)}`;
+
+  function cycleKey(cycle) {
+    return cycle.normalize('NFKC').replace(/\s+/g, '').toLocaleLowerCase('zh-CN');
+  }
+
+  function nextRound(assessments, personId, cycle) {
+    const key = cycleKey(cycle);
+    return 1 + assessments.reduce((max, record) => record.personId === personId && cycleKey(record.cycle) === key
+      ? Math.max(max, record.round ?? 1) : max, 0);
+  }
+
+  function hasReviewContent(record) {
+    return record.reviewers.some(reviewer => [reviewer.personId ? '' : reviewer.name, ...reviewer.scores, ...reviewer.comments].some(value => value.trim()));
+  }
 
   function latestRating(history, currentId) {
     const currentIndex = currentId ? history.findIndex(item => item.record.id === currentId) : -1;
@@ -1381,21 +1399,27 @@
     const history = historyFor(personId);
     const latest = latestRating(history, currentId);
     showHistoryOverview();
+    $('history-create').dataset.personId = personId;
     $('history-person').textContent = `${person.name} · ${person.department} · ${person.position}`;
     $('history-rating-title').textContent = currentId ? '上次评级' : '最近一次有评分的考评';
     $('history-rating-value').textContent = latest ? ratingText(latest.summary) : '暂无评分记录';
-    setMessage('history-rating-context', latest ? `${latest.record.cycle} · ${latest.summary.state[0]}` : '');
+    setMessage('history-rating-context', latest ? `${assessmentLabel(latest.record)} · ${latest.summary.state[0]}` : '');
     $('history-list').replaceChildren(...history.map(({ record, summary }) => {
       const row = node('li', '', 'history-record');
       const period = node('div');
-      period.append(node('strong', record.cycle), node('p', record.template.name, 'hint'));
+      const title = assessmentLabel(record);
+      period.append(node('strong', title), node('p', record.template.name, 'hint'));
       if (record.id === currentId) period.append(node('p', '本次考评', 'hint'));
       const score = node('div');
       score.append(node('strong', summary.mean === null ? '—' : `${format(summary.mean)} 分`), node('p', summary.grade || '待评分', 'hint'));
       const actions = node('div', '', 'history-record-actions');
       const details = action('查看详情', 'historyDetails', record.id);
-      details.setAttribute('aria-label', `查看${record.cycle}考评详情`);
+      details.setAttribute('aria-label', `查看${title}考评详情`);
+      const scoring = action('进入评分', 'historyScore', record.id);
+      scoring.setAttribute('aria-label', `进入${title}评分`);
       actions.append(tag(...summary.state), details);
+      if (!hasReviewContent(record)) actions.append(action('调整模板', 'historyTemplate', record.id));
+      actions.append(scoring);
       row.append(period, score, actions);
       return row;
     }));
@@ -1422,7 +1446,7 @@
     $('history-detail').hidden = false;
     $('history-dialog').classList.add('detail-open');
     $('history-title').textContent = '历史绩效详情';
-    $('history-detail-title').textContent = assessment.cycle;
+    $('history-detail-title').textContent = assessmentLabel(assessment);
     $('history-detail-template').textContent = assessment.template.name;
     const { summary } = historyDetail;
     $('history-detail-result').textContent = summary.mean === null ? '暂无评分' : `评委平均分 ${ratingText(summary)} · ${summary.state[0]}`;
@@ -1501,16 +1525,21 @@
     row.insertCell().append(name);
     tableText(row, person.age === '' ? '—' : person.age, 'tabular');
     tableText(row, person.gender || '—');
-    [person.department, person.position, person.start || '—', assessment?.template.name ?? '—', assessment?.cycle ?? '—'].forEach(text => {
+    [person.department, person.position, person.start || '—', assessment?.template.name ?? '—'].forEach(text => {
       const value = node('span', text, 'truncate');
       value.title = text;
       row.insertCell().append(value);
     });
+    const cycle = row.insertCell();
+    const cycleText = node('span', assessment?.cycle ?? '—', 'truncate');
+    cycleText.title = assessment?.cycle ?? '—';
+    cycle.append(cycleText);
+    if (assessment) cycle.append(node('span', roundLabel(assessment.round ?? 1), 'hint'));
     row.insertCell().append(summary ? tag(...summary.state) : tag('未分配'));
     tableText(row, summary ? format(summary.mean) : '—', 'tabular');
     const actions = node('div', '', 'row-actions');
-    const assign = action('分配模板', 'assign', person.id, assessment ? 'text-button' : 'button');
-    assign.setAttribute('aria-label', `为${person.name}分配模板`);
+    const assign = action(assessment ? '新建考评' : '分配模板', 'assign', person.id, assessment ? 'text-button' : 'button');
+    assign.setAttribute('aria-label', assessment ? `为${person.name}新建考评` : `为${person.name}分配模板`);
     actions.append(assign);
     if (assessment) {
       const score = action('进入评分', 'score', assessment.id, 'button');

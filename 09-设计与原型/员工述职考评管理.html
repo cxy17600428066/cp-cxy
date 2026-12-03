@@ -417,6 +417,14 @@
     color: var(--brand-dark);
     text-decoration: underline;
   }
+  .roster-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 40px;
+    font-weight: 750;
+  }
   .avatar {
     display: grid;
     place-items: center;
@@ -1270,11 +1278,10 @@
     ['顾以宁', 28, '女', '产品部', '用户研究员', '2023-09-11'], ['徐一航', 33, '男', '技术部', '测试工程师', '2021-05-10']
   ];
   const referenceTemplate = { id: 'food-sales-director', name: '食品销售总监述职评分表', dimensions: reference.dimensions, reviewerIds: [] };
-  const views = ['directory', 'templates', 'review', 'employee', 'evaluator'];
+  const views = ['directory', 'roster', 'templates', 'review', 'employee', 'evaluator'];
   let currentView = 'directory';
   let toastTimer;
   let personTarget = '';
-  let returnToRoster = false;
   let assignmentTarget = '';
   let assignmentRecordId = '';
   let assignmentPickPerson = false;
@@ -1557,17 +1564,21 @@
     return button;
   }
 
-  function assessmentRow(person, assessment, summary) {
-    const row = document.createElement('tr');
-    row.dataset.assessmentId = assessment.id;
-    const name = action('', 'person', person.id, 'person-name');
-    name.setAttribute('aria-label', `编辑${person.name}的员工档案`);
+  function personNameParts(person) {
     const avatar = node('span', Array.from(person.name)[0], 'avatar');
     avatar.dataset.tone = person.name.codePointAt(0) % 4;
     avatar.setAttribute('aria-hidden', 'true');
     const label = node('span', person.name, 'truncate');
     label.title = person.name;
-    name.append(avatar, label);
+    return [avatar, label];
+  }
+
+  function assessmentRow(person, assessment, summary) {
+    const row = document.createElement('tr');
+    row.dataset.assessmentId = assessment.id;
+    const name = action('', 'person', person.id, 'person-name');
+    name.setAttribute('aria-label', `编辑${person.name}的员工档案`);
+    name.append(...personNameParts(person));
     row.insertCell().append(name);
     tableText(row, person.age === '' ? '—' : person.age, 'tabular');
     tableText(row, person.gender || '—');
@@ -1597,10 +1608,14 @@
     return row;
   }
 
-  function renderDirectory() {
-    const department = $('filter-department');
+  function renderDepartmentOptions(department) {
     const departments = [...new Set(database.people.map(person => person.department))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
     selectOptions(department, [['全部部门', ''], ...departments.map(value => [value, value])], department.value);
+  }
+
+  function renderDirectory() {
+    const department = $('filter-department');
+    renderDepartmentOptions(department);
     const query = $('search-name').value.trim().toLocaleLowerCase('zh-CN');
     const people = new Map(database.people.map(person => [person.id, person]));
     const records = database.assessments.slice().reverse().flatMap(assessment => {
@@ -1636,31 +1651,44 @@
   }
 
   function renderRoster() {
+    const department = $('roster-department');
+    renderDepartmentOptions(department);
     const query = $('roster-search').value.trim().toLocaleLowerCase('zh-CN');
-    const people = database.people.filter(person => [person.name, person.department, person.position]
-      .some(text => text.toLocaleLowerCase('zh-CN').includes(query)));
+    const people = database.people.filter(person => (!department.value || person.department === department.value)
+      && [person.name, person.position].some(text => text.toLocaleLowerCase('zh-CN').includes(query)));
     $('roster-list').replaceChildren(...people.map(person => {
-      const row = node('li');
-      const info = node('div');
-      info.append(node('strong', person.name), node('p', `${person.department} · ${person.position}`, 'hint'));
-      const edit = action('编辑', 'rosterPerson', person.id);
+      const row = document.createElement('tr');
+      const name = node('div', '', 'roster-name');
+      name.append(...personNameParts(person));
+      row.insertCell().append(name);
+      tableText(row, person.age === '' ? '—' : person.age, 'tabular');
+      tableText(row, person.gender || '—');
+      for (const value of [person.department, person.position]) {
+        const label = node('span', value, 'truncate');
+        label.title = value;
+        row.insertCell().append(label);
+      }
+      tableText(row, person.start || '—', 'tabular');
+      const edit = action('编辑档案', 'rosterPerson', person.id);
       edit.setAttribute('aria-label', `编辑${person.name}的员工档案`);
-      row.append(info, edit);
+      edit.setAttribute('aria-haspopup', 'dialog');
+      row.insertCell().append(edit);
       return row;
     }));
+    $('roster-count').textContent = `${database.people.length} 人`;
+    $('roster-results').textContent = `显示 ${people.length} 人，共 ${database.people.length} 人`;
+    $('roster-scroll').hidden = !people.length;
+    $('roster-scroll-hint').hidden = !people.length;
+    $('roster-clear').hidden = !query && !department.value;
     $('roster-empty').hidden = Boolean(people.length);
+    $('roster-empty').textContent = database.people.length ? '没有符合条件的员工。' : '暂无员工，点击「新增员工」维护档案。';
   }
 
-  function openRoster(resetSearch = true) {
-    if (resetSearch) $('roster-search').value = '';
+  function clearRosterFilters() {
+    $('roster-search').value = '';
+    $('roster-department').value = '';
     renderRoster();
-    $('roster-dialog').showModal();
-  }
-
-  function editRosterPerson(person) {
-    returnToRoster = true;
-    $('roster-dialog').close();
-    openPerson(person);
+    $('roster-search').focus();
   }
 
   function openPerson(person) {
@@ -2071,6 +2099,7 @@
     const role = view === 'review' && reviewEvaluatorId ? 'evaluator' : view === 'employee' || view === 'evaluator' ? view : 'hr';
     document.querySelectorAll('[data-role]').forEach(button => button.setAttribute('aria-pressed', button.dataset.role === role));
     if (view === 'directory') renderDirectory();
+    if (view === 'roster') renderRoster();
     if (view === 'templates') renderTemplates();
     if (view === 'employee') renderEmployee();
     if (view === 'evaluator') renderEvaluator();
@@ -2104,10 +2133,19 @@
       return;
     }
     $('person-dialog').close();
-    renderDirectory();
     toast(personTarget ? '员工档案已更新' : '员工已添加，可分配考评模板');
-    if (returnToRoster && !personTarget) $('roster-search').value = '';
-    if (!returnToRoster) Array.from($('people-rows').querySelectorAll('[data-person]')).find(button => button.dataset.person === id)?.focus();
+    if (currentView === 'roster') {
+      if (!personTarget) {
+        $('roster-search').value = '';
+        $('roster-department').value = '';
+      }
+      renderRoster();
+      const edit = Array.from($('roster-list').querySelectorAll('[data-roster-person]')).find(button => button.dataset.rosterPerson === id);
+      (edit || $('roster-search')).focus();
+    } else {
+      renderDirectory();
+      Array.from($('people-rows').querySelectorAll('[data-person]')).find(button => button.dataset.person === id)?.focus();
+    }
   });
 
   $('assignment-roster').addEventListener('change', event => {
@@ -2242,18 +2280,15 @@
   $('clear-empty').addEventListener('click', clearFilters);
   $('create-assessment').addEventListener('click', () => openAssignment());
   $('create-empty').addEventListener('click', () => openAssignment());
-  $('open-roster').addEventListener('click', () => openRoster());
+  $('open-roster').addEventListener('click', () => showView('roster'));
   $('roster-search').addEventListener('input', renderRoster);
-  $('add-person').addEventListener('click', () => editRosterPerson());
+  $('roster-department').addEventListener('change', renderRoster);
+  $('roster-clear').addEventListener('click', clearRosterFilters);
+  $('add-person').addEventListener('click', () => openPerson());
   $('roster-list').addEventListener('click', event => {
     const button = event.target.closest('[data-roster-person]');
     const person = database.people.find(item => item.id === button?.dataset.rosterPerson);
-    if (person) editRosterPerson(person);
-  });
-  $('person-dialog').addEventListener('close', () => {
-    if (!returnToRoster) return;
-    returnToRoster = false;
-    openRoster(false);
+    if (person) openPerson(person);
   });
   $('open-templates').addEventListener('click', () => showView('templates'));
   $('create-template').addEventListener('click', () => openTemplate());

@@ -647,30 +647,29 @@
   }
   .review-meta {
     display: grid;
-    grid-template-columns: minmax(0,3fr) minmax(0,2fr);
   }
   .review-meta-group {
+    display: grid;
+    grid-template-columns: 100px minmax(0,1fr);
+    align-items: center;
+    gap: 12px 16px;
     min-width: 0;
     padding: 16px 20px;
   }
   .review-meta-group + .review-meta-group {
-    border-left: 1px solid var(--line);
+    border-top: 1px solid var(--line);
     background: #f8f9fe;
   }
   .review-meta-group h2 {
-    margin-bottom: 12px;
     font-size: 1rem;
   }
   .review-fields {
     display: grid;
     gap: 12px 16px;
-    grid-template-columns: repeat(2,minmax(0,1fr));
+    grid-template-columns: minmax(0,1fr) minmax(0,2fr) minmax(0,1.35fr);
   }
   .review-person-fields {
-    grid-template-columns: repeat(3,minmax(0,1fr));
-  }
-  .review-template-field {
-    grid-column: 1 / -1;
+    grid-template-columns: minmax(0,1fr) minmax(42px,.55fr) minmax(42px,.55fr) minmax(0,1fr) minmax(0,1.2fr) minmax(104px,1fr);
   }
   .review-meta dt {
     color: var(--muted);
@@ -913,12 +912,13 @@
     .template-list {
       grid-template-columns: repeat(2,minmax(0,1fr));
     }
-    .review-meta {
+  }
+  @media (max-width:760px) {
+    .review-meta-group {
       grid-template-columns: minmax(0,1fr);
     }
-    .review-meta-group + .review-meta-group {
-      border-top: 1px solid var(--line);
-      border-left: 0;
+    .review-person-fields {
+      grid-template-columns: repeat(3,minmax(0,1fr));
     }
   }
   @media (max-width:600px) {
@@ -957,7 +957,7 @@
     .panel-head,.filters,.panel-foot,.review-meta-group,.review-toolbar {
       padding-inline: 14px;
     }
-    .review-person-fields {
+    .review-fields {
       grid-template-columns: repeat(2,minmax(0,1fr));
     }
     .history-record {
@@ -1773,19 +1773,19 @@
     $('review-context').textContent = `${person.name} · ${person.department} · ${person.position}`;
     const personFields = [
       ['被考评人', person.name],
-      ['部门', person.department],
-      ['岗位', person.position],
       ['年龄', person.age === '' ? '—' : (person.age ?? '—')],
       ['性别', person.gender || '—'],
+      ['部门', person.department],
+      ['岗位', person.position],
       ['入职时间', person.start || '—']
     ];
-    const field = (label, value, className = '') => {
-      const item = node('div', '', className);
+    const field = (label, value) => {
+      const item = node('div');
       item.append(node('dt', label), node('dd', value));
       return item;
     };
     $('review-person-fields').replaceChildren(...personFields.map(([label, value]) => field(label, value)));
-    const assessmentFields = [field('述职周期', reviewDraft.cycle)];
+    const assessmentFields = [field('述职周期', reviewDraft.cycle), field('考评模板', reviewDraft.template.name)];
     if (!evaluatorMode) {
       const previous = latestRating(historyFor(person.id), reviewDraft.id);
       const item = field('上次评级', previous ? ratingText(previous.summary) : '暂无上次评级');
@@ -1795,7 +1795,6 @@
       }
       assessmentFields.push(item);
     }
-    assessmentFields.push(field('考评模板', reviewDraft.template.name, evaluatorMode ? '' : 'review-template-field'));
     $('review-assessment-fields').replaceChildren(...assessmentFields);
     const records = recordsFor(person.id);
     selectOptions($('review-cycle'), records.map(item => [item.cycle, item.id]), reviewDraft.id);

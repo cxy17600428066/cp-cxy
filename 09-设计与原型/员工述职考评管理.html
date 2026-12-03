@@ -2632,6 +2632,115 @@
     }
   });
 </script>
+<script>
+  'use strict';
+
+  const demoLoginKey = 'employee-presentation-demo-login-v1';
+  const loginMethods = ['qr', 'password', 'wecom'];
+
+  function readLoginState() {
+    try {
+      return sessionStorage.getItem(demoLoginKey);
+    } catch {
+      return null;
+    }
+  }
+
+  function writeLoginState(value) {
+    try {
+      sessionStorage.setItem(demoLoginKey, value);
+    } catch { /* Login can still be demonstrated until this page is reloaded. */ }
+  }
+
+  function toggleWorkspace(visible) {
+    $('login-page').hidden = visible;
+    for (const id of ['workspace-header', 'workspace-skip', 'main']) $(id).hidden = !visible;
+  }
+
+  function selectLoginMode(mode) {
+    $('login-qr').hidden = mode !== 'qr';
+    $('login-password').hidden = mode !== 'password';
+    document.querySelectorAll('[data-login-mode]').forEach(button => {
+      button.setAttribute('aria-pressed', button.dataset.loginMode === mode);
+    });
+  }
+
+  function enterDemo(method, message = '') {
+    writeLoginState(method);
+    $('login-password').reset();
+    $('login-secret').removeAttribute('aria-invalid');
+    setMessage('login-error', '');
+    setMessage('login-status', '');
+    toggleWorkspace(true);
+    showView('directory');
+    if (message) toast(message);
+  }
+
+  function exitDemo() {
+    if (currentView === 'review' && !saveReview(true)) return;
+    writeLoginState('signed-out');
+    setMessage('toast', '');
+    $('login-password').reset();
+    $('login-secret').removeAttribute('aria-invalid');
+    setMessage('login-error', '');
+    selectLoginMode('qr');
+    setMessage('login-status', '已退出登录。');
+    toggleWorkspace(false);
+    window.scrollTo(0, 0);
+    $('login-title').focus({ preventScroll: true });
+  }
+
+  function drawDemoQr() {
+    // A fixed demo payload with a four-module quiet zone. Scanning it carries no session information.
+    const modules = [
+      '1111111010100010001111111', '1000001001001110101000001', '1011101010001101001011101',
+      '1011101001100101001011101', '1011101000111110001011101', '1000001010101000101000001',
+      '1111111010101010101111111', '0000000001111000100000000', '1010001101010001100100101',
+      '1110100111101101101100000', '0011111100010001100000001', '0100010011000010101101010',
+      '0111101010011001111101001', '0011100000001101101101101', '1101011100001001100010001',
+      '0011000110111000010011011', '1100011011100001111111001', '0000000010100100100011110',
+      '1111111010010100101010101', '1000001000100000100010011', '1011101001111001111111001',
+      '1011101000001110110010010', '1011101010101110010011111', '1000001000011010101111000',
+      '1111111010001110101110001'
+    ];
+    const canvas = $('login-qr-canvas');
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    const moduleSize = 4;
+    const margin = 4 * moduleSize;
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = '#17203b';
+    modules.forEach((row, y) => Array.from(row).forEach((value, x) => {
+      if (value === '1') context.fillRect(margin + x * moduleSize, margin + y * moduleSize, moduleSize, moduleSize);
+    }));
+  }
+
+  document.querySelectorAll('[data-login-mode]').forEach(button => button.addEventListener('click', () => selectLoginMode(button.dataset.loginMode)));
+  $('simulate-qr').addEventListener('click', () => enterDemo('qr', '企微扫码登录演示成功'));
+  $('simulate-wecom').addEventListener('click', () => enterDemo('wecom', '企微免登演示成功'));
+  $('logout').addEventListener('click', exitDemo);
+  $('login-password').addEventListener('input', () => {
+    $('login-secret').removeAttribute('aria-invalid');
+    setMessage('login-error', '');
+  });
+  $('login-password').addEventListener('submit', event => {
+    event.preventDefault();
+    if ($('login-username').value.trim() !== 'demo' || $('login-secret').value !== 'Demo1234') {
+      setMessage('login-error', '账号或密码不匹配。请使用页面上的演示账号和密码。');
+      $('login-secret').setAttribute('aria-invalid', 'true');
+      $('login-secret').focus();
+      return;
+    }
+    enterDemo('password', '演示账号登录成功');
+  });
+
+  drawDemoQr();
+  const previousLogin = readLoginState();
+  if (loginMethods.includes(previousLogin)) enterDemo(previousLogin);
+  else if (!previousLogin && /wxwork/i.test(navigator.userAgent)) enterDemo('wecom', '企微免登演示成功');
+  else if (previousLogin === 'signed-out') setMessage('login-status', '已退出登录。');
+</script>
 <script id="sheetjs-ce">
 /*
 SheetJS Community Edition 0.20.3

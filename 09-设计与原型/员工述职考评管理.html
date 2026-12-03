@@ -1424,7 +1424,7 @@
       && [person.name, person.position].some(text => text.toLocaleLowerCase('zh-CN').includes(query)));
     const assigned = database.people.map(person => latestFor(person.id)).filter(Boolean);
     const statuses = assigned.map(item => rollup(item).state[1]);
-    $('directory-period').replaceChildren(node('span', '可分配模板'), node('strong', `${database.templates.length} 份`));
+    $('directory-period').replaceChildren(node('span', '考评模板'), node('strong', `${database.templates.length} 份`));
     $('people-count').textContent = database.people.length;
     $('assigned-count').textContent = assigned.length;
     $('in-progress-count').textContent = statuses.filter(state => state === 'progress').length;
@@ -1851,6 +1851,7 @@
     assignmentResume = { personId: assignmentTarget, templateId: template.id, cycle: $('assignment-cycle').value };
     $('assignment-dialog').close();
     openTemplate(template);
+    $('template-reviewer-search').focus();
   });
   $('template-dialog').addEventListener('close', () => {
     if (!assignmentResume) return;

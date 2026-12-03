@@ -1732,7 +1732,16 @@
     for (const id of ['review-history', 'export-review', 'review-result', 'review-view-switch', 'review-cycle-field']) $(id).hidden = evaluatorMode;
     $('review-back').textContent = evaluatorMode ? '返回考评任务' : '返回人员列表';
     $('review-context').textContent = `${person.name} · ${person.department} · ${person.position}`;
-    const info = [['被考评人', person.name], ['部门及岗位', `${person.department} · ${person.position}`], ['述职周期', reviewDraft.cycle], ['考评模板', reviewDraft.template.name]];
+    const info = [
+      ['被考评人', person.name],
+      ['年龄', person.age === '' ? '—' : (person.age ?? '—')],
+      ['性别', person.gender || '—'],
+      ['部门', person.department],
+      ['岗位', person.position],
+      ['入职时间', person.start || '—'],
+      ['述职周期', reviewDraft.cycle],
+      ['考评模板', reviewDraft.template.name]
+    ];
     $('review-meta').replaceChildren(...info.map(([label, value]) => {
       const item = document.createElement('div');
       item.append(node('dt', label), node('dd', value));

@@ -647,9 +647,30 @@
   }
   .review-meta {
     display: grid;
-    grid-template-columns: repeat(5,minmax(0,1fr));
-    gap: 10px 16px;
+    grid-template-columns: minmax(0,3fr) minmax(0,2fr);
+  }
+  .review-meta-group {
+    min-width: 0;
     padding: 16px 20px;
+  }
+  .review-meta-group + .review-meta-group {
+    border-left: 1px solid var(--line);
+    background: #f8f9fe;
+  }
+  .review-meta-group h2 {
+    margin-bottom: 12px;
+    font-size: 1rem;
+  }
+  .review-fields {
+    display: grid;
+    gap: 12px 16px;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  .review-person-fields {
+    grid-template-columns: repeat(3,minmax(0,1fr));
+  }
+  .review-template-field.full-row {
+    grid-column: 1 / -1;
   }
   .review-meta dt {
     color: var(--muted);
@@ -657,8 +678,12 @@
   }
   .review-meta dd {
     margin-top: 3px;
+    font-size: .9375rem;
     font-weight: 700;
     overflow-wrap: anywhere;
+  }
+  .review-meta .rating-value {
+    color: var(--brand-dark);
   }
   .rating-detail {
     display: block;
@@ -889,7 +914,11 @@
       grid-template-columns: repeat(2,minmax(0,1fr));
     }
     .review-meta {
-      grid-template-columns: repeat(2,minmax(0,1fr));
+      grid-template-columns: minmax(0,1fr);
+    }
+    .review-meta-group + .review-meta-group {
+      border-top: 1px solid var(--line);
+      border-left: 0;
     }
   }
   @media (max-width:600px) {
@@ -925,8 +954,11 @@
     .fields-grid {
       gap: 10px;
     }
-    .panel-head,.filters,.panel-foot,.review-meta,.review-toolbar {
+    .panel-head,.filters,.panel-foot,.review-meta-group,.review-toolbar {
       padding-inline: 14px;
+    }
+    .review-person-fields {
+      grid-template-columns: repeat(2,minmax(0,1fr));
     }
     .history-record {
       grid-template-columns: minmax(0,1fr) auto;
@@ -973,7 +1005,14 @@
   <section class="view" id="review" aria-labelledby="review-title" hidden>
     <div class="backbar"><button class="text-button" type="button" id="review-back" data-directory>返回人员列表</button><div class="actions"><button class="button" type="button" id="review-history" aria-haspopup="dialog">历史绩效</button><button class="button" type="button" id="export-review">导出 Excel</button><button class="button primary" type="button" id="save-review">保存评分</button></div></div>
     <header class="hero"><div><h1 id="review-title">员工述职考评</h1><p id="review-context"></p></div><div class="hero-aside" id="review-result">评委平均分<strong id="review-mean">—</strong><span id="review-grade">待评分</span></div></header>
-    <section class="panel" aria-label="本次考评信息"><dl class="review-meta" id="review-meta"></dl></section>
+    <div class="panel review-meta" id="review-meta">
+      <section class="review-meta-group" aria-labelledby="review-person-title">
+        <h2 id="review-person-title">员工档案</h2><dl class="review-fields review-person-fields" id="review-person-fields"></dl>
+      </section>
+      <section class="review-meta-group" aria-labelledby="review-assessment-title">
+        <h2 id="review-assessment-title">本次考评</h2><dl class="review-fields" id="review-assessment-fields"></dl>
+      </section>
+    </div>
     <section class="panel" aria-labelledby="scoring-title">
       <header class="panel-head"><div><h2 id="scoring-title">述职评分表</h2><p class="hint" id="review-hint">各维度按 0–100 的整数打分。空白维度暂不计分。</p></div><div class="switch" id="review-view-switch" role="group" aria-label="选择评分视图"><button type="button" data-review-tab="scoring" aria-pressed="true">评分表</button><button type="button" data-review-tab="summary" aria-pressed="false">评委汇总</button></div></header>
       <div class="review-toolbar"><div class="form-field" id="review-cycle-field"><label for="review-cycle">考评记录</label><select id="review-cycle" class="field"></select></div><div class="form-field" id="reviewer-field"><label for="reviewer-choice">当前考核人</label><select id="reviewer-choice" class="field"></select></div><div class="form-field" id="reviewer-name-field"><label for="reviewer-name">考核人姓名</label><input id="reviewer-name" class="field" type="text" placeholder="选填姓名" maxlength="40"></div></div>
@@ -1732,29 +1771,32 @@
     for (const id of ['review-history', 'export-review', 'review-result', 'review-view-switch', 'review-cycle-field']) $(id).hidden = evaluatorMode;
     $('review-back').textContent = evaluatorMode ? '返回考评任务' : '返回人员列表';
     $('review-context').textContent = `${person.name} · ${person.department} · ${person.position}`;
-    const info = [
+    const personFields = [
       ['被考评人', person.name],
-      ['年龄', person.age === '' ? '—' : (person.age ?? '—')],
-      ['性别', person.gender || '—'],
       ['部门', person.department],
       ['岗位', person.position],
-      ['入职时间', person.start || '—'],
-      ['述职周期', reviewDraft.cycle],
-      ['考评模板', reviewDraft.template.name]
+      ['年龄', person.age === '' ? '—' : (person.age ?? '—')],
+      ['性别', person.gender || '—'],
+      ['入职时间', person.start || '—']
     ];
-    $('review-meta').replaceChildren(...info.map(([label, value]) => {
-      const item = document.createElement('div');
+    const field = (label, value, className = '') => {
+      const item = node('div', '', className);
       item.append(node('dt', label), node('dd', value));
       return item;
-    }));
+    };
+    $('review-person-fields').replaceChildren(...personFields.map(([label, value]) => field(label, value)));
+    const assessmentFields = [field('述职周期', reviewDraft.cycle)];
     if (!evaluatorMode) {
       const previous = latestRating(historyFor(person.id), reviewDraft.id);
-      const item = node('div');
-      const value = node('dd', previous ? ratingText(previous.summary) : '暂无上次评级');
-      if (previous) value.append(node('span', `${previous.record.cycle} · ${previous.summary.state[0]}`, 'hint rating-detail'));
-      item.append(node('dt', '上次评级'), value);
-      $('review-meta').append(item);
+      const item = field('上次评级', previous ? ratingText(previous.summary) : '暂无上次评级');
+      if (previous) {
+        item.lastElementChild.classList.add('rating-value');
+        item.lastElementChild.append(node('span', `${previous.record.cycle} · ${previous.summary.state[0]}`, 'hint rating-detail'));
+      }
+      assessmentFields.push(item);
     }
+    assessmentFields.push(field('考评模板', reviewDraft.template.name, evaluatorMode ? '' : 'review-template-field full-row'));
+    $('review-assessment-fields').replaceChildren(...assessmentFields);
     const records = recordsFor(person.id);
     selectOptions($('review-cycle'), records.map(item => [item.cycle, item.id]), reviewDraft.id);
     selectOptions($('reviewer-choice'), reviewDraft.reviewers.map((reviewer, index) => [reviewerLabel(reviewer), String(index)]), String(reviewerIndex));

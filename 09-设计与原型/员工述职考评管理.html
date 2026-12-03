@@ -575,6 +575,24 @@
     border-top: 1px solid var(--line);
     background: #fafbfe;
   }
+  .roster-list {
+    max-height: 48vh;
+    overflow: auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .roster-list li + li {
+    border-top: 1px solid var(--line);
+  }
+  .roster-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    overflow-wrap: anywhere;
+  }
   .fields-grid {
     display: grid;
     grid-template-columns: repeat(2,minmax(0,1fr));
@@ -1003,30 +1021,30 @@
   <section class="view" id="directory" aria-labelledby="directory-title">
     <header class="hero"><div><h1 id="directory-title">述职考评管理系统</h1><p>为员工分配考评模板，再进入评分和评委汇总。</p></div><div class="hero-aside" id="directory-period"></div></header>
     <dl class="metrics" aria-label="考评进度">
-      <div class="metric"><dt>员工人数</dt><dd id="people-count">—</dd></div><div class="metric"><dt>已分配员工</dt><dd id="assigned-count">—</dd></div>
+      <div class="metric"><dt>考评记录</dt><dd id="assessment-count">—</dd></div><div class="metric"><dt>待评分</dt><dd id="pending-count">—</dd></div>
       <div class="metric"><dt>评分中</dt><dd id="in-progress-count">—</dd></div><div class="metric"><dt>已完成</dt><dd id="completed-count">—</dd></div>
     </dl>
     <section class="panel" aria-labelledby="people-title">
-      <header class="panel-head"><div><h2 id="people-title">人员列表</h2><p class="hint">列表显示最新考评。可新建一轮，或从「历史绩效」进入任一记录评分。</p></div><div class="actions"><button class="button" id="open-templates" type="button">考评模板</button><button class="button primary" id="add-person" type="button">＋ 新增员工</button></div></header>
-      <div class="filters" role="search" aria-label="筛选人员"><label class="sr" for="search-name">搜索姓名或岗位</label><input type="search" class="field" id="search-name" placeholder="搜索姓名或岗位"><label class="sr" for="filter-department">筛选部门</label><select class="field" id="filter-department"></select><button type="button" class="text-button" id="clear-filters" hidden>清除筛选</button></div>
-      <p class="hint scroll-hint directory-hint" id="directory-scroll-hint">左右滑动表格可查看模板分配和评分入口。</p>
-      <div class="scroll" id="directory-scroll" tabindex="0" role="region" aria-label="人员列表，可横向滚动">
+      <header class="panel-head"><div><h2 id="people-title">考评记录列表</h2><p class="hint">每轮考评单独列出，按创建时间由新到旧排列。</p></div><div class="actions"><button class="button" id="open-roster" type="button" aria-haspopup="dialog">员工名册</button><button class="button" id="open-templates" type="button">考评模板</button><button class="button primary" id="create-assessment" type="button" aria-haspopup="dialog">＋ 新建考评</button></div></header>
+      <div class="filters" role="search" aria-label="筛选考评记录"><label class="sr" for="search-name">搜索姓名、岗位或考评周期</label><input type="search" class="field" id="search-name" placeholder="搜索姓名、岗位或考评周期"><label class="sr" for="filter-department">筛选部门</label><select class="field" id="filter-department"></select><button type="button" class="text-button" id="clear-filters" hidden>清除筛选</button></div>
+      <p class="hint scroll-hint directory-hint" id="directory-scroll-hint">左右滑动表格可查看评分和详情入口。</p>
+      <div class="scroll" id="directory-scroll" tabindex="0" role="region" aria-label="考评记录列表，可横向滚动">
         <table class="directory-table"><colgroup><col style="width:12%"><col style="width:54px"><col style="width:54px"><col style="width:10%"><col style="width:11%"><col style="width:106px"><col style="width:15%"><col style="width:112px"><col style="width:98px"><col style="width:80px"><col style="width:240px"></colgroup>
           <thead><tr><th scope="col">姓名</th><th scope="col">年龄</th><th scope="col">性别</th><th scope="col">部门</th><th scope="col">岗位</th><th scope="col">入职时间</th><th scope="col">考评模板</th><th scope="col">述职周期</th><th scope="col">考评状态</th><th scope="col">平均分</th><th scope="col">操作</th></tr></thead>
           <tbody id="people-rows"></tbody>
         </table>
       </div>
-      <div class="empty" id="people-empty" hidden><p>没有符合条件的员工。</p><button type="button" class="text-button" id="clear-empty">清除筛选</button></div>
+      <div class="empty" id="people-empty" hidden><p id="directory-empty-text"></p><button type="button" class="text-button" id="clear-empty">清除筛选</button><button type="button" class="text-button" id="create-empty" hidden>新建考评</button></div>
       <footer class="panel-foot"><p class="result-count" id="list-count" role="status"></p><p class="hint" id="directory-note"></p></footer>
     </section>
   </section>
   <section class="view" id="templates" aria-labelledby="templates-title" hidden>
-    <div class="backbar"><button class="text-button" type="button" data-directory>返回人员列表</button></div>
+    <div class="backbar"><button class="text-button" type="button" data-directory>返回考评列表</button></div>
     <header class="hero"><div><h1 id="templates-title">考评模板</h1><p>配置评分维度、权重和四档标准，供分配时选择。</p></div></header>
     <section class="panel" aria-labelledby="library-title"><header class="panel-head"><div><h2 id="library-title">模板列表</h2><p class="hint">分配时会保存模板副本，已有考评保留当时的评分标准和考核人名单。</p></div><button class="button primary" type="button" id="create-template">＋ 新建模板</button></header><div class="template-list" id="template-list"></div></section>
   </section>
   <section class="view" id="review" aria-labelledby="review-title" hidden>
-    <div class="backbar"><button class="text-button" type="button" id="review-back" data-directory>返回人员列表</button><div class="actions"><button class="button" type="button" id="review-history" aria-haspopup="dialog">历史绩效</button><button class="button" type="button" id="export-review">导出 Excel</button><button class="button primary" type="button" id="save-review">保存评分</button></div></div>
+    <div class="backbar"><button class="text-button" type="button" id="review-back" data-directory>返回考评列表</button><div class="actions"><button class="button" type="button" id="review-history" aria-haspopup="dialog">历史绩效</button><button class="button" type="button" id="export-review">导出 Excel</button><button class="button primary" type="button" id="save-review">保存评分</button></div></div>
     <header class="hero review-hero">
       <div class="review-hero-header">
         <div><h1 id="review-title">员工述职考评</h1><p id="review-context"></p></div>
@@ -1099,6 +1117,15 @@
   <footer class="dialog-actions"><button class="button" type="button" data-close autofocus>关闭</button></footer>
 </dialog>
 
+<dialog id="roster-dialog" aria-labelledby="roster-title">
+  <header class="dialog-head"><h2 id="roster-title">员工名册</h2></header>
+  <div class="dialog-body">
+    <label class="form-field"><span>搜索员工</span><input type="search" class="field" id="roster-search" placeholder="姓名、部门或岗位" autofocus></label>
+    <ul class="roster-list" id="roster-list"></ul><p class="hint" id="roster-empty" hidden>暂无符合条件的员工。</p>
+  </div>
+  <footer class="dialog-actions"><button class="button" type="button" data-close>关闭</button><button class="button primary" id="add-person" type="button">新增员工</button></footer>
+</dialog>
+
 <dialog id="person-dialog" aria-labelledby="person-title"><form id="person-form">
   <header class="dialog-head"><h2 id="person-title">新增员工</h2></header>
   <div class="dialog-body"><div class="fields-grid">
@@ -1115,6 +1142,7 @@
 <dialog id="assignment-dialog" aria-labelledby="assignment-title"><form id="assignment-form">
   <header class="dialog-head"><h2 id="assignment-title">分配考评模板</h2><p class="hint" id="assignment-person"></p></header>
   <div class="dialog-body">
+    <div class="form-field" id="assignment-roster-field" hidden><label for="assignment-roster">被考评人</label><select class="field" id="assignment-roster" required></select></div>
     <div class="form-field"><label for="assignment-template">考评模板</label><select class="field" id="assignment-template" required autofocus></select><p class="hint" id="assignment-preview"></p><button class="text-button" id="configure-assignment" type="button" hidden>配置该模板的考核人</button></div>
     <div class="form-field"><label for="assignment-cycle">述职周期</label><input class="field" id="assignment-cycle" placeholder="如 2026 年度或 2026 年第四季度" maxlength="48" required aria-describedby="assignment-round assignment-hint"><p class="hint" id="assignment-round" role="status"></p><p class="hint" id="assignment-hint">同一周期可创建多轮考评。每轮独立保存模板、评分和评语。</p></div>
     <p class="error" id="assignment-error" role="alert" hidden></p>

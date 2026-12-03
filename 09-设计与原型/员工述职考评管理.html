@@ -771,6 +771,115 @@
     display: block;
     margin-bottom: 2px;
   }
+  .workspace-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+  .workspace-tools .button {
+    min-height: 38px;
+  }
+  .auth-page {
+    display: grid;
+    min-height: 100vh;
+    place-items: center;
+    padding: 28px;
+    background: radial-gradient(ellipse at 82% 15%,#e6e3fa,transparent 52%),var(--canvas);
+  }
+  .auth-card {
+    display: grid;
+    grid-template-columns: minmax(0,.9fr) minmax(0,1fr);
+    width: min(900px,100%);
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 12px 32px #19295616;
+  }
+  .auth-brand.hero {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 40px;
+    border-radius: 0;
+  }
+  .auth-brand h1 {
+    margin-top: 16px;
+    overflow-wrap: anywhere;
+  }
+  .auth-brand .mark {
+    width: 44px;
+    height: 44px;
+    padding-bottom: 13px;
+    border: 1px solid #ffffff48;
+    background: #ffffff22;
+  }
+  .auth-panel {
+    display: grid;
+    align-content: start;
+    gap: 14px;
+    min-width: 0;
+    padding: 32px;
+  }
+  .auth-panel h2 {
+    font-size: 1.45rem;
+  }
+  .auth-panel .switch {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  .auth-tab-panel {
+    display: grid;
+    gap: 12px;
+  }
+  .auth-tab-panel .button.primary {
+    width: 100%;
+    min-height: 44px;
+  }
+  .auth-qr {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+  }
+  .auth-qr figure {
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+    margin: 0;
+    padding: 6px 12px 9px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+  }
+  .auth-qr canvas {
+    display: block;
+    width: 132px;
+    height: 132px;
+  }
+  .auth-demo-details {
+    padding: 8px 10px;
+    border-radius: 7px;
+    background: #f4f3fd;
+    overflow-wrap: anywhere;
+  }
+  .auth-status {
+    padding: 8px 10px;
+    border: 1px solid #bae0d1;
+    border-radius: 7px;
+    background: #edf9f4;
+    color: #145a44;
+    font-size: .875rem;
+  }
+  .auth-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px 10px;
+    padding-top: 5px;
+    border-top: 1px solid var(--line);
+  }
   .history-dialog {
     width: min(740px,100% - 24px);
   }
@@ -954,6 +1063,16 @@
     }
   }
   @media (max-width:760px) {
+    .auth-page {
+      padding: 16px;
+    }
+    .auth-card {
+      max-width: 485px;
+      grid-template-columns: minmax(0,1fr);
+    }
+    .auth-brand.hero,.auth-panel {
+      padding: 20px;
+    }
     .review-meta-group {
       grid-template-columns: minmax(0,1fr);
     }
@@ -1010,12 +1129,43 @@
 </style>
 </head>
 <body>
-<a class="skip" href="#main">跳到述职考评</a>
-<header class="topbar"><div class="frame topbar-inner">
+<main class="auth-page" id="login-page" aria-labelledby="login-system-title">
+  <div class="auth-card">
+    <div class="hero auth-brand">
+      <div><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><h1 id="login-system-title">述职考评管理系统</h1><p>登录后查看述职任务与考评结果。</p></div>
+    </div>
+    <section class="auth-panel" aria-labelledby="login-title">
+      <div><h2 id="login-title" tabindex="-1">登录系统</h2><p class="hint">登录原型，请使用演示账号。</p></div>
+      <p class="auth-status" id="login-status" role="status" hidden></p>
+      <div class="switch" role="group" aria-label="登录方式">
+        <button type="button" data-login-mode="qr" aria-controls="login-qr" aria-pressed="true">企微扫码</button>
+        <button type="button" data-login-mode="password" aria-controls="login-password" aria-pressed="false">账号密码</button>
+      </div>
+      <div class="auth-tab-panel auth-qr" id="login-qr">
+        <figure><canvas id="login-qr-canvas" width="132" height="132" role="img" aria-label="企微扫码演示二维码"></canvas><figcaption class="hint">演示二维码</figcaption></figure>
+        <p class="hint">点击下方按钮体验扫码授权后的流程。</p>
+        <button class="button primary" id="simulate-qr" type="button">模拟扫码成功</button>
+      </div>
+      <form class="auth-tab-panel" id="login-password" autocomplete="off" hidden>
+        <label class="form-field"><span>账号</span><input class="field" id="login-username" name="username" placeholder="输入演示账号" maxlength="60" required></label>
+        <label class="form-field"><span>密码</span><input class="field" id="login-secret" name="password" type="password" placeholder="输入演示密码" maxlength="80" required></label>
+        <p class="hint auth-demo-details">演示账号 <strong>demo</strong> · 密码 <strong>Demo1234</strong></p>
+        <p class="error" id="login-error" role="alert" hidden></p>
+        <button class="button primary" type="submit">登录</button>
+      </form>
+      <footer class="auth-footer"><p class="hint">从企微工作台打开时可免登</p><button class="text-button" id="simulate-wecom" type="button">模拟企微免登</button></footer>
+    </section>
+  </div>
+</main>
+<a class="skip" id="workspace-skip" href="#main" hidden>跳到述职考评</a>
+<header class="topbar" id="workspace-header" hidden><div class="frame topbar-inner">
   <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>述职考评管理系统</div>
-  <div class="switch" role="group" aria-label="角色演示"><button type="button" data-role="hr" aria-pressed="true">人事角色</button><button type="button" data-role="evaluator" aria-pressed="false">考核人</button><button type="button" data-role="employee" aria-pressed="false">员工角色</button></div>
+  <div class="workspace-tools">
+    <div class="switch" role="group" aria-label="角色演示"><button type="button" data-role="hr" aria-pressed="true">人事角色</button><button type="button" data-role="evaluator" aria-pressed="false">考核人</button><button type="button" data-role="employee" aria-pressed="false">员工角色</button></div>
+    <button class="button" id="logout" type="button">退出登录</button>
+  </div>
 </div></header>
-<main class="frame" id="main" tabindex="-1">
+<main class="frame" id="main" tabindex="-1" hidden>
   <p class="error local-error" id="load-error" role="alert" hidden></p>
   <section class="view" id="directory" aria-labelledby="directory-title">
     <header class="hero"><div><h1 id="directory-title">述职考评管理系统</h1><p>为员工分配考评模板，再进入评分和评委汇总。</p></div><div class="hero-aside" id="directory-period"></div></header>

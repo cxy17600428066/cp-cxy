@@ -1123,12 +1123,13 @@
     ['宋书瑶', 32, '女', '财务部', '财务专员', '2020-11-02'], ['程浩', 30, '男', '销售部', '渠道运营', '2022-08-08'],
     ['顾以宁', 28, '女', '产品部', '用户研究员', '2023-09-11'], ['徐一航', 33, '男', '技术部', '测试工程师', '2021-05-10']
   ];
-  const referenceTemplate = { id: 'food-sales-director', name: '食品销售总监述职评分表', dimensions: reference.dimensions };
-  const views = ['directory', 'templates', 'review', 'employee'];
+  const referenceTemplate = { id: 'food-sales-director', name: '食品销售总监述职评分表', dimensions: reference.dimensions, reviewerIds: [] };
+  const views = ['directory', 'templates', 'review', 'employee', 'evaluator'];
   let currentView = 'directory';
   let toastTimer;
   let personTarget = '';
   let assignmentTarget = '';
+  let assignmentResume = null;
   let templateDraft = null;
   let templateBaseline = '';
   let reviewDraft = null;
@@ -1136,6 +1137,10 @@
   let reviewerIndex = 0;
   let reviewTab = 'scoring';
   let directoryReturn = null;
+  let historyDetail = null;
+  let historyTrigger = null;
+  let evaluatorId = '';
+  let reviewEvaluatorId = '';
   const initial = initialDatabase();
   let database = initial;
 
@@ -1157,12 +1162,12 @@
     toastTimer = setTimeout(() => setMessage('toast', ''), 3500);
   }
 
-  function newAssessment(id, personId, cycle, template) {
+  function newAssessment(id, personId, cycle, template, reviewers = reference.reviewers.map(role => ({ role, name: '' }))) {
     return {
       id, personId, cycle,
       template: structuredClone(template),
-      reviewers: reference.reviewers.map(role => ({
-        role, name: '', scores: template.dimensions.map(() => ''), comments: template.dimensions.map(() => '')
+      reviewers: reviewers.map(reviewer => ({
+        ...reviewer, scores: template.dimensions.map(() => ''), comments: template.dimensions.map(() => '')
       }))
     };
   }
@@ -1275,6 +1280,7 @@
     if (!person) return;
     const history = historyFor(personId);
     const latest = latestRating(history, currentId);
+    showHistoryOverview();
     $('history-person').textContent = `${person.name} · ${person.department} · ${person.position}`;
     $('history-rating-title').textContent = currentId ? '上次评级' : '最近一次有评分的考评';
     $('history-rating-value').textContent = latest ? ratingText(latest.summary) : '暂无评分记录';
@@ -1286,13 +1292,67 @@
       if (record.id === currentId) period.append(node('p', '本次考评', 'hint'));
       const score = node('div');
       score.append(node('strong', summary.mean === null ? '—' : `${format(summary.mean)} 分`), node('p', summary.grade || '待评分', 'hint'));
-      row.append(period, score, tag(...summary.state));
+      const actions = node('div', '', 'history-record-actions');
+      const details = action('查看详情', 'historyDetails', record.id);
+      details.setAttribute('aria-label', `查看${record.cycle}考评详情`);
+      actions.append(tag(...summary.state), details);
+      row.append(period, score, actions);
       return row;
     }));
     $('history-empty').hidden = Boolean(history.length);
     const dialog = $('history-dialog');
     dialog.showModal();
     dialog.querySelector('.history-body').scrollTop = 0;
+  }
+
+  function showHistoryOverview() {
+    historyDetail = null;
+    $('history-overview').hidden = false;
+    $('history-detail').hidden = true;
+    $('history-dialog').classList.remove('detail-open');
+    $('history-title').textContent = '历史绩效';
+  }
+
+  function openHistoryDetail(button) {
+    const assessment = database.assessments.find(item => item.id === button.dataset.historyDetails);
+    if (!assessment) return;
+    historyTrigger = button;
+    historyDetail = { assessment, summary: rollup(assessment) };
+    $('history-overview').hidden = true;
+    $('history-detail').hidden = false;
+    $('history-dialog').classList.add('detail-open');
+    $('history-title').textContent = '历史绩效详情';
+    $('history-detail-title').textContent = assessment.cycle;
+    $('history-detail-template').textContent = assessment.template.name;
+    const { summary } = historyDetail;
+    $('history-detail-result').textContent = summary.mean === null ? '暂无评分' : `评委平均分 ${ratingText(summary)} · ${summary.state[0]}`;
+    const firstRated = summary.reviews.findIndex(item => item.filled);
+    selectOptions($('history-reviewer'), assessment.reviewers.map((reviewer, index) => [reviewerLabel(reviewer), String(index)]), String(Math.max(0, firstRated)));
+    renderHistoryReview();
+    $('history-dialog').querySelector('.history-body').scrollTop = 0;
+    $('history-back').focus();
+  }
+
+  function renderHistoryReview() {
+    const { assessment, summary } = historyDetail;
+    const index = Number($('history-reviewer').value);
+    const reviewer = assessment.reviewers[index];
+    const result = summary.reviews[index];
+    $('history-reviewer-result').textContent = result.total === null ? '这位考核人暂无评分。'
+      : `本考核人加权总分 ${format(result.total / 10000)} 分 · ${result.grade}`;
+    $('history-detail-rows').replaceChildren(...assessment.template.dimensions.map((dimension, rowIndex) => {
+      const row = document.createElement('tr');
+      const title = node('th', dimension.name);
+      title.scope = 'row';
+      row.append(title);
+      tableText(row, `${decimal.format(weightUnits(dimension.weight) / 100)}%`);
+      tableText(row, dimension.criteria || '—');
+      tableText(row, result.scores[rowIndex] ?? '—');
+      const weighted = result.weighted[rowIndex];
+      tableText(row, format(weighted === null ? null : weighted / 10000), 'weighted');
+      tableText(row, reviewer.comments[rowIndex] || '—');
+      return row;
+    }));
   }
 
   function selectOptions(control, options, current = '') {
@@ -1397,17 +1457,25 @@
     $('person-dialog').showModal();
   }
 
+  function configuredReviewers(template, people = database.people) {
+    return (template?.reviewerIds ?? []).map(id => people.find(person => person.id === id)).filter(Boolean);
+  }
+
   function updateAssignmentPreview() {
     const template = database.templates.find(item => item.id === $('assignment-template').value);
-    $('assignment-preview').textContent = template ? `${template.dimensions.length} 个评分维度 · ${reference.reviewers.length} 位评委` : '';
+    const reviewers = configuredReviewers(template);
+    $('assignment-preview').textContent = reviewers.length ? `考核人 · ${reviewers.map(person => person.name).join('、')}` : '此模板尚未配置考核人。';
+    $('configure-assignment').hidden = !template || Boolean(reviewers.length);
+    $('confirm-assignment').disabled = !reviewers.length;
     setMessage('assignment-error', '');
   }
 
-  function openAssignment(person) {
+  function openAssignment(person, templateId = '', cycle = defaultCycle) {
     assignmentTarget = person.id;
     $('assignment-person').textContent = `${person.name} · ${person.department} · ${person.position}`;
-    selectOptions($('assignment-template'), database.templates.map(template => [template.name, template.id]));
-    $('assignment-cycle').value = defaultCycle;
+    const firstConfigured = database.templates.find(template => configuredReviewers(template).length);
+    selectOptions($('assignment-template'), database.templates.map(template => [template.name, template.id]), templateId || firstConfigured?.id);
+    $('assignment-cycle').value = cycle;
     updateAssignmentPreview();
     $('assignment-dialog').showModal();
   }
@@ -1415,7 +1483,9 @@
   function renderTemplates() {
     const cards = database.templates.map(template => {
       const card = node('article', '', 'template-card');
-      card.append(node('h3', template.name), node('p', `${template.dimensions.length} 个评分维度 · ${reference.reviewers.length} 位评委`, 'hint'),
+      const reviewers = configuredReviewers(template);
+      card.append(node('h3', template.name), node('p', `${template.dimensions.length} 个评分维度 · ${reviewers.length ? `${reviewers.length} 位考核人` : '待配置考核人'}`, 'hint'),
+        node('p', reviewers.length ? `考核人 · ${reviewers.map(person => person.name).join('、')}` : '配置后可分配给员工。', 'hint'),
         node('p', template.dimensions.map(dimension => dimension.name).join('、'), 'hint'));
       const edit = action('编辑模板', 'template', template.id, 'button');
       edit.setAttribute('aria-label', `编辑${template.name}`);
@@ -1465,11 +1535,36 @@
   function openTemplate(template) {
     templateBaseline = template ? JSON.stringify(template) : '';
     templateDraft = template ? structuredClone(template) : { id: crypto.randomUUID(), name: '', dimensions: structuredClone(reference.dimensions) };
+    templateDraft.reviewerIds ??= [];
     $('template-dialog-title').textContent = template ? '编辑考评模板' : '新建考评模板';
     $('template-name').value = templateDraft.name;
+    $('template-reviewer-search').value = '';
     setMessage('template-error', '');
     renderTemplateRows();
+    renderReviewerChoices();
     $('template-dialog').showModal();
+  }
+
+  function updateReviewerCount() {
+    $('template-reviewer-count').textContent = `已选 ${configuredReviewers(templateDraft).length} 人`;
+  }
+
+  function renderReviewerChoices() {
+    const query = $('template-reviewer-search').value.trim().toLocaleLowerCase('zh-CN');
+    const people = database.people.filter(person => [person.name, person.department, person.position].some(value => value.toLocaleLowerCase('zh-CN').includes(query)));
+    $('template-reviewer-choices').replaceChildren(...people.map(person => {
+      const label = node('label', '', 'reviewer-option');
+      const option = document.createElement('input');
+      option.type = 'checkbox';
+      option.value = person.id;
+      option.checked = templateDraft.reviewerIds.includes(person.id);
+      const text = node('span');
+      text.append(node('strong', person.name), node('span', `${person.department} · ${person.position}`, 'hint'));
+      label.append(option, text);
+      return label;
+    }));
+    $('template-reviewer-empty').hidden = Boolean(people.length);
+    updateReviewerCount();
   }
 </script>
 <script>

@@ -1738,8 +1738,10 @@
         if (reviewEvaluatorId) {
           const draftReviewer = reviewDraft.reviewers[reviewerIndex];
           const savedIndex = saved?.reviewers.findIndex(reviewer => reviewer.personId === reviewEvaluatorId) ?? -1;
-          const baseline = JSON.parse(reviewBaseline).reviewers.find(reviewer => reviewer.personId === reviewEvaluatorId);
+          const original = JSON.parse(reviewBaseline);
+          const baseline = original.reviewers.find(reviewer => reviewer.personId === reviewEvaluatorId);
           if (savedIndex < 0 || draftReviewer.personId !== reviewEvaluatorId) throw new RangeError('你已不在该考评的考核人名单中。');
+          if (JSON.stringify(saved.template) !== JSON.stringify(original.template)) throw new RangeError('考评模板已更新。请重新打开该任务后评分。');
           if (JSON.stringify(saved.reviewers[savedIndex]) !== JSON.stringify(baseline)) throw new RangeError('你的评分已在其他页面更新。请保留本页输入，核对后重新录入。');
           saved.reviewers[savedIndex] = structuredClone(draftReviewer);
         } else {
@@ -1843,6 +1845,20 @@
 
   $('assignment-template').addEventListener('change', updateAssignmentPreview);
   $('assignment-cycle').addEventListener('input', () => setMessage('assignment-error', ''));
+  $('configure-assignment').addEventListener('click', () => {
+    const template = database.templates.find(item => item.id === $('assignment-template').value);
+    if (!template) return;
+    assignmentResume = { personId: assignmentTarget, templateId: template.id, cycle: $('assignment-cycle').value };
+    $('assignment-dialog').close();
+    openTemplate(template);
+  });
+  $('template-dialog').addEventListener('close', () => {
+    if (!assignmentResume) return;
+    const { personId, templateId, cycle } = assignmentResume;
+    assignmentResume = null;
+    const person = database.people.find(item => item.id === personId);
+    if (person) openAssignment(person, templateId, cycle);
+  });
   $('assignment-form').addEventListener('submit', event => {
     event.preventDefault();
     const cycle = $('assignment-cycle').value.trim();
@@ -1856,19 +1872,21 @@
       commit(latest => {
         const template = latest.templates.find(item => item.id === $('assignment-template').value);
         if (!template || !latest.people.some(item => item.id === assignmentTarget)) throw new RangeError('员工或模板已更新，请重新选择。');
+        const reviewers = configuredReviewers(template, latest.people).map(person => ({ personId: person.id, role: person.position, name: person.name }));
+        if (!reviewers.length) throw new RangeError('请先为模板配置考核人。');
         const key = value => value.normalize('NFKC').replace(/\s+/g, '').toLocaleLowerCase('zh-CN');
         const index = latest.assessments.findIndex(item => item.personId === assignmentTarget && key(item.cycle) === key(cycle));
         const existing = latest.assessments[index];
         if (existing) {
           assessmentId = existing.id;
           if (JSON.stringify(existing.template) === JSON.stringify(template)) return;
-          if (existing.reviewers.some(reviewer => [reviewer.name, ...reviewer.scores, ...reviewer.comments].some(value => value.trim()))) {
+          if (existing.reviewers.some(reviewer => [reviewer.personId ? '' : reviewer.name, ...reviewer.scores, ...reviewer.comments].some(value => value.trim()))) {
             throw new RangeError('该周期已有评分、评语或评委信息。可从人员列表继续评分，或填写其他述职周期。');
           }
-          latest.assessments[index] = newAssessment(assessmentId, assignmentTarget, existing.cycle, template);
+          latest.assessments[index] = newAssessment(assessmentId, assignmentTarget, existing.cycle, template, reviewers);
         } else {
           assessmentId = crypto.randomUUID();
-          latest.assessments.push(newAssessment(assessmentId, assignmentTarget, cycle, template));
+          latest.assessments.push(newAssessment(assessmentId, assignmentTarget, cycle, template, reviewers));
         }
         changed = true;
       });
@@ -1909,6 +1927,14 @@
     renderTemplateRows();
     $('template-rows').lastElementChild.querySelector('input').focus();
   });
+  $('template-reviewer-search').addEventListener('input', renderReviewerChoices);
+  $('template-reviewer-choices').addEventListener('change', event => {
+    const option = event.target;
+    if (option.checked) templateDraft.reviewerIds.push(option.value);
+    else templateDraft.reviewerIds = templateDraft.reviewerIds.filter(id => id !== option.value);
+    updateReviewerCount();
+    setMessage('template-error', '');
+  });
   $('template-form').addEventListener('submit', event => {
     event.preventDefault();
     const name = $('template-name').value.trim();
@@ -1924,9 +1950,11 @@
     }
     try {
       commit(latest => {
+        const reviewerIds = configuredReviewers(templateDraft, latest.people).map(person => person.id);
+        if (!reviewerIds.length) throw new RangeError('请选择至少一位考核人。');
         const index = latest.templates.findIndex(item => item.id === templateDraft.id);
         if (templateBaseline && (index < 0 || JSON.stringify(latest.templates[index]) !== templateBaseline)) throw new RangeError('模板已在其他页面更新，请重新打开核对。');
-        const saved = { id: templateDraft.id, name, dimensions: rows };
+        const saved = { id: templateDraft.id, name, dimensions: rows, reviewerIds };
         if (index === -1) latest.templates.push(saved);
         else latest.templates[index] = saved;
       });
@@ -1965,25 +1993,29 @@
       showView('review');
     }
   });
-  document.querySelectorAll('[data-directory]').forEach(button => button.addEventListener('click', () => showView('directory')));
-  document.querySelectorAll('[data-role]').forEach(button => button.addEventListener('click', () => showView(button.dataset.role === 'hr' ? 'directory' : 'employee')));
+  document.querySelectorAll('[data-directory]').forEach(button => button.addEventListener('click', () => showView(currentView === 'review' && reviewEvaluatorId ? 'evaluator' : 'directory')));
+  document.querySelectorAll('[data-role]').forEach(button => button.addEventListener('click', () => showView(button.dataset.role === 'hr' ? 'directory' : button.dataset.role)));
   document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
   document.querySelectorAll('[data-review-tab]').forEach(button => button.addEventListener('click', () => {
+    if (reviewEvaluatorId) return;
     reviewTab = button.dataset.reviewTab;
     updateReviewTab();
   }));
   $('review-cycle').addEventListener('change', event => {
+    if (reviewEvaluatorId) return;
     const id = event.target.value;
     if (saveReview(true)) openReview(id);
     else event.target.value = reviewDraft.id;
   });
   $('reviewer-choice').addEventListener('change', event => {
+    if (reviewEvaluatorId) return;
     reviewerIndex = Number(event.target.value);
-    $('reviewer-name').value = reviewDraft.reviewers[reviewerIndex].name;
+    updateReviewerName();
     renderReviewRows();
     updateReviewStatus();
   });
   $('reviewer-name').addEventListener('input', event => {
+    if (reviewDraft.reviewers[reviewerIndex].personId) return;
     reviewDraft.reviewers[reviewerIndex].name = event.target.value;
     updateReviewStatus();
   });
@@ -1995,7 +2027,29 @@
     updateReviewStatus();
   });
   $('save-review').addEventListener('click', () => saveReview());
-  $('review-history').addEventListener('click', () => openHistory(reviewDraft.personId, reviewDraft.id));
+  $('review-history').addEventListener('click', () => {
+    if (!reviewEvaluatorId) openHistory(reviewDraft.personId, reviewDraft.id);
+  });
+  $('history-list').addEventListener('click', event => {
+    const button = event.target.closest('[data-history-details]');
+    if (button) openHistoryDetail(button);
+  });
+  $('history-reviewer').addEventListener('change', renderHistoryReview);
+  $('history-back').addEventListener('click', () => {
+    showHistoryOverview();
+    historyTrigger?.focus();
+  });
+  $('evaluator-choice').addEventListener('change', event => {
+    evaluatorId = event.target.value;
+    renderEvaluator();
+    $('evaluator-choice').focus();
+  });
+  $('evaluator-list').addEventListener('click', event => {
+    const button = event.target.closest('[data-evaluator-assessment]');
+    if (!button || !evaluatorId) return;
+    reviewTab = 'scoring';
+    if (openReview(button.dataset.evaluatorAssessment, evaluatorId)) showView('review');
+  });
   window.addEventListener('beforeunload', event => {
     if (hasReviewChanges()) {
       event.preventDefault();
@@ -2019,6 +2073,7 @@
   }
 
   $('export-review').addEventListener('click', () => {
+    if (reviewEvaluatorId) return;
     setMessage('review-error', '');
     try {
       const assessment = reviewDraft;

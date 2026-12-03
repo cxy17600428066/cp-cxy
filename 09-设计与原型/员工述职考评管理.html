@@ -777,17 +777,23 @@
     border: 1px solid var(--line);
     border-radius: 8px;
   }
+  .history-detail .form-field {
+    width: min(100%,420px);
+  }
   .history-detail-table {
-    min-width: 640px;
+    min-width: 740px;
+    table-layout: fixed;
   }
   .history-detail-table td {
     vertical-align: top;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
-  .history-detail-table th:first-child,
-  .history-detail-table td:first-child {
-    min-width: 110px;
+  .history-detail-table :is(th,td):is(:nth-child(2),:nth-child(4),:nth-child(5)) {
+    white-space: nowrap;
+  }
+  .history-detail-table :is(th,td):is(:nth-child(3),:last-child) {
+    text-align: left;
   }
   .reviewer-picker {
     min-width: 0;
@@ -948,7 +954,7 @@
   <section class="view" id="templates" aria-labelledby="templates-title" hidden>
     <div class="backbar"><button class="text-button" type="button" data-directory>返回人员列表</button></div>
     <header class="hero"><div><h1 id="templates-title">考评模板</h1><p>配置评分维度、权重和四档标准，供分配时选择。</p></div></header>
-    <section class="panel" aria-labelledby="library-title"><header class="panel-head"><div><h2 id="library-title">模板列表</h2><p class="hint">分配时会保存模板副本，已分配记录按当时的标准评分。</p></div><button class="button primary" type="button" id="create-template">＋ 新建模板</button></header><div class="template-list" id="template-list"></div></section>
+    <section class="panel" aria-labelledby="library-title"><header class="panel-head"><div><h2 id="library-title">模板列表</h2><p class="hint">分配时会保存模板副本，已有考评保留当时的评分标准和考核人名单。</p></div><button class="button primary" type="button" id="create-template">＋ 新建模板</button></header><div class="template-list" id="template-list"></div></section>
   </section>
   <section class="view" id="review" aria-labelledby="review-title" hidden>
     <div class="backbar"><button class="text-button" type="button" id="review-back" data-directory>返回人员列表</button><div class="actions"><button class="button" type="button" id="review-history" aria-haspopup="dialog">历史绩效</button><button class="button" type="button" id="export-review">导出 Excel</button><button class="button primary" type="button" id="save-review">保存评分</button></div></div>
@@ -993,6 +999,7 @@
       <div class="history-highlight"><h3 id="history-detail-title"></h3><p class="hint" id="history-detail-template"></p><p id="history-detail-result"></p></div>
       <div class="form-field"><label for="history-reviewer">查看考核人</label><select class="field" id="history-reviewer"></select><p class="hint" id="history-reviewer-result"></p></div>
       <div class="scroll" role="region" tabindex="0" aria-label="分项评分与评语，可横向滚动"><table class="summary-table history-detail-table">
+        <colgroup><col style="width:150px"><col style="width:68px"><col><col style="width:64px"><col style="width:88px"><col style="width:190px"></colgroup>
         <thead><tr><th scope="col">评分维度</th><th scope="col">权重</th><th scope="col">考察要点</th><th scope="col">打分</th><th scope="col">加权得分</th><th scope="col">评语与改进建议</th></tr></thead><tbody id="history-detail-rows"></tbody>
       </table></div>
     </section>

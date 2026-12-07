@@ -2159,6 +2159,27 @@
     (card?.querySelector(selector) || $('create-template')).focus();
   }
 
+  function toggleTemplateStatus(template) {
+    const disabled = !template.disabled;
+    try {
+      commit(latest => {
+        const saved = latest.templates.find(item => item.id === template.id);
+        if (!saved) {
+          database = latest;
+          throw new RangeError('该模板已删除。');
+        }
+        saved.disabled = disabled;
+      });
+    } catch (error) {
+      if (error instanceof RangeError) renderTemplates();
+      setMessage('template-list-error', error instanceof RangeError ? error.message : '模板状态未保存，请检查浏览器存储后重试。');
+      return;
+    }
+    renderTemplates();
+    focusTemplate(template.id, '[data-toggle-template]');
+    toast(disabled ? '模板已停用' : '模板已启用');
+  }
+
   function updateTemplateWeights() {
     const weights = templateDraft.dimensions.map(dimension => weightUnits(dimension.weight));
     const sum = weights.reduce((total, weight) => total + (weight ?? 0), 0);
@@ -2611,7 +2632,7 @@
   $('assignment-template').addEventListener('change', updateAssignmentStatus);
   $('assignment-cycle').addEventListener('input', updateAssignmentStatus);
   $('configure-assignment').addEventListener('click', () => {
-    const template = database.templates.find(item => item.id === $('assignment-template').value);
+    const template = enabledTemplates().find(item => item.id === $('assignment-template').value);
     if (!template) return;
     assignmentResume = {
       personId: assignmentPickPerson ? '' : [...assignmentTargets][0],
@@ -2645,11 +2666,17 @@
       return;
     }
     const created = [];
+    let templateUnavailable = false;
     try {
       commit(latest => {
         const template = latest.templates.find(item => item.id === $('assignment-template').value);
+        if (!template || template.disabled) {
+          templateUnavailable = true;
+          database = latest;
+          throw new RangeError('所选模板已停用或删除，请重新选择。');
+        }
         const availableIds = new Set(latest.people.map(person => person.id));
-        if (!template || personIds.some(id => !availableIds.has(id))) throw new RangeError('员工或模板已更新。请重新打开新建考评，核对后再创建。');
+        if (personIds.some(id => !availableIds.has(id))) throw new RangeError('员工档案已更新。请重新打开新建考评，核对后再创建。');
         const reviewers = configuredReviewers(template, latest.people).map(person => ({ personId: person.id, role: person.position, name: person.name }));
         if (!reviewers.length) throw new RangeError('请先为模板配置考核人。');
         if (assignmentRecordId) {
@@ -2670,6 +2697,10 @@
         }
       });
     } catch (error) {
+      if (templateUnavailable) {
+        selectAssignmentTemplate('');
+        updateAssignmentStatus();
+      }
       setMessage('assignment-error', error instanceof RangeError ? error.message : '分配失败。请检查浏览器存储设置后重试。');
       return;
     }
@@ -2735,7 +2766,7 @@
         if (!reviewerIds.length) throw new RangeError('请选择至少一位考核人。');
         const index = latest.templates.findIndex(item => item.id === templateDraft.id);
         if (templateBaseline && (index < 0 || JSON.stringify(latest.templates[index]) !== templateBaseline)) throw new RangeError('模板已在其他页面更新，请重新打开核对。');
-        const saved = { id: templateDraft.id, name, dimensions: rows, reviewerIds };
+        const saved = { ...templateDraft, name, dimensions: rows, reviewerIds };
         if (index === -1) latest.templates.push(saved);
         else latest.templates[index] = saved;
       });
@@ -2745,8 +2776,8 @@
     }
     $('template-dialog').close();
     renderTemplates();
-    toast('考评模板已保存，可分配给员工');
-    Array.from($('template-list').querySelectorAll('[data-template]')).find(button => button.dataset.template === templateDraft.id)?.focus();
+    toast(templateDraft.disabled ? '考评模板已保存，启用后可分配' : '考评模板已保存，可分配给员工');
+    focusTemplate(templateDraft.id);
   });
 
   $('search-name').addEventListener('input', renderDirectory);
@@ -2765,11 +2796,52 @@
     const person = database.people.find(item => item.id === button?.dataset.rosterPerson);
     if (person) openPerson(person);
   });
-  $('open-templates').addEventListener('click', () => showView('templates'));
+  $('open-templates').addEventListener('click', () => {
+    setMessage('template-list-error', '');
+    showView('templates');
+  });
   $('create-template').addEventListener('click', () => openTemplate());
   $('template-list').addEventListener('click', event => {
-    const button = event.target.closest('[data-template]');
-    if (button) openTemplate(database.templates.find(item => item.id === button.dataset.template));
+    const button = event.target.closest('button');
+    if (!button) return;
+    const { template: editId, toggleTemplate, deleteTemplate } = button.dataset;
+    const template = database.templates.find(item => item.id === (editId || toggleTemplate || deleteTemplate));
+    if (!template) return;
+    setMessage('template-list-error', '');
+    if (editId) openTemplate(template);
+    if (toggleTemplate) toggleTemplateStatus(template);
+    if (deleteTemplate) {
+      $('delete-template-form').dataset.templateId = template.id;
+      $('delete-template-name').textContent = template.name;
+      setMessage('delete-template-error', '');
+      $('delete-template-dialog').showModal();
+    }
+  });
+  $('delete-template-form').addEventListener('submit', event => {
+    event.preventDefault();
+    if (currentView !== 'templates' || !$('delete-template-dialog').open) return;
+    const id = event.currentTarget.dataset.templateId;
+    const index = database.templates.findIndex(template => template.id === id);
+    const neighbor = database.templates[index + 1]?.id ?? database.templates[index - 1]?.id;
+    try {
+      commit(latest => {
+        const latestIndex = latest.templates.findIndex(template => template.id === id);
+        const saved = latest.templates[latestIndex];
+        if (!saved || saved.name !== $('delete-template-name').textContent) {
+          database = latest;
+          throw new RangeError(saved ? '该模板已更名，请关闭弹窗后重新确认。' : '该模板已删除。');
+        }
+        latest.templates.splice(latestIndex, 1);
+      });
+    } catch (error) {
+      if (error instanceof RangeError) renderTemplates();
+      setMessage('delete-template-error', error instanceof RangeError ? error.message : '模板未删除，请检查浏览器存储后重试。');
+      return;
+    }
+    $('delete-template-dialog').close();
+    renderTemplates();
+    focusTemplate(neighbor);
+    toast('考评模板已删除');
   });
   $('people-rows').addEventListener('click', event => {
     const button = event.target.closest('button');
@@ -2914,17 +2986,29 @@
       return;
     }
     const records = new Map(latest.assessments.map(record => [record.id, record]));
-    const changed = database.assessments.some(record => !records.has(record.id)
+    const recordsChanged = database.assessments.some(record => !records.has(record.id)
       || Boolean(records.get(record.id).cancelledAt) !== Boolean(record.cancelledAt));
-    if (!changed) return;
+    const templates = new Map(latest.templates.map(template => [template.id, template]));
+    const templatesChanged = latest.templates.length !== database.templates.length || database.templates.some(template =>
+      !templates.has(template.id) || Boolean(templates.get(template.id).disabled) !== Boolean(template.disabled));
+    if (!recordsChanged && !templatesChanged) return;
     database = latest;
-    if (currentView === 'review') {
+    if (recordsChanged && currentView === 'review') {
       const unavailable = unavailableReviewMessage(records.get(reviewDraft.id));
       if (unavailable) closeReviewForEditing(unavailable);
     }
     if (currentView === 'directory') renderDirectory();
-    if (currentView === 'evaluator') renderEvaluator();
-    if (currentView === 'employee') renderEmployee();
+    if (templatesChanged && currentView === 'templates') renderTemplates();
+    if (templatesChanged && $('assignment-dialog').open) {
+      const selected = $('assignment-template').value;
+      selectAssignmentTemplate(selected);
+      updateAssignmentStatus();
+      if (selected && !$('assignment-template').value) {
+        setMessage('assignment-error', '所选模板已停用或删除，请重新选择。');
+      }
+    }
+    if (recordsChanged && currentView === 'evaluator') renderEvaluator();
+    if (recordsChanged && currentView === 'employee') renderEmployee();
   });
   window.addEventListener('beforeunload', event => {
     if (hasReviewChanges()) {

@@ -77,7 +77,7 @@
     .panel { border: 1px solid var(--line); border-radius: var(--radius); background: white; overflow: hidden; box-shadow: 0 1px 2px #192e4910; }
     .filters { display: grid; grid-template-columns: minmax(116px, 1fr) minmax(116px, 1fr) minmax(98px, .72fr) minmax(216px, 1.8fr) auto; gap: 12px; align-items: end; padding: 16px; border-bottom: 1px solid var(--line); }
     .field { display: grid; gap: 6px; min-width: 0; align-content: start; }
-    .field label, .field-label { color: var(--text); font-size: 13px; font-weight: 600; line-height: 20px; }
+    .field label { color: var(--text); font-size: 13px; font-weight: 600; line-height: 20px; }
     .field input, .field select { width: 100%; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--control); border-radius: 6px; color: var(--ink); background-color: white; }
     input::placeholder { color: #65758b; opacity: 1; }
     .field input:hover, .field select:hover { border-color: #9aacc5; }
@@ -153,10 +153,8 @@
     .icon-btn { width: 36px; height: 36px; padding: 0; border: 1px solid transparent; border-radius: 6px; color: var(--muted); background: transparent; }
     .icon-btn:hover { background: #f2f5fa; color: var(--ink); }
     .required { color: var(--red); margin-right: 3px; }
-    .optional { margin-left: 4px; font-size: 12px; font-weight: normal; color: var(--muted); }
-    .field-help, .field-error { font-size: 12px; line-height: 18px; }
-    .field-help { color: var(--muted); }
-    .field-error { color: var(--red); }
+    .optional { margin-left: 4px; font-size: 12px; font-weight: normal; line-height: 1; color: var(--muted); }
+    .field-error { color: var(--red); font-size: 12px; line-height: 18px; }
     [aria-invalid="true"] { border-color: var(--red) !important; }
     .dialog-footer { padding: 12px 20px; display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid var(--line); background: white; }
     .confirm { width: min(430px, calc(100% - 32px)); border-radius: 10px; box-shadow: 0 16px 50px #13223b26; }
@@ -594,8 +592,8 @@
     function setProduct(id) {
       selectedProduct = id;
       const product = productById.get(id);
-      productInput.value = product ? product.name + ' · ' + product.id + ' · ' + product.spec : '';
-      productInput.title = productInput.value;
+      productInput.value = product ? product.name + ' · ' + product.id : '';
+      productInput.title = product ? productInput.value + ' · ' + product.spec : '';
       fieldError('product');
       closeProductMenu();
     }

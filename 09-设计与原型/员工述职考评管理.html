@@ -1479,7 +1479,11 @@
       id, personId, cycle, round,
       template: structuredClone(template),
       reviewers: reviewers.map(reviewer => ({
-        ...reviewer, scores: template.dimensions.map(() => ''), comments: template.dimensions.map(() => '')
+        ...reviewer,
+        scores: template.dimensions.map(() => ''),
+        adjustments: template.dimensions.map(() => ''),
+        adjustmentReasons: template.dimensions.map(() => ''),
+        comments: template.dimensions.map(() => '')
       }))
     };
   }
@@ -1539,6 +1543,22 @@
     return score <= 100 ? score : null;
   }
 
+  function reviewItem(reviewer, index) {
+    const baseText = reviewer.scores[index];
+    const base = scoreNumber(baseText);
+    const adjustmentText = (reviewer.adjustments?.[index] ?? '').normalize('NFKC').trim().replace(/^−/, '-');
+    const adjustment = /^[+-]?\d{1,3}$/.test(adjustmentText) && Math.abs(Number(adjustmentText)) <= 100
+      ? Number(adjustmentText) : null;
+    const reason = (reviewer.adjustmentReasons?.[index] ?? '').trim();
+    const adjusted = base === null ? null : base + (adjustment ?? 0);
+    const errors = {};
+    if (base === null && (baseText.trim() || adjustment)) errors.scores = '请输入 0–100 的整数';
+    if (adjustment === null && adjustmentText) errors.adjustments = '请输入 −100 到 100 的整数';
+    else if (adjusted !== null && (adjusted < 0 || adjusted > 100)) errors.adjustments = '调整后须为 0–100 分';
+    if (adjustment && !reason) errors.adjustmentReasons = '请填写加减分原因';
+    return { base, adjustment, reason, score: Object.keys(errors).length ? null : adjusted, errors };
+  }
+
   function grade(units, count = 1) {
     if (!count || units === null) return '';
     if (units >= 900000 * count) return 'A 优秀';
@@ -1550,12 +1570,13 @@
   function rollup(assessment) {
     const weights = assessment.template.dimensions.map(dimension => weightUnits(dimension.weight));
     const reviews = assessment.reviewers.map(reviewer => {
-      const scores = reviewer.scores.map(scoreNumber);
+      const items = weights.map((_, index) => reviewItem(reviewer, index));
+      const scores = items.map(item => item.score);
       const weighted = scores.map((score, index) => score === null ? null : score * weights[index]);
       const filled = scores.filter(score => score !== null).length;
-      const invalid = reviewer.scores.filter((score, index) => score.trim() && scores[index] === null).length;
+      const invalid = items.filter(item => Object.keys(item.errors).length).length;
       const total = filled ? weighted.reduce((sum, value) => sum + (value ?? 0), 0) : null;
-      return { scores, weighted, filled, invalid, total, grade: grade(total) };
+      return { items, scores, weighted, filled, invalid, total, grade: grade(total) };
     });
     const rated = reviews.filter(reviewer => reviewer.filled);
     const sum = rated.reduce((total, reviewer) => total + reviewer.total, 0);
@@ -1587,7 +1608,10 @@
   }
 
   function hasReviewContent(record) {
-    return record.reviewers.some(reviewer => [reviewer.personId ? '' : reviewer.name, ...reviewer.scores, ...reviewer.comments].some(value => value.trim()));
+    return record.reviewers.some(reviewer => [
+      reviewer.personId ? '' : reviewer.name, ...reviewer.scores, ...reviewer.comments,
+      ...(reviewer.adjustments ?? []), ...(reviewer.adjustmentReasons ?? [])
+    ].some(value => value.trim()));
   }
 
   function latestRating(history, currentId) {
@@ -1693,7 +1717,12 @@
       row.append(title);
       tableText(row, `${decimal.format(weightUnits(dimension.weight) / 100)}%`);
       tableText(row, dimension.criteria || '—');
-      tableText(row, result.scores[rowIndex] ?? '—');
+      const { base, adjustment, reason, score } = result.items[rowIndex];
+      tableText(row, base ?? (reviewer.scores[rowIndex].trim() || '—'));
+      const signed = adjustment > 0 ? `+${adjustment}` : adjustment;
+      tableText(row, signed ?? (reviewer.adjustments?.[rowIndex]?.trim() || '—'));
+      tableText(row, reason || '—');
+      tableText(row, score ?? '—');
       const weighted = result.weighted[rowIndex];
       tableText(row, format(weighted === null ? null : weighted / 10000), 'weighted');
       tableText(row, reviewer.comments[rowIndex] || '—');
@@ -2236,8 +2265,8 @@
     $('evaluator-empty').textContent = evaluatorId ? '该考核人暂无已分配任务。' : '选择考核人后可查看任务。';
     $('evaluator-list').replaceChildren(...assignments.map(assessment => {
       const person = database.people.find(item => item.id === assessment.personId);
-      const reviewer = assessment.reviewers.find(item => item.personId === evaluatorId);
-      const filled = reviewer.scores.filter(score => scoreNumber(score) !== null).length;
+      const index = assessment.reviewers.findIndex(item => item.personId === evaluatorId);
+      const { filled } = rollup(assessment).reviews[index];
       const card = node('article', '', 'employee-item evaluator-item');
       const about = node('div');
       about.append(node('strong', `${person.name} · ${assessmentLabel(assessment)}`), node('p', assessment.template.name, 'hint'));

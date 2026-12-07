@@ -96,9 +96,9 @@
     .entry-card-head { padding: 16px; }
     .entry-card-head h2 { font-size: 15px; line-height: 22px; }
     .entry-card-head p { margin-top: 4px; color: var(--muted); font-size: 13px; line-height: 20px; }
-    .entry-grid { display: grid; grid-template-columns: minmax(148px, 1fr) minmax(158px, 1.1fr) minmax(175px, 1.4fr) 54px; gap: 12px; align-items: start; padding-inline: 16px; }
+    .entry-grid { display: grid; grid-template-columns: minmax(148px, 1fr) minmax(158px, 1.1fr) minmax(175px, 1.4fr) var(--entry-last-column, 54px); gap: 12px; align-items: start; padding-inline: 16px; }
     .entry-columns { border-block: 1px solid var(--line); background: #f6f8fb; padding-block: 11px; color: var(--text); font-size: 13px; font-weight: 600; }
-    .entry-editing .entry-columns > :last-child { visibility: hidden; }
+    .entry-editing { --entry-last-column: 112px; }
     .entry-row { padding-block: 12px; border-bottom: 1px solid var(--line); }
     .entry-row .text-btn { justify-self: start; padding-inline: 7px; min-height: 36px; }
     .entry-row .text-btn:disabled { color: #77869b; background: transparent; }
@@ -106,6 +106,8 @@
     .entry-add-row { padding: 12px 16px; }
     .entry-footer { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 14px 0; }
     .entry-count { margin-right: auto; color: var(--muted); font-size: 13px; }
+    .entry-empty { padding: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+    .btn-primary:disabled { color: #526174; border-color: var(--line); background: #e7edf6; }
     .bound-panel { margin-top: 4px; }
     .bound-panel .table-scroll { max-height: 302px; }
     .bound-panel table { min-width: 490px; }
@@ -318,8 +320,9 @@
           </section>
           <section class="panel entry-panel" aria-labelledby="entry-products-title">
             <div class="entry-card-head"><h2 id="entry-products-title">关联明细</h2><p>同一客户的 SKU 编号只能关联一个系统商品。</p></div>
-            <div class="entry-grid entry-columns" aria-hidden="true"><span><span class="required">*</span>第三方 SKU 编号</span><span>第三方商品名称<span class="optional">选填</span></span><span><span class="required">*</span>系统商品</span><span>操作</span></div>
+            <div class="entry-grid entry-columns" id="entry-columns" aria-hidden="true"><span><span class="required">*</span>第三方 SKU 编号</span><span>第三方商品名称<span class="optional">选填</span></span><span><span class="required">*</span>系统商品</span><span id="entry-last-column">操作</span></div>
             <div id="entry-rows"></div>
+            <p class="entry-empty" id="edit-empty" role="status" hidden></p>
             <div class="entry-add-row" id="entry-add-row"><button class="btn btn-query" id="add-row" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>添加一行</button></div>
           </section>
           <p class="form-error" id="save-error" role="alert" hidden></p>
@@ -329,7 +332,7 @@
             <button class="btn btn-primary" id="save-entry" type="submit">保存关联</button>
           </footer>
         </form>
-        <section class="panel bound-panel" aria-labelledby="bound-title">
+        <section class="panel bound-panel" id="bound-panel" aria-labelledby="bound-title">
           <div class="table-heading"><h2 id="bound-title">已绑定商品</h2><span id="bound-count" role="status"></span></div>
           <div class="table-scroll" id="bound-table" role="region" tabindex="0" aria-label="当前客户已绑定的商品" hidden>
             <table>
@@ -356,6 +359,7 @@
         </div>
         <p class="field-error" hidden></p>
       </div>
+      <div class="field entry-status" hidden><label class="entry-field-name">状态</label><select data-field="enabled"><option value="true">已启用</option><option value="false">已停用</option></select></div>
       <button class="text-btn secondary" data-remove type="button">移除</button>
     </div>
   </template>
@@ -419,6 +423,8 @@
     let filters = { ...noFilters };
     let page = 1;
     let editingRow = null;
+    let editCustomer = '';
+    const editSnapshots = new Map();
     let entryRowId = 0;
     let focusEditedRow = '';
     let pendingDisable = null;
@@ -603,13 +609,16 @@
       (match || $('add')).focus({ preventScroll: true });
     }
 
+    function customerBindings(customer) {
+      return mappings.filter(row => row.customer === customer).sort((a, b) => Date.parse(b.updated) - Date.parse(a.updated));
+    }
+
     function renderCustomerBindings() {
       const customer = $('customer').value;
-      const rows = customer
-        ? mappings.filter(row => row.customer === customer).sort((a, b) => Date.parse(b.updated) - Date.parse(a.updated))
-        : [];
+      const rows = customerBindings(customer);
       const productCount = new Set(rows.map(row => row.product)).size;
       $('entry-summary').textContent = customer ? '已关联 ' + productCount + ' 个商品 · ' + rows.length + ' 条关联' : '';
+      if (editingRow) return;
       $('bound-count').textContent = rows.length ? '共 ' + rows.length + ' 条关联' : '';
       $('bound-rows').innerHTML = rows.map(row =>
         '<tr><td>' + systemProductCell(row) + '</td><td>' + externalProductCell(row) + '</td><td>' + statusBadge(row.enabled) + '</td></tr>'
@@ -726,6 +735,10 @@
     function updateEntryRows() {
       const count = entryRows.children.length;
       $('entry-count').textContent = editingRow ? '' : '共 ' + count + ' 条待保存';
+      $('entry-columns').hidden = count === 0;
+      $('save-entry').disabled = count === 0;
+      $('edit-empty').hidden = count > 0;
+      $('edit-empty').textContent = editCustomer ? '该客户暂无可编辑的商品关联。' : '选择客户后查看可编辑的关联。';
       for (const [index, row] of [...entryRows.children].entries()) {
         row.setAttribute('aria-label', '第 ' + (index + 1) + ' 条关联');
         const remove = row.querySelector('[data-remove]');
@@ -751,6 +764,10 @@
       const sku = row.querySelector('[data-field="sku"]');
       sku.value = values.sku ?? '';
       row.querySelector('[data-field="externalName"]').value = values.externalName ?? '';
+      row.dataset.id = values.id ?? '';
+      const status = row.querySelector('[data-field="enabled"]');
+      status.value = String(values.enabled ?? true);
+      status.closest('.entry-status').hidden = !values.id;
       entryRows.append(row);
       attachProductPicker(row, values.product ?? '');
       sku.addEventListener('input', () => {
@@ -769,6 +786,30 @@
       if (moveFocus) sku.focus();
     }
 
+    function loadCustomerForEdit(customer) {
+      editCustomer = customer;
+      editSnapshots.clear();
+      entryRows.replaceChildren();
+      for (const record of customerBindings(customer)) {
+        editSnapshots.set(record.id, record);
+        addEntryRow(record);
+      }
+      updateEntryRows();
+    }
+
+    function readEntryDraft(row, customer) {
+      const fields = Object.fromEntries([...row.querySelectorAll('[data-field]')].map(control => [control.dataset.field, control]));
+      const original = editSnapshots.get(row.dataset.id);
+      return {
+        fields, original, customer, platform: original?.platform ?? '', sku: fields.sku.value.trim(),
+        externalName: fields.externalName.value.trim(), product: row.dataset.product, enabled: fields.enabled.value === 'true'
+      };
+    }
+
+    function draftChanged(draft) {
+      return !draft.original || ['sku', 'externalName', 'product', 'enabled'].some(field => draft[field] !== draft.original[field]);
+    }
+
     function showRoute(moveFocus = true) {
       const hash = location.hash.slice(1);
       const editId = new URLSearchParams(hash).get('edit');
@@ -785,6 +826,7 @@
       if (!onEntryPage) {
         $('list-tab').setAttribute('aria-current', 'page');
         editingRow = null;
+        editSnapshots.clear();
         if (moveFocus) {
           if (focusEditedRow) focusRowAction(focusEditedRow, 'edit');
           else $('add').focus();
@@ -795,6 +837,7 @@
       $('list-tab').removeAttribute('aria-current');
       editingRow = record;
       entryPage.classList.toggle('entry-editing', Boolean(record));
+      $('bound-panel').hidden = Boolean(record);
       entryRows.replaceChildren();
       mappingForm.reset();
       $('customer').value = record?.customer ?? filters.customer;
@@ -803,15 +846,21 @@
       $('entry-tab').textContent = record ? '编辑关联' : '新增关联';
       $('entry-crumb').textContent = $('entry-tab').textContent;
       $('mapping-title').textContent = record ? '编辑商品关联' : '新增商品关联';
-      $('entry-description').textContent = record ? '修改这条第三方 SKU 与系统商品的关联。' : '选择客户后，一行录入一条商品关联。';
+      $('entry-description').textContent = record ? '可修改当前客户的全部商品关联，完成后统一保存。' : '选择客户后，一行录入一条商品关联。';
+      $('entry-products-title').textContent = record ? '已绑定商品' : '关联明细';
+      $('entry-last-column').textContent = record ? '状态' : '操作';
       $('entry-add-row').hidden = Boolean(record);
       $('save-entry').textContent = record ? '保存修改' : '保存关联';
-      addEntryRow(record ?? {});
+      if (record) loadCustomerForEdit(record.customer);
+      else addEntryRow();
       renderCustomerBindings();
       window.scrollTo(0, 0);
       if (moveFocus) {
         if (!$('customer').value) $('customer').focus();
-        else entryRows.querySelector('[data-field="sku"]').focus();
+        else {
+          const row = [...entryRows.children].find(item => item.dataset.id === record?.id) || entryRows.firstElementChild;
+          row?.querySelector('[data-field="sku"]').focus({ preventScroll: true });
+        }
       }
     }
 

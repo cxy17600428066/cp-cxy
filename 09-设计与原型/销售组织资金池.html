@@ -1035,27 +1035,41 @@ function settlementForm(id, finish) {
 
 function ruleForm(scope) {
   const parts = scope ? scope.split(':') : [];
-  const org = parts[0] || (view.pool && view.pool !== company.id ? view.pool : (categoryOf(view.category) || categories[0]).key + '-0');
+  const org = parts[0] || (categoryOf(view.category) || categories[0]).key + '-0';
   const type = parts[1] || '';
   const rule = ruleFor(data, org, type);
   const fields = field('适用销售组织', selectInput('org', orgOptions(org), 'data-rule-scope')) +
     field('客户类型', selectInput('type', option('', '全部客户类型', type) + categoryOptions(type), 'data-rule-scope')) +
     ['省区', '大区', '中心', '公司'].map((label, index) =>
-      field(label + '费率（%）', numberInput('rate' + index, rule.rates[index] / 100, 0, 100))).join('') +
+      field(label + '费率（%）', numberInput('rate' + index, (rule?.rates[index] ?? 0) / 100, 0, 100))).join('') +
+    field('计划生效日期', textInput('effectiveDate', shanghaiDay(Date.now() + 86400000), 'type="date" min="' + shanghaiDay() + '"')) +
     field('试算销售归属', selectInput('sampleOrg', sampleOrgOptions(org))) +
     field('试算成交金额（元）', numberInput('sample', 1000));
-  showDialog('维护计提费率', '保存后立即生效。历史订单沿用原计提版本。',
-    form(fields, '发布新版本', '<div class="notice" id="rule-preview" aria-live="polite"></div>'), fields => {
-      commit(draft => {
-        const rates = [0, 1, 2, 3].map(index => amountInCents(fields['rate' + index], true));
-        requireThat(rates.reduce((total, rate) => total + rate, 0) <= 10000, '四项总费率不能超过 100%。');
-        const key = fields.org + (fields.type ? ':' + fields.type : '');
-        const versions = draft.rules[key] ||= [];
-        versions.push({ rates, version: 'V' + (versions.length + 1), timestamp: Date.now() });
-      }, '计提费率新版本已生效。');
-      dialog.close();
+  showDialog('维护计提费率', '提交后由财务审批，批准版本按计划日期生效。',
+    form(fields, '提交财务审批', '<div class="notice" id="rule-preview" aria-live="polite"></div>'), fields => {
+      const ref = commit(draft => submitRule(draft, fields), '计提规则已提交财务审批。');
+      ruleDetail(ref);
     });
   previewRule();
+}
+
+function ruleDetail(ref) {
+  const [scope, version] = ref.split('|');
+  const [org, type] = scope.split(':');
+  const rule = data.rules[scope].find(item => item.version === version);
+  const pending = rule.status === '待财务审批';
+  const details = summary([
+    ['适用组织', orgPath(org)], ['客户类型', type ? categoryOf(type).name : '全部客户类型'], ['计划生效日', rule.effectiveDate],
+    ['省区 / 大区 / 中心 / 公司', rule.rates.map(pct).join(' / ')], ['财务审批状态', rule.status],
+    ...(rule.approvalNote ? [['财务审批意见', rule.approvalNote], ['处理时间', shanghaiDay(rule.approvedAt) + ' ' + entryTime(rule.approvedAt).slice(-5)]] : [])
+  ]);
+  const review = form(field('审批结论', selectInput('decision', option('approve', '批准') + option('reject', '驳回'))) +
+    field('财务审批意见', textInput('reason', '', 'maxlength="120"')), '确认财务审批');
+  showDialog('计提规则 ' + rule.version, '财务审批演示', details + (pending ? review : '<div class="actions dialog-actions">' +
+    actionButton('rule-form', '新建规则版本', scope, 'primary') + '</div>'), pending ? fields => {
+    commit(draft => decideRule(draft, ref, fields.decision === 'approve', fields.reason), '财务审批结果已记录。');
+    ruleDetail(ref);
+  } : null);
 }
 
 function sampleOrgOptions(id) {
@@ -1073,9 +1087,13 @@ function previewRule() {
   const base = Number(fields.get('sample'));
   const applicable = rates.map((rate, index) => (index === 0 && meta.position < 2 || index === 1 && meta.position < 1) ? 0 : rate);
   const amounts = applicable.map(rate => Math.round(base * rate));
+  const cap = demoCaps[orgById[fields.get('org')].category];
+  const totalRate = Math.round(rates.reduce((sum, rate) => sum + rate, 0) * 100);
+  node.classList.toggle('error', totalRate > cap);
   node.textContent = '按所选归属试算，省区 ' + cash(amounts[0]) + ' · 大区 ' + cash(amounts[1]) + ' · 中心 ' +
     cash(amounts[2]) + ' · 公司 ' + cash(amounts[3]) + '，合计 ' + cash(amounts.reduce((sum, value) => sum + value, 0)) + '。';
-  if (meta.position < 2) node.textContent += ' 下属组织可继承费率。';
+  node.textContent += ' 规则总费率 ' + pct(totalRate) + '，演示上限 ' + pct(cap) + '。';
+  if (totalRate > cap) node.textContent += ' 请下调费率后提交。';
 }
 
 function activityAction(id, action, success) {
@@ -1087,7 +1105,7 @@ const commands = {
   navigate,
   'toggle-menu': () => showMenu(!sidebar.hasAttribute('data-open')),
   category(id) {
-    Object.assign(view, { category: id, pool: '', includeChildren: false });
+    Object.assign(view, { category: id, pool: id === (orgById[data.homeOrg].category || company.id) ? data.homeOrg : '', includeChildren: false });
     render();
     workspace.querySelector('[data-action="category"][data-id="' + id + '"]').focus();
   },
@@ -1099,13 +1117,13 @@ const commands = {
     else if (entry.ref.startsWith('DB-')) transferDetail(entry.ref);
   },
   'clear-order'() {
-    Object.assign(view, { orderSearch: '', orderType: '' });
+    Object.assign(view, { orderSearch: '', orderType: '', orderStatus: '' });
     render();
     workspace.querySelector('#order-filter input').focus();
   },
-  'order-detail': orderDetail, 'order-form': orderForm, 'refund-form': refundForm,
+  'new-order': newOrderForm, 'order-detail': orderDetail, 'order-form': orderForm, 'refund-form': refundForm, 'order-issue': issueForm,
   'new-activity': () => activityForm(''), 'edit-activity': activityForm, 'activity-detail': activityDetail,
-  'transfer-form': transferForm, 'transfer-detail': transferDetail,
+  'transfer-detail': transferDetail,
   'approve-transfer'(id) {
     commit(draft => decideTransfer(draft, id, true), '调拨已生效，公司和目标大区的流水已过账。');
     transferDetail(id);
@@ -1125,7 +1143,8 @@ const commands = {
     finishActivity(draft, activity, '草稿');
     activity.sources = [];
   }, '已撤回并释放预算，可以重新编辑。'),
-  'settle-form': id => settlementForm(id, false), 'close-form': id => settlementForm(id, true), 'rule-form': ruleForm
+  'settle-form': id => settlementForm(id, false), 'close-form': id => settlementForm(id, true),
+  'rule-form': ruleForm, 'rule-detail': ruleDetail
 };
 
 document.addEventListener('click', event => {
@@ -1151,7 +1170,7 @@ document.addEventListener('submit', event => {
   event.preventDefault();
   const fields = Object.fromEntries(new FormData(event.target));
   if (event.target.id === 'order-filter') {
-    Object.assign(view, { orderSearch: fields.query, orderType: fields.type });
+    Object.assign(view, { orderSearch: fields.query, orderType: fields.type, orderStatus: fields.status });
     render();
     workspace.querySelector('#order-filter input').focus();
   } else if (dialog.open && formAction) {
@@ -1161,6 +1180,13 @@ document.addEventListener('submit', event => {
 });
 
 document.addEventListener('change', event => {
+  if (event.target.id === 'home-org') {
+    const pool = event.target.value;
+    Object.assign(view, { pool, category: orgById[pool].category || company.id, includeChildren: false });
+    commit(draft => { draft.homeOrg = pool; }, '');
+    document.getElementById('home-org').focus();
+    return;
+  }
   const pickers = { 'pool-select': ['pool', event.target.value], 'pool-scope': ['includeChildren', event.target.value === 'all'],
     'activity-status': ['activityStatus', event.target.value] };
   const picker = pickers[event.target.id];
@@ -1172,7 +1198,7 @@ document.addEventListener('change', event => {
   if (event.target.hasAttribute('data-rule-scope')) {
     const form = event.target.form;
     const rule = ruleFor(data, form.elements.org.value, form.elements.type.value);
-    rule.rates.forEach((rate, index) => { form.elements['rate' + index].value = rate / 100; });
+    [0, 1, 2, 3].forEach(index => { form.elements['rate' + index].value = (rule?.rates[index] ?? 0) / 100; });
     if (event.target.name === 'org') form.elements.sampleOrg.innerHTML = sampleOrgOptions(form.elements.org.value);
     previewRule();
   }

@@ -78,15 +78,31 @@
     .filters { display: grid; grid-template-columns: minmax(116px, 1fr) minmax(116px, 1fr) minmax(98px, .72fr) minmax(216px, 1.8fr) auto; gap: 12px; align-items: end; padding: 16px; border-bottom: 1px solid var(--line); }
     .field { display: grid; gap: 6px; min-width: 0; align-content: start; }
     .field label, .field-label { color: var(--text); font-size: 13px; font-weight: 600; line-height: 20px; }
-    .field input, .field select, .catalog-search { width: 100%; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--control); border-radius: 6px; color: var(--ink); background-color: white; }
+    .field input, .field select { width: 100%; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--control); border-radius: 6px; color: var(--ink); background-color: white; }
     input::placeholder { color: #65758b; opacity: 1; }
-    .field input:hover, .field select:hover, .catalog-search:hover { border-color: #9aacc5; }
+    .field input:hover, .field select:hover { border-color: #9aacc5; }
     .field select { appearance: none; padding-right: 27px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' viewBox='0 0 14 14'%3E%3Cpath d='m3 5 4 4 4-4' stroke='%23596a81' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 9px center; }
     .with-icon { position: relative; }
     .with-icon > .icon { position: absolute; top: 10px; left: 10px; color: var(--muted); pointer-events: none; }
     .with-icon input { padding-left: 32px; }
     .filter-actions { display: flex; gap: 8px; }
     .btn-query { color: var(--blue-dark); border-color: #b8d1fa; background: #f3f7ff; }
+    .entry-panel { margin-bottom: 16px; padding: 12px 16px 16px; overflow: visible; }
+    .entry-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+    .entry-head h2 { font-size: 15px; line-height: 22px; }
+    .entry-summary { color: var(--muted); font-size: 12px; }
+    .entry-head .text-btn { margin-left: auto; }
+    .entry-fields { display: grid; grid-template-columns: minmax(120px, 1.02fr) minmax(104px, .82fr) minmax(128px, 1.12fr) minmax(132px, 1.1fr) minmax(170px, 1.45fr) auto; gap: 12px; align-items: start; }
+    .entry-fields > .btn { margin-top: 26px; }
+    .entry-success { display: flex; align-items: center; gap: 6px; color: var(--green); margin-top: 10px; font-size: 13px; line-height: 20px; }
+    .entry-success:empty { display: none; }
+    .product-picker { position: relative; }
+    .product-menu { position: absolute; z-index: 1; inset: calc(100% + 5px) 0 auto auto; width: min(330px, calc(100vw - 64px)); min-width: 100%; border: 1px solid var(--control); border-radius: 6px; background: var(--white); box-shadow: 0 8px 22px #13223b22; }
+    .product-options { max-height: 216px; overflow: auto; padding: 4px; }
+    .product-option { padding: 7px 9px; border-radius: 4px; cursor: pointer; }
+    .product-option[aria-selected="true"], .product-option:hover { background: var(--blue-soft); }
+    .product-option .primary-text { font-size: 13px; }
+    .product-empty { padding: 8px 12px 12px; color: var(--muted); font-size: 13px; }
     .table-heading { display: flex; align-items: baseline; gap: 9px; min-height: 49px; padding: 14px 16px 12px; }
     .table-heading h2 { font-size: 15px; line-height: 22px; }
     .table-heading span { color: var(--muted); font-size: 12px; }
@@ -159,6 +175,9 @@
       .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .filter-keyword { grid-column: span 2; }
     }
+    @media (max-width: 1080px) {
+      .entry-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
     @media (max-width: 900px) {
       .module.medium { display: none; }
       main { padding-inline: 16px; }
@@ -171,7 +190,7 @@
       .environment { padding-right: 12px; }
       .tabbar { padding-inline: 16px; }
       .btn { min-height: 40px; }
-      .field input, .field select, .catalog-search { height: 40px; }
+      .field input, .field select { height: 40px; }
       .with-icon > .icon { top: 12px; }
     }
     @media (max-width: 480px) {
@@ -181,8 +200,11 @@
       .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .filter-keyword { grid-column: 1 / -1; }
       .filter-actions { grid-column: 1 / -1; }
+      .entry-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .entry-fields > .btn { margin-top: 0; grid-column: 1 / -1; justify-self: end; }
+      .product-field { grid-column: 1 / -1; }
       .page-heading .btn { padding-inline: 10px; }
-      .dialog-head, .dialog-body, .dialog-footer { padding-inline: 14px; }
+      .dialog-head, .dialog-footer { padding-inline: 14px; }
     }
   </style>
 </head>
@@ -241,9 +263,36 @@
         <nav class="breadcrumbs" aria-label="当前位置"><span>订单中心</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg><span>一件代发</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg><span aria-current="page">商品关联</span></nav>
         <div class="page-heading">
           <div><h1>商品关联</h1><p>将第三方 SKU 绑定到系统商品，解决一件代发导入时的商品名称差异。</p></div>
-          <button class="btn btn-primary" id="add" type="button"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg>批量维护关联</button>
+          <button class="btn btn-primary" id="add" type="button" aria-controls="entry-panel" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>新增关联</button>
         </div>
         <div class="note"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><div><strong>导入匹配规则</strong>按客户、第三方平台和 SKU 编号匹配启用的关联。找不到关联时，需补充或启用关联后再导入。</div></div>
+        <section class="panel entry-panel" id="entry-panel" aria-labelledby="mapping-title" hidden>
+          <div class="entry-head">
+            <h2 id="mapping-title">新增关联</h2>
+            <span id="entry-summary" class="entry-summary" role="status"></span>
+            <button class="text-btn secondary" type="button" id="close-entry">关闭</button>
+          </div>
+          <form id="mapping-form" novalidate>
+            <div class="entry-fields">
+              <div class="field"><label for="customer"><span class="required" aria-hidden="true">*</span>客户</label><select id="customer" name="customer" required aria-describedby="customer-error"><option value="">选择客户</option></select><p class="field-error" id="customer-error" hidden></p></div>
+              <div class="field"><label for="platform"><span class="required" aria-hidden="true">*</span>第三方平台</label><select id="platform" name="platform" required aria-describedby="platform-error"><option value="">选择平台</option></select><p class="field-error" id="platform-error" hidden></p></div>
+              <div class="field"><label for="sku"><span class="required" aria-hidden="true">*</span>第三方 SKU 编号</label><input id="sku" name="sku" required maxlength="100" autocomplete="off" spellcheck="false" placeholder="输入 SKU 编号" aria-describedby="sku-error"><p class="field-error" id="sku-error" hidden></p></div>
+              <div class="field"><label for="external-name">第三方商品名称<span class="optional">选填</span></label><input id="external-name" name="externalName" maxlength="100" placeholder="输入第三方商品名称"></div>
+              <div class="field product-field">
+                <label for="catalog-search"><span class="required" aria-hidden="true">*</span>系统商品</label>
+                <div class="with-icon product-picker">
+                  <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+                  <input id="catalog-search" type="search" role="combobox" required autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-controls="product-options" aria-describedby="product-error" placeholder="搜索名称、编码或规格">
+                  <div class="product-menu" id="product-menu" hidden><div class="product-options" id="product-options" role="listbox" aria-label="系统商品"></div><p id="product-empty" class="product-empty" role="status" hidden>未找到商品，请更换搜索词。</p></div>
+                </div>
+                <p class="field-error" id="product-error" hidden></p>
+              </div>
+              <button class="btn btn-primary" id="save-entry" type="submit">保存并继续</button>
+            </div>
+            <p class="form-error" id="save-error" role="alert" hidden></p>
+            <div class="entry-success" id="entry-success" role="status"></div>
+          </form>
+        </section>
         <section class="panel" aria-labelledby="list-title">
           <form class="filters" id="filters" role="search" aria-label="筛选商品关联">
             <div class="field"><label for="filter-customer">客户</label><select id="filter-customer" name="customer"><option value="">全部客户</option></select></div>

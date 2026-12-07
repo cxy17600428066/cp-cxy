@@ -1267,7 +1267,7 @@
         </table>
       </div>
       <section class="review-total" id="review-total" aria-labelledby="review-total-title">
-        <div><h3 id="review-total-title">当前评委得分</h3><p class="hint" id="review-total-hint">最终得分 = 加权总分 + 加减分。最终得分须在 0–100 分之间。</p></div>
+        <div><h3 id="review-total-title">当前评委得分</h3><p class="hint" id="review-total-hint">最终得分 = 加权总分 + 加减分。加分后可超过 100 分，减分后最低为 0 分。</p></div>
         <div class="review-total-grid">
           <div><p class="hint">加权总分</p><p class="review-total-value" id="reviewer-base-total"></p></div>
           <div class="form-field"><label for="review-total-adjustment">总分加／减分</label><input class="field" id="review-total-adjustment" type="text" placeholder="如 +5 或 -3" aria-describedby="review-total-hint review-adjustment-error"><p class="error" id="review-adjustment-error" aria-live="polite" hidden></p></div>
@@ -1589,7 +1589,7 @@
     let adjustmentError = '';
     if (adjustment === null && adjustmentText) adjustmentError = '请输入 −100 到 100 的整数';
     else if (adjustment && baseTotal === null) adjustmentError = '请先填写评分，生成加权总分';
-    else if (adjusted !== null && (adjusted < 0 || adjusted > 1000000)) adjustmentError = '最终得分须在 0–100 分之间';
+    else if (adjusted !== null && adjusted < 0) adjustmentError = '最终得分不能低于 0 分';
     const reasonError = adjustment && !reason ? '请填写加减分原因' : '';
     return { adjustment, reason, adjustmentError, reasonError, total: adjustmentError || reasonError ? null : adjusted };
   }
@@ -2676,7 +2676,7 @@
     const invalid = [
       `NOT(ISNUMBER(${base}))`, `AND(${adjustment}<>"",NOT(ISNUMBER(${adjustment})))`,
       `MOD(N(${adjustment}),1)<>0`, `ABS(N(${adjustment}))>100`,
-      `AND(N(${adjustment})<>0,TRIM(${reason})="")`, `${sum}<0`, `${sum}>100`
+      `AND(N(${adjustment})<>0,TRIM(${reason})="")`, `${sum}<0`
     ];
     return `IF(OR(${invalid.join(',')}),"",${sum})`;
   }

@@ -66,6 +66,8 @@
     button.btn-export:hover:not(:disabled) { color: #164c28; border-color: #7cba79; background: #e9f5e8; }
     .reference { color: var(--muted); border-color: var(--line); background: #f7f9fc; }
     .reference.warm { color: #914f13; background: #fff8ef; border-color: #f2dcc0; }
+    .btn-import { color: #914f13; background: #fff8ef; border-color: #edc794; }
+    button.btn-import:hover { color: #773b09; border-color: #deaa6b; background: #fff3e4; }
     .reference.blue { color: #315e91; background: #eff6ff; border-color: #dce9fb; }
     .reference.red { color: #943943; background: #fff2f3; border-color: #f3d8dc; }
     .reference.purple { color: #65498b; background: #f7f0fc; border-color: #eadcf3; }
@@ -109,6 +111,28 @@
     .export-scope strong { margin-right: 5px; color: var(--text); }
     .message { margin: 10px 0 0; color: #854a13; font-size: 13px; line-height: 20px; }
     .dialog-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 22px; border-top: 1px solid var(--line); }
+    .import-dialog { width: min(490px, calc(100% - 32px)); }
+    .import-fields { display: grid; gap: 14px; }
+    .import-field { display: grid; gap: 6px; }
+    .import-field > label, .import-types legend { color: var(--text); font-size: 13px; font-weight: 600; line-height: 20px; }
+    .import-field select, .import-field input { width: 100%; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--control); border-radius: 4px; background: white; color: var(--ink); }
+    .import-required { color: #a93630; margin-right: 3px; }
+    .import-optional { margin-left: 5px; color: var(--muted); font-size: 12px; font-weight: 400; }
+    .import-types { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .import-types legend { padding: 0; margin-bottom: 6px; }
+    .import-types .option { grid-template-columns: auto minmax(0, 1fr); gap: 7px; min-height: 43px; padding: 8px 10px; font-size: 13px; }
+    .upload-area { display: grid; justify-items: center; align-content: center; gap: 6px; width: 100%; min-height: 104px; padding: 12px; border: 1px dashed #6ea4e7; border-radius: 6px; background: #f8fbff; color: var(--text); font-size: 13px; line-height: 20px; text-align: center; }
+    .upload-area:hover, .upload-area.dragging { border-color: var(--blue); background: var(--blue-soft); }
+    .upload-area > .icon { width: 23px; height: 23px; color: var(--blue); }
+    .upload-action { color: var(--blue); font-weight: 600; }
+    .upload-help { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; margin-top: 3px; color: var(--muted); font-size: 12px; }
+    .text-btn { min-height: 32px; padding: 0 2px; border: 0; border-radius: 4px; background: transparent; color: var(--blue); font-size: 13px; }
+    .text-btn:hover { background: var(--blue-soft); }
+    .file-row { display: flex; align-items: center; gap: 7px; margin-top: 8px; padding: 4px 9px; border: 1px solid var(--line); border-radius: 5px; background: #f7f9fc; color: var(--text); font-size: 13px; }
+    .file-row span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .file-row button { flex: none; }
+    .import-error { margin: 3px 0 0; color: #a93630; font-size: 12px; line-height: 18px; }
+    #import-form [aria-invalid="true"] { border-color: #bd524a; }
     .toast { position: fixed; inset: auto 20px 20px auto; max-width: calc(100vw - 40px); padding: 10px 14px; border: 1px solid #b8d9bd; border-radius: 6px; background: white; color: var(--green); box-shadow: 0 8px 26px #14264126; }
     .toast:empty { display: none; }
     @media (max-width: 1350px) {
@@ -191,7 +215,7 @@
             <div class="toolbar">
               <button class="btn" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>搜索</button>
               <button class="btn" type="reset"><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg>重置</button>
-              <span class="btn reference warm"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg>导入</span>
+              <button class="btn btn-import" id="open-import" type="button" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg>导入</button>
               <span class="btn reference warm"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg>样品订单导入</span>
               <button class="btn btn-export" id="open-export" type="button" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>导出</button>
               <span class="btn reference blue">一件代发</span><span class="btn reference blue">样品订单一件代发</span><span class="btn reference red">一键删除</span><span class="btn reference purple">自定义模板</span>
@@ -213,6 +237,46 @@
       </main>
     </div>
   </div>
+  <dialog class="import-dialog" id="import-dialog" aria-labelledby="import-title" aria-describedby="import-instruction">
+    <form id="import-form" novalidate>
+      <header class="dialog-header">
+        <span class="dialog-symbol"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></span>
+        <div><h2 id="import-title">订单导入</h2><p id="import-instruction">选择模板类型后，上传对应的订单文件。</p></div>
+        <button class="close" id="close-import" type="button" aria-label="关闭导入弹窗"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </header>
+      <div class="dialog-body import-fields">
+        <div class="import-field">
+          <label for="import-customer"><span class="import-required" aria-hidden="true">*</span>客户名称</label>
+          <select id="import-customer" name="customer" required autofocus aria-describedby="import-customer-error"><option value="">请选择客户</option></select>
+          <p class="import-error" id="import-customer-error" hidden>请选择客户。</p>
+        </div>
+        <fieldset class="export-options import-types">
+          <legend>模板类型</legend>
+          <label class="option"><input type="radio" name="template" value="standard" checked><span>普通订单导入</span></label>
+          <label class="option"><input type="radio" name="template" value="direct"><span>直营订单导入</span></label>
+        </fieldset>
+        <div class="import-field">
+          <label for="shipping-deadline">最晚发货时间<span class="import-optional">选填</span></label>
+          <input id="shipping-deadline" name="deadline" type="datetime-local">
+        </div>
+        <div>
+          <input id="import-file" type="file" accept=".xls,.xlsx" hidden>
+          <button class="upload-area" id="pick-file" type="button" aria-describedby="upload-help import-file-error">
+            <svg class="icon" aria-hidden="true"><use href="#i-up"/></svg>
+            <span>将文件拖到此处，或<span class="upload-action" id="upload-action">点击上传</span></span>
+          </button>
+          <div class="upload-help"><span id="upload-help">仅支持 .xls、.xlsx 文件</span><button class="text-btn" id="download-template" type="button">下载模板</button></div>
+          <div class="file-row" id="selected-file" hidden><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span id="file-name" role="status"></span><button class="text-btn" id="remove-file" type="button">移除</button></div>
+          <p class="import-error" id="import-file-error" role="alert" hidden></p>
+          <p class="message" id="import-message" role="status" hidden></p>
+        </div>
+      </div>
+      <footer class="dialog-footer">
+        <button class="btn" id="cancel-import" type="button">取消</button>
+        <button class="btn btn-primary" id="confirm-import" type="submit">确认导入</button>
+      </footer>
+    </form>
+  </dialog>
   <dialog id="export-dialog" aria-labelledby="export-title" aria-describedby="export-instruction">
     <form id="export-form">
       <header class="dialog-header">

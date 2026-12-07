@@ -313,6 +313,11 @@
     'use strict';
     const $ = id => document.getElementById(id);
     const filters = $('filters');
+    const importForm = $('import-form');
+    const importDialog = $('import-dialog');
+    const importCustomer = $('import-customer');
+    const importFileInput = $('import-file');
+    const uploadArea = $('pick-file');
     const exportForm = $('export-form');
     const exportDialog = $('export-dialog');
     const squirrelCustomerId = 'CUS-002';
@@ -321,6 +326,7 @@
       [squirrelCustomerId]: '松鼠便利',
       'CUS-003': '华东优选'
     };
+    const importTemplates = { standard: '普通订单', direct: '直营订单' };
     const orders = [
       ['o202612070001', '普通订单', '待发货', 'M20261207001', 'CUS-001', '椒麻大杂烩 500g', 18, 2, '辽宁省 沈阳市', '示例收件人 A'],
       ['o202612070002', '普通订单', '待发货', 'M20261207001', 'CUS-001', '椒麻大杂烩 500g', 18, 2, '山东省 菏泽市', '示例收件人 B'],
@@ -340,6 +346,7 @@
       ['购买数量', 'quantity'], ['购买价格', 'total'], ['收件区域', 'area'], ['收件人', 'recipient']
     ];
     let visibleOrders = orders;
+    let importFile = null;
     let exportRows = [];
     let squirrelRows = [];
     let toastTimer;
@@ -374,6 +381,81 @@
       const values = [...new FormData(filters)].map(([key, value]) => [key, value.trim().toLowerCase()]);
       visibleOrders = orders.filter(order => values.every(([key, value]) => order[key].toLowerCase().includes(value)));
       renderOrders();
+    }
+
+    function importTemplateName() {
+      return importTemplates[new FormData(importForm).get('template')];
+    }
+
+    function importMessage(message = '') {
+      const element = $('import-message');
+      element.textContent = message;
+      element.hidden = !message;
+    }
+
+    function importFileError(message = '') {
+      const error = $('import-file-error');
+      error.textContent = message;
+      error.hidden = !message;
+      if (message) uploadArea.setAttribute('aria-invalid', 'true');
+      else uploadArea.removeAttribute('aria-invalid');
+    }
+
+    function renderImportFile() {
+      $('selected-file').hidden = !importFile;
+      $('file-name').textContent = importFile?.name ?? '';
+      $('upload-action').textContent = importFile ? '点击更换' : '点击上传';
+    }
+
+    function chooseImportFile(files) {
+      if (!files.length) return;
+      importMessage();
+      const file = files[0];
+      if (files.length > 1) {
+        importFileError('请一次选择一个订单文件。');
+        return;
+      }
+      if (!/\.(xls|xlsx)$/i.test(file.name)) {
+        importFileError('请选择 .xls 或 .xlsx 格式的订单文件。');
+        return;
+      }
+      if (!file.size) {
+        importFileError('文件为空，请重新选择。');
+        return;
+      }
+      importFile = file;
+      renderImportFile();
+      importFileError();
+    }
+
+    function openImport() {
+      importForm.reset();
+      importFile = null;
+      importCustomer.removeAttribute('aria-invalid');
+      $('import-customer-error').hidden = true;
+      uploadArea.classList.remove('dragging');
+      renderImportFile();
+      importFileError();
+      importMessage();
+      importDialog.showModal();
+    }
+
+    function submitImport(event) {
+      event.preventDefault();
+      importMessage();
+      if (!importCustomer.value) {
+        importCustomer.setAttribute('aria-invalid', 'true');
+        $('import-customer-error').hidden = false;
+        importCustomer.focus();
+        return;
+      }
+      if (!$('shipping-deadline').reportValidity()) return;
+      if (!importFile || uploadArea.hasAttribute('aria-invalid')) {
+        if (!uploadArea.hasAttribute('aria-invalid')) importFileError('请先上传一个订单文件。');
+        uploadArea.focus();
+        return;
+      }
+      importMessage('已完成' + importTemplateName() + '导入的表单校验，实际订单提交需接入 OMS。');
     }
 
     function updateExportOption() {
@@ -424,6 +506,45 @@
     filters.addEventListener('reset', () => {
       visibleOrders = orders;
       renderOrders();
+    });
+    for (const [id, name] of Object.entries(customers)) importCustomer.add(new Option(name, id));
+    $('open-import').addEventListener('click', openImport);
+    $('close-import').addEventListener('click', () => importDialog.close());
+    $('cancel-import').addEventListener('click', () => importDialog.close());
+    importForm.addEventListener('submit', submitImport);
+    importForm.addEventListener('change', event => {
+      if (event.target === importCustomer) {
+        importCustomer.removeAttribute('aria-invalid');
+        $('import-customer-error').hidden = true;
+      }
+      if (event.target !== importFileInput) importMessage();
+    });
+    $('download-template').addEventListener('click', () => {
+      importMessage(importTemplateName() + '模板待配置，接入原始模板后即可下载。');
+    });
+    uploadArea.addEventListener('click', () => importFileInput.click());
+    importFileInput.addEventListener('change', () => {
+      chooseImportFile(importFileInput.files);
+      importFileInput.value = '';
+    });
+    $('remove-file').addEventListener('click', () => {
+      importFile = null;
+      renderImportFile();
+      importFileError();
+      importMessage();
+      uploadArea.focus();
+    });
+    uploadArea.addEventListener('dragover', event => {
+      event.preventDefault();
+      uploadArea.classList.add('dragging');
+    });
+    uploadArea.addEventListener('dragleave', event => {
+      if (!uploadArea.contains(event.relatedTarget)) uploadArea.classList.remove('dragging');
+    });
+    uploadArea.addEventListener('drop', event => {
+      event.preventDefault();
+      uploadArea.classList.remove('dragging');
+      chooseImportFile(event.dataTransfer.files);
     });
     $('open-export').addEventListener('click', openExport);
     $('close-export').addEventListener('click', () => exportDialog.close());

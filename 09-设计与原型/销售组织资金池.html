@@ -834,19 +834,25 @@ function poolDetail(id) {
 
 function orderForm(id) {
   const order = data.orders.find(item => item.id === id);
-  const suggestedCategory = categoryOf(view.category) || categories[0];
-  const locked = order ? ' disabled' : '';
-  const fields = field('订单号', textInput('orderNo', order?.id, 'maxlength="40"' + (order ? ' readonly' : ' placeholder="例如 SO-20261207-002"'))) +
-    field('签收批次号', textInput('batchId', '', 'maxlength="40" placeholder="例如 QS-003"')) +
-    field('客户名称', textInput('customer', order?.customer, 'maxlength="60"' + (order ? ' readonly' : ''))) +
-    field('客户类型', selectInput('type', categoryOptions(order?.type || suggestedCategory.key), locked)) +
-    field('确认的销售归属', selectInput('org', orgOptions(order?.org || suggestedCategory.key + '-2'), locked)) +
+  const fields = field('签收批次号', textInput('batchId', '', 'maxlength="40" placeholder="例如 QS-003"')) +
     field('本批不含税商品净额（元）', numberInput('amount'));
-  showDialog(order ? '追加签收批次' : '登记有效签收', '按本批商品净额入池。客户、销售归属和规则版本随原单保留。',
+  showDialog('登记有效签收', order.id + ' · 使用确认订单时的费率 ' + order.rule,
     form(fields, '确认入池'), fields => {
-      if (order) Object.assign(fields, { type: order.type, org: order.org });
-      commit(draft => registerOrder(draft, fields), '签收已入池，可查看各池流水。');
-      orderDetail(fields.orderNo.trim());
+      commit(draft => registerOrder(draft, { ...fields, orderNo: id }), '签收已入池，可查看各池流水。');
+      orderDetail(id);
+    });
+}
+
+function newOrderForm() {
+  const suggested = (categoryOf(view.category) || categories[0]).key;
+  const fields = field('订单号', textInput('orderNo', '', 'maxlength="40"')) +
+    field('客户名称', textInput('customer', '', 'maxlength="60"')) +
+    field('客户类型', selectInput('type', categoryOptions(suggested))) +
+    field('销售归属', selectInput('org', option('', '归属待确认', '') + orgOptions(view.pool || suggested + '-2')));
+  showDialog('登记确认订单', '确认时保存销售归属和计提费率，收到有效签收后生成入池流水。',
+    form(fields, '保存确认订单'), fields => {
+      const id = commit(draft => createOrder(draft, fields), '订单已登记，请查看归属核对或签收状态。');
+      orderDetail(id);
     });
 }
 
@@ -857,24 +863,49 @@ function orderDetail(id) {
     esc(event.code) + (event.batch ? '<br><span class="muted">原批次 ' + esc(event.batch) + '</span>' : '') + '</td>' +
     moneyCell(event.amount) + event.deltas.map(moneyCell).join('') + '<td>' + entryTime(event.timestamp) + '</td>'));
   const contributions = order.events.flatMap(event => event.deltas).reduce((sum, amount) => sum + amount, 0);
+  const status = orderStatus(order);
+  const issues = order.issues.map(issue => row('<td>' + esc(issue.kind) + '</td><td>' + esc(issue.code ? issue.code + ' · ' + issue.reason : issue.reason) +
+    '</td><td>' + esc(issue.owner) + '</td><td>' + pill(issue.status, issue.status === '待处理' ? 'warn' : 'good') +
+    (issue.note ? '<br>' + esc(issue.note) : '') + '</td><td>' +
+    (issue.status === '待处理' ? actionButton('order-issue', '处理异常', issue.id, 'small') : '—') + '</td>'));
   const actions = '<div class="actions dialog-actions">' +
-    (net > 0 ? actionButton('refund-form', '登记退货冲回', id) : '') +
-    actionButton('order-form', '追加签收批次', id, 'primary') + '</div>';
-  showDialog(order.id, '订单入池详情', summary([
-    ['客户', order.customer + ' · ' + categoryOf(order.type).name], ['销售归属快照', orgPath(order.org)],
-    ['规则快照', order.rule + ' · 省区 / 大区 / 中心 / 公司 ' + order.rates.map(pct).join(' / ')],
+    actionButton('refund-form', '登记退货冲回', id) +
+    (order.rates ? actionButton('order-form', order.events.length ? '追加签收批次' : '登记签收批次', id, 'primary') : '') + '</div>';
+  showDialog(order.id, '订单入池详情 · ' + status, summary([
+    ['客户', order.customer + ' · ' + categoryOf(order.type).name], ['销售归属快照', order.org ? orgPath(order.org) :
+      '待核对' + (order.requestedOrg ? ' · 原填 ' + orgPath(order.requestedOrg) : '')],
+    ['订单确认时间', order.confirmedAt ? shanghaiDay(order.confirmedAt) + ' ' + entryTime(order.confirmedAt).slice(-5) : '待补录'],
+    ['规则快照', order.rates ? order.rule + ' · 省区 / 大区 / 中心 / 公司 ' + order.rates.map(pct).join(' / ') : '待核对'],
     ['计提基数净额', cash(net)], ['资金池净贡献', cash(contributions)]
-  ]) + detailsTitle('批次计提与冲回') + table(['事件', '业务单号', '#计提基数', '#省区', '#大区', '#中心', '#公司', '记账时间'], rows) + actions);
+  ]) + (issues.length ? detailsTitle('异常核对记录') + table(['事项', '原因', '处理角色', '状态及说明', '操作'], issues) : '') +
+    detailsTitle('批次计提与冲回') + table(['事件', '业务单号', '#计提基数', '#省区', '#大区', '#中心', '#公司', '记账时间'], rows,
+      '该订单暂未形成入池流水。') + actions);
+}
+
+function issueForm(issueId) {
+  const order = data.orders.find(item => item.issues.some(issue => issue.id === issueId));
+  const issue = order.issues.find(item => item.id === issueId);
+  const isOwnership = issue.kind === '归属核对';
+  const batches = order.events.filter(item => item.kind === '签收' && refundable(order, item) >= issue.amount);
+  const fields = (isOwnership
+    ? field('核实后的销售归属', selectInput('org', orgOptions(order.requestedOrg || order.type + '-2')), true)
+    : field('处理结果', selectInput('decision', (batches.length ? option('post', '匹配原批次并冲回') : '') + option('dismiss', '确认误录并关闭'))) +
+      (batches.length ? field('匹配的签收批次', selectInput('batch', batches.map(item => option(item.code, item.code)).join(''))) : '')) +
+    field('核对说明', textInput('reason', '', 'maxlength="120"'), true);
+  showDialog(issue.kind, issue.owner + ' · ' + issue.reason, form(fields, '保存核对结果'), fields => {
+    commit(draft => resolveOrderIssue(draft, draft.orders.find(item => item.id === order.id), issueId, fields), '核对结果已保存。');
+    orderDetail(order.id);
+  });
 }
 
 function refundForm(id) {
   const order = data.orders.find(item => item.id === id);
   const batches = order.events.filter(event => event.kind === '签收' && refundable(order, event) > 0);
-  const fields = field('原签收批次', selectInput('batch', batches.map(event =>
-    option(event.code, event.code + ' · 可冲回 ' + cash(refundable(order, event)))).join('')), true) +
+  const fields = field('原签收批次', textInput('batch', '', 'list="refund-batches" maxlength="40"') +
+    '<datalist id="refund-batches">' + batches.map(event => option(event.code, '可冲回 ' + cash(refundable(order, event)))).join('') + '</datalist>', true) +
     field('售后单号', textInput('code', '', 'maxlength="40"')) + field('实际冲回的商品净额（元）', numberInput('amount'));
-  showDialog('登记退货冲回', '冲回沿用订单原销售归属及费率，并关联原签收批次。', form(fields, '确认冲回'), fields => {
-    commit(draft => refundOrder(draft, id, fields), '退货已按原费率冲回。');
+  showDialog('登记退货冲回', '冲回沿用原销售归属及费率，批次或金额无法匹配时交由财务核对。', form(fields, '确认冲回'), fields => {
+    commit(draft => refundOrder(draft, id, { ...fields, batch: fields.batch.trim() }), '售后单已登记，请查看冲回结果或待核对原因。');
     orderDetail(id);
   });
 }
@@ -894,13 +925,22 @@ function activityForm(id) {
   const fields = field('活动名称', textInput('name', activity?.name, 'maxlength="60"'), true) +
     field('执行组织', selectInput('org', orgOptions(activity?.org || defaultOrg))) +
     field('活动用途', selectInput('purpose', choices.map(value => option(value, value, activity?.purpose)).join(''))) +
-    field('预计公司承担金额（元）', numberInput('amount', activity ? activity.amount / 100 : '')) +
-    field('所属大区拟用自有预算（元）', numberInput('regional', activity ? activity.regional / 100 : 0, 0));
-  showDialog(activity ? '编辑活动草稿' : '发起活动预算', '优先使用执行组织自有额度。省区可填写大区同意承担的自有预算。',
+    field('活动申请预算（元）', numberInput('amount', activity ? activity.amount / 100 : ''));
+  showDialog(activity ? '编辑活动草稿' : '发起活动预算', '保存后查看本级出资、大区可承担金额和预计公司补拨。',
     form(fields, '保存并检查预算'), fields => {
       const saved = commit(draft => saveActivity(draft, fields, id), '活动草稿已保存。');
       selectActivity(saved);
     });
+}
+
+function storeLabel(activity) {
+  return activity.purpose === '陈列推广' ? '达标门店' : '覆盖门店';
+}
+
+function resultLabel(activity) {
+  if (!activity.result) return activity.status === '已结案' ? '历史未登记' : '结案时登记';
+  const { stores, sessions } = activity.result;
+  return storeLabel(activity) + ' ' + stores + ' 家' + (sessions === null ? '' : ' · 试吃 ' + sessions + ' 场');
 }
 
 function activityDetail(id) {
@@ -918,12 +958,22 @@ function activityDetail(id) {
   const notice = plan.gap
     ? '<div class="notice">当前预算缺口 <strong>' + cash(plan.gap) + '</strong>。' +
       (pendingTransfer ? '已提交公司调拨，请在调拨审批通过后复查。' : orphan ? '请选择实际执行的大区或省区后申请公司补拨。'
-        : '可调整申请金额，或申请公司拨入所属大区。') + '</div>'
+        : plan.needsRegion ? '请大区负责人确认应承担的自有预算。' : '可向公司申请补足剩余缺口。') + '</div>'
     : '';
+  let stage = '';
+  let handler = null;
+  if (isDraft && plan.needsRegion) {
+    stage = form(field('大区确认承担（元）', numberInput('regional', plan.regionalOffer / 100, 0, plan.regionalOffer / 100)) +
+      field('出资说明', '<input name="reason" maxlength="120" placeholder="少于建议承担额时填写">'), '大区确认出资');
+    handler = fields => activityAction(id, (draft, item) => confirmRegional(draft, item, fields), '大区出资已确认。');
+  } else if (isDraft && plan.gap && !pendingTransfer && !orphan) {
+    stage = form(field('申请公司补拨（元）', numberInput('amount', plan.gap / 100, 0.01, plan.gap / 100), true),
+      '提交调拨申请', '<p class="muted">拨入 ' + esc(orgById[regionFor(activity)].name) + '，公司当前可用 ' + cash(openAmount(data, company.id)) + '。</p>');
+    handler = fields => activityAction(id, (draft, item) => requestTransfer(draft, item, fields.amount), '调拨申请已提交，待公司审批。');
+  }
   const buttons = {
     '草稿': actionButton('cancel-activity', '取消活动', id) + actionButton('edit-activity', '编辑草稿', id) +
-      (plan.gap ? (pendingTransfer || orphan ? '' : actionButton('transfer-form', '申请公司调拨', id, 'primary'))
-        : actionButton('reserve-activity', '提交活动审批', id, 'primary')),
+      (!plan.gap ? actionButton('reserve-activity', '提交活动审批', id, 'primary') : ''),
     '待审批': actionButton('withdraw-activity', '撤回申请', id) + actionButton('reject-activity', '驳回并释放预算', id) +
       actionButton('approve-activity', '通过活动审批', id, 'primary'),
     '执行中': actionButton('settle-form', '登记核销', id) + actionButton('close-form', '核销并结案', id, 'primary')
@@ -932,25 +982,24 @@ function activityDetail(id) {
     ['执行组织', orgPath(activity.org)], ['活动用途', activity.purpose], ['申请预算', cash(activity.amount)],
     ['剩余冻结', cash(active ? activity.amount - activity.used : 0)], ['累计核销', cash(activity.used)]
   ]) + notice + (adjusted ? '<div class="notice">大区自有预算的当前可用额度低于填写金额，出资按当前可用重新计算。</div>' : '') +
+    (isDraft ? detailsTitle('预算覆盖与补拨') + summary([
+      ['本级可出资', cash(plan.own)],
+      [plan.needsRegion ? '大区当前可承担' : '大区已确认出资', cash(plan.needsRegion ? plan.regionalOffer : plan.regional)],
+      ['已获公司专项', cash(plan.covered - plan.own - plan.regional)],
+      [plan.needsRegion ? '预计需公司补拨' : '剩余预算缺口', cash(plan.companyGap)]
+    ]) + (activity.regionalAt ? '<p class="muted">大区已确认于 ' + entryTime(activity.regionalAt) +
+      (activity.regionalNote ? ' · ' + esc(activity.regionalNote) : '') + '</p>' : '') : '') +
+    (stage ? '<div class="inline-workflow">' + stage + '</div>' : '') +
     detailsTitle(isDraft ? '拟出资来源' : '出资与使用') + table(['资金池', '来源', '#出资金额', '#已核销'], fundingRows, '暂时没有可用出资。') +
     (transfers.length ? detailsTitle('关联调拨单') + '<div class="actions">' + transfers.map(transfer =>
       actionButton('transfer-detail', transfer.id + ' · ' + transfer.status, transfer.id, 'small')).join('') + '</div>' : '') +
     (activity.settlements.length ? detailsTitle('费用核销单') + table(['核销单号', '#金额'], activity.settlements.map(item =>
       row('<td>' + esc(item.code) + '</td>' + moneyCell(item.amount)))) : '') +
-    '<div class="actions dialog-actions">' + (buttons[activity.status] || '') + '</div>');
-}
-
-function transferForm(id) {
-  const activity = activityById(data, id);
-  const gap = activityPlan(data, activity).gap;
-  const fields = field('申请补拨金额（元）', numberInput('amount', gap / 100, 0.01, gap / 100), true);
-  showDialog('申请公司调拨', '目标账户为 ' + orgById[regionFor(activity)].name + '，额度绑定「' + activity.name + '」。',
-    form(fields, '提交调拨申请', '<p class="muted">预算缺口 ' + cash(gap) + '，公司当前可用 ' + cash(openAmount(data, company.id)) + '。</p>'), fields => {
-      const transferId = commit(draft => requestTransfer(draft, activityById(draft, id), fields.amount), '调拨申请已提交，待公司审批。');
-      view.page = 'transfers';
-      render();
-      transferDetail(transferId);
-    });
+    (activity.status === '已结案' ? detailsTitle('结案结果') + summary([
+      ['执行结果', resultLabel(activity)], ['实际费用', cash(activity.used)],
+      ...(activity.result?.stores ? [['每家门店平均实际费用', cash(Math.round(activity.used / activity.result.stores))]] : []),
+      ...(activity.result?.note ? [['执行说明', activity.result.note]] : [])
+    ]) : '') + '<div class="actions dialog-actions">' + (buttons[activity.status] || '') + '</div>', handler);
 }
 
 function transferDetail(id) {
@@ -971,8 +1020,12 @@ function transferDetail(id) {
 function settlementForm(id, finish) {
   const activity = activityById(data, id);
   const left = activity.amount - activity.used;
+  const countInput = name => textInput(name, '', 'type="number" min="0" max="10000000" step="1"');
+  const resultFields = !finish ? '' : field(storeLabel(activity) + '数（家）', countInput('stores')) +
+    (activity.purpose === '门店试吃' ? field('实际试吃场次（场）', countInput('sessions')) : '') +
+    field('执行说明', '<textarea name="note" maxlength="200" placeholder="可记录现场反馈或调整事项"></textarea>', true);
   const fields = field('本次核销金额（元）', numberInput('amount', finish ? left / 100 : '', finish ? 0 : 0.01, left / 100)) +
-    field('费用核销单号', '<input name="code" maxlength="40" ' + (finish ? 'placeholder="本次核销为 0 时可留空"' : 'required') + '>');
+    field('费用核销单号', '<input name="code" maxlength="40" ' + (finish ? 'placeholder="本次核销为 0 时可留空"' : 'required') + '>') + resultFields;
   showDialog(finish ? '核销并结案' : '登记费用核销', '当前剩余冻结 ' + cash(left) + '。结案时释放未用的自有额度，并将专项结余退回公司。',
     form(fields, finish ? '确认结案' : '确认核销'), fields => {
       commit(draft => settle(draft, activityById(draft, id), { ...fields, finish }), finish ? '活动已结案，专项结余已按原路径处理。' : '费用已核销。');

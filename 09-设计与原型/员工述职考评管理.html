@@ -546,8 +546,11 @@
     background: #f9faff;
     overflow-wrap: anywhere;
   }
-  .template-card .button {
-    justify-self: start;
+  .template-card-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    gap: 12px;
   }
   dialog {
     width: min(540px,100% - 24px);
@@ -1260,7 +1263,7 @@
   <section class="view" id="templates" aria-labelledby="templates-title" hidden>
     <div class="backbar"><button class="text-button" type="button" data-directory>返回考评列表</button></div>
     <header class="hero"><div><h1 id="templates-title">考评模板</h1><p>配置评分维度、权重和四档标准，供分配时选择。</p></div></header>
-    <section class="panel" aria-labelledby="library-title"><header class="panel-head"><div><h2 id="library-title">模板列表</h2><p class="hint">分配时会保存模板副本，已有考评保留当时的评分标准和考核人名单。</p></div><button class="button primary" type="button" id="create-template">＋ 新建模板</button></header><div class="template-list" id="template-list"></div></section>
+    <section class="panel" aria-labelledby="library-title"><header class="panel-head"><div><h2 id="library-title">模板列表</h2><p class="hint">启用的模板可用于分配考评。已有考评保留当时的评分标准和考核人名单。</p></div><button class="button primary" type="button" id="create-template">＋ 新建模板</button></header><div class="template-list" id="template-list"></div><p class="empty" id="template-empty" hidden>暂无考评模板，点击「新建模板」添加。</p></section>
   </section>
   <section class="view" id="review" aria-labelledby="review-title" hidden>
     <div class="backbar"><button class="text-button" type="button" id="review-back" data-directory>返回考评列表</button><div class="actions"><button class="button" type="button" id="review-history" aria-haspopup="dialog">历史绩效</button><button class="button" type="button" id="export-review">导出 Excel</button><button class="button primary" type="button" id="save-review">保存评分</button></div></div>
@@ -1350,6 +1353,21 @@
     </section>
   </div>
   <footer class="dialog-actions"><button class="button" type="button" data-close autofocus>关闭</button></footer>
+</dialog>
+
+<dialog id="delete-template-dialog" aria-labelledby="delete-template-title" aria-describedby="delete-template-name delete-template-message">
+  <form id="delete-template-form">
+    <header class="dialog-head"><h2 id="delete-template-title">删除考评模板</h2></header>
+    <div class="dialog-body">
+      <p id="delete-template-name"></p>
+      <p class="hint" id="delete-template-message">模板将从模板列表中永久移除。已有考评会继续使用各自保存的模板副本。</p>
+      <p class="error" id="delete-template-error" role="alert" hidden></p>
+    </div>
+    <footer class="dialog-actions">
+      <button class="button" type="button" data-close autofocus>返回</button>
+      <button class="button danger" type="submit">确认删除</button>
+    </footer>
+  </form>
 </dialog>
 
 <dialog id="assessment-action-dialog" aria-labelledby="assessment-action-title" aria-describedby="assessment-action-target assessment-action-message">

@@ -2671,6 +2671,16 @@
     return `IF(${scoreCell}="","",IF(${scoreCell}>=90,"A 优秀",IF(${scoreCell}>=80,"B 良好",IF(${scoreCell}>=70,"C 合格","D 待改进"))))`;
   }
 
+  function excelAdjustedTotal(base, adjustment, reason) {
+    const sum = `ROUND(N(${base})+N(${adjustment}),4)`;
+    const invalid = [
+      `NOT(ISNUMBER(${base}))`, `AND(${adjustment}<>"",NOT(ISNUMBER(${adjustment})))`,
+      `MOD(N(${adjustment}),1)<>0`, `ABS(N(${adjustment}))>100`,
+      `AND(N(${adjustment})<>0,TRIM(${reason})="")`, `${sum}<0`, `${sum}>100`
+    ];
+    return `IF(OR(${invalid.join(',')}),"",${sum})`;
+  }
+
   $('export-review').addEventListener('click', () => {
     if (reviewEvaluatorId) return;
     setMessage('review-error', '');
@@ -2681,73 +2691,85 @@
       const current = summary.reviews[reviewerIndex];
       const reviewer = assessment.reviewers[reviewerIndex];
       const dimensions = assessment.template.dimensions;
-      const sheetRows = dimensions.map((dimension, index) => {
-        const { base, adjustment, reason, score } = current.items[index];
-        return [index + 1, dimension.name, weightUnits(dimension.weight) / 10000,
-          dimension.criteria, dimension.excellent, dimension.good, dimension.pass, dimension.improve,
-          base ?? (reviewer.scores[index].trim() || null), adjustment ?? (reviewer.adjustments?.[index]?.trim() || null),
-          reason, score, current.weighted[index] === null ? null : current.weighted[index] / 10000, reviewer.comments[index]];
-      });
+      const points = units => units === null ? null : units / 10000;
+      const amount = (review, item) => review.adjustment ?? (item.totalAdjustment?.trim() || null);
+      const sheetRows = dimensions.map((dimension, index) => [
+        index + 1, dimension.name, weightUnits(dimension.weight) / 10000,
+        dimension.criteria, dimension.excellent, dimension.good, dimension.pass, dimension.improve,
+        current.scores[index] ?? (reviewer.scores[index].trim() || null), points(current.weighted[index]), reviewer.comments[index]
+      ]);
       const detail = XLSX.utils.aoa_to_sheet([
         ['员工述职考评'], ['被考评人', '部门', '岗位', '述职周期', '考评模板', '评委'],
         [person.name, person.department, person.position, assessmentLabel(assessment), assessment.template.name, reviewerLabel(reviewer)], [],
-        ['序号', '评分维度', '权重', '考察要点', '优秀（90–100 分）', '良好（75–89 分）', '合格（60–74 分）', '待改进（60 分以下）', '评委打分', '加／减分', '加减分原因', '调整后得分', '加权得分', '评语与改进建议'],
-        ...sheetRows, ['合计', '', 1, '', '', '', '', '', '', '', '', '总分', current.total === null ? null : current.total / 10000, current.grade]
+        ['序号', '评分维度', '权重', '考察要点', '优秀（90–100 分）', '良好（75–89 分）', '合格（60–74 分）', '待改进（60 分以下）', '评委打分', '加权得分', '评语与改进建议'],
+        ...sheetRows,
+        ['合计', '', 1, '', '', '', '', '', '加权总分', points(current.baseTotal)],
+        ['', '', '', '', '', '', '', '', '总分加／减分', amount(current, reviewer)],
+        ['', '', '', '', '', '', '', '', '加减分原因', current.reason],
+        ['', '', '', '', '', '', '', '', '最终得分', points(current.total), current.grade]
       ]);
-      detail['!cols'] = [8, 24, 10, 32, 36, 36, 36, 36, 12, 12, 32, 14, 12, 36].map(wch => ({ wch }));
+      detail['!cols'] = [8, 24, 10, 32, 36, 36, 36, 36, 16, 14, 36].map(wch => ({ wch }));
       const detailStart = 6;
       const detailEnd = detailStart + dimensions.length - 1;
       const detailTotal = detailEnd + 1;
+      const detailBase = `J${detailTotal}`;
+      const detailAdjustment = `J${detailTotal + 1}`;
+      const detailReason = `J${detailTotal + 2}`;
+      const detailFinal = `J${detailTotal + 3}`;
+      const signedFormat = '+0;-0;0';
       sheetRows.forEach((row, index) => {
         const line = index + detailStart;
-        const base = `I${line}`;
-        const adjustment = `J${line}`;
-        const reason = `K${line}`;
-        const adjusted = `L${line}`;
-        const sum = `${base}+N(${adjustment})`;
-        const invalid = [
-          `NOT(ISNUMBER(${base}))`, `${base}<0`, `${base}>100`, `MOD(N(${base}),1)<>0`,
-          `AND(${adjustment}<>"",NOT(ISNUMBER(${adjustment})))`, `MOD(N(${adjustment}),1)<>0`,
-          `AND(N(${adjustment})<>0,TRIM(${reason})="")`, `${sum}<0`, `${sum}>100`
-        ];
+        const score = `I${line}`;
         detail[`C${line}`].z = '0.##%';
-        if (detail[adjustment]?.t === 'n') detail[adjustment].z = '+0;-0;0';
-        excelFormula(detail, adjusted, `IF(OR(${invalid.join(',')}),"",${sum})`, row[11]);
-        excelFormula(detail, `M${line}`, `IF(ISNUMBER(${adjusted}),${adjusted}*C${line},"")`, row[12], '0.0');
+        excelFormula(detail, `J${line}`,
+          `IF(AND(ISNUMBER(${score}),${score}>=0,${score}<=100,MOD(N(${score}),1)=0),${score}*C${line},"")`, row[9], '0.0');
       });
       excelFormula(detail, `C${detailTotal}`, `SUM(C${detailStart}:C${detailEnd})`, 1, '0.##%');
-      excelFormula(detail, `M${detailTotal}`, `IF(COUNT(L${detailStart}:L${detailEnd})=0,"",SUM(M${detailStart}:M${detailEnd}))`, current.total === null ? null : current.total / 10000, '0.0');
-      excelFormula(detail, `N${detailTotal}`, excelGrade(`M${detailTotal}`), current.grade);
+      const weightsRange = `J${detailStart}:J${detailEnd}`;
+      excelFormula(detail, detailBase, `IF(COUNT(${weightsRange})=0,"",ROUND(SUM(${weightsRange}),4))`, points(current.baseTotal), '0.0');
+      if (detail[detailAdjustment]?.t === 'n') detail[detailAdjustment].z = signedFormat;
+      excelFormula(detail, detailFinal, excelAdjustedTotal(detailBase, detailAdjustment, detailReason), points(current.total), '0.0');
+      excelFormula(detail, `K${detailTotal + 3}`, excelGrade(detailFinal), current.grade);
 
       const reviewerRows = summary.reviews.map((review, index) => [reviewerLabel(assessment.reviewers[index]), ...review.scores,
-        review.total === null ? null : review.total / 10000, review.grade]);
+        points(review.baseTotal), amount(review, assessment.reviewers[index]), review.reason, points(review.total), review.grade]);
       const aggregate = XLSX.utils.aoa_to_sheet([
-        ['评委', ...dimensions.map(item => item.name), '加权总分', '等级'], ...reviewerRows,
-        ['平均得分', ...summary.means, summary.mean, summary.grade]
+        ['评委', ...dimensions.map(item => item.name), '加权总分', '总分加／减分', '加减分原因', '最终得分', '等级'], ...reviewerRows,
+        ['平均得分', ...summary.means, null, null, null, summary.mean, summary.grade]
       ]);
-      aggregate['!cols'] = [29, ...dimensions.map(() => 21), 14, 12].map(wch => ({ wch }));
-      const totalColumn = XLSX.utils.encode_col(dimensions.length + 1);
-      const gradeColumn = XLSX.utils.encode_col(dimensions.length + 2);
+      aggregate['!cols'] = [29, ...dimensions.map(() => 21), 14, 16, 36, 14, 12].map(wch => ({ wch }));
+      const [baseColumn, adjustmentColumn, reasonColumn, totalColumn, gradeColumn] = [1, 2, 3, 4, 5]
+        .map(offset => XLSX.utils.encode_col(dimensions.length + offset));
       const lastDimension = XLSX.utils.encode_col(dimensions.length);
       reviewerRows.forEach((row, index) => {
         const line = index + 2;
+        const base = `${baseColumn}${line}`;
+        const adjustment = `${adjustmentColumn}${line}`;
+        const reason = `${reasonColumn}${line}`;
+        const total = `${totalColumn}${line}`;
         const products = dimensions.map((_, dimensionIndex) => {
           const address = `${XLSX.utils.encode_col(dimensionIndex + 1)}${line}`;
           const detailLine = detailStart + dimensionIndex;
           if (index === reviewerIndex) {
-            const adjusted = `'述职评分表'!L${detailLine}`;
-            excelFormula(aggregate, address, `IF(ISNUMBER(${adjusted}),${adjusted},"")`, row[dimensionIndex + 1]);
+            excelFormula(aggregate, address, `IF(ISNUMBER('述职评分表'!J${detailLine}),'述职评分表'!I${detailLine},"")`, row[dimensionIndex + 1]);
           }
           return `N(${address})*'述职评分表'!$C$${detailLine}`;
         }).join('+');
-        const total = `${totalColumn}${line}`;
-        excelFormula(aggregate, total, `IF(COUNT(B${line}:${lastDimension}${line})=0,"",${products})`, row.at(-2), '0.0');
+        if (index === reviewerIndex) {
+          const adjustmentSource = `'述职评分表'!${detailAdjustment}`;
+          const reasonSource = `'述职评分表'!${detailReason}`;
+          excelFormula(aggregate, adjustment, `IF(ISBLANK(${adjustmentSource}),"",${adjustmentSource})`, row.at(-4));
+          excelFormula(aggregate, reason, `IF(ISBLANK(${reasonSource}),"",${reasonSource})`, row.at(-3));
+        }
+        if (aggregate[adjustment]?.t === 'n') aggregate[adjustment].z = signedFormat;
+        excelFormula(aggregate, base, `IF(COUNT(B${line}:${lastDimension}${line})=0,"",ROUND(${products},4))`, row.at(-5), '0.0');
+        excelFormula(aggregate, total, excelAdjustedTotal(base, adjustment, reason), row.at(-2), '0.0');
         excelFormula(aggregate, `${gradeColumn}${line}`, excelGrade(total), row.at(-1));
       });
       const lastReview = reviewerRows.length + 1;
       const finalRow = lastReview + 1;
       [...summary.means, summary.mean].forEach((value, index) => {
-        const column = XLSX.utils.encode_col(index + 1);
+        const column = index === dimensions.length ? totalColumn : XLSX.utils.encode_col(index + 1);
         const range = `${column}2:${column}${lastReview}`;
         excelFormula(aggregate, `${column}${finalRow}`, `IF(COUNT(${range})=0,"",AVERAGE(${range}))`, value, '0.0');
       });

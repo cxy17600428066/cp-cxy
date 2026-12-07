@@ -1527,6 +1527,7 @@
   let templateBaseline = '';
   let reviewDraft = null;
   let reviewBaseline = '';
+  let reviewClosed = false;
   let reviewerIndex = 0;
   let reviewTab = 'scoring';
   let directoryReturn = null;
@@ -1730,7 +1731,7 @@
       period.append(node('strong', title), node('p', record.template.name, 'hint'));
       if (record.id === currentId) period.append(node('p', '本次考评', 'hint'));
       const score = node('div');
-      score.append(node('strong', format(record.cancelledAt ? null : summary.mean)),
+      score.append(node('strong', record.cancelledAt || summary.mean === null ? '—' : `${format(summary.mean)} 分`),
         node('p', record.cancelledAt ? '已取消' : summary.grade || '待评分', 'hint'));
       const actions = node('div', '', 'history-record-actions');
       const details = action('查看详情', 'historyDetails', record.id);
@@ -2310,9 +2311,11 @@
       assessmentFields.push(item);
     }
     $('review-assessment-fields').replaceChildren(...assessmentFields);
-    const records = recordsFor(person.id);
+    const records = recordsFor(person.id).filter(item => !item.cancelledAt);
     selectOptions($('review-cycle'), records.map(item => [assessmentLabel(item), item.id]), reviewDraft.id);
     selectOptions($('reviewer-choice'), reviewDraft.reviewers.map((reviewer, index) => [reviewerLabel(reviewer), String(index)]), String(reviewerIndex));
+    for (const id of ['save-review', 'export-review', 'reviewer-choice']) $(id).disabled = false;
+    for (const id of ['review-total-adjustment', 'review-adjustment-reason']) $(id).readOnly = false;
     updateReviewerName();
     setMessage('review-error', '');
     renderReviewRows();
@@ -2325,10 +2328,39 @@
     $('reviewer-name').readOnly = Boolean(reviewer.personId);
   }
 
+  function unavailableReviewMessage(record) {
+    if (!record) return '这轮考评记录已删除。';
+    if (record.cancelledAt) return '这轮考评已取消，评分已关闭。';
+    return '';
+  }
+
+  function closeReviewForEditing(message) {
+    reviewClosed = true;
+    for (const id of ['save-review', 'export-review', 'reviewer-choice']) $(id).disabled = true;
+    document.querySelectorAll('#reviewer-name, #score-rows .field, #review-total .field')
+      .forEach(field => { field.readOnly = true; });
+    const draftMessage = hasReviewChanges() ? '未保存的输入仅保留在当前页面。' : '';
+    setMessage('review-error', message + draftMessage);
+  }
+
   function openReview(id, assessorId = '') {
+    try {
+      database = readDatabase();
+    } catch {
+      toast('无法读取考评记录，请重新打开页面后再试');
+      return false;
+    }
     const assessment = database.assessments.find(item => item.id === id);
-    const index = assessorId ? (assessment?.reviewers.findIndex(reviewer => reviewer.personId === assessorId) ?? -1) : 0;
-    if (!assessment || index < 0) return false;
+    const unavailable = unavailableReviewMessage(assessment);
+    if (unavailable) {
+      if (currentView === 'directory') renderDirectory();
+      if (currentView === 'evaluator') renderEvaluator();
+      toast(unavailable);
+      return false;
+    }
+    const index = assessorId ? assessment.reviewers.findIndex(reviewer => reviewer.personId === assessorId) : 0;
+    if (index < 0) return false;
+    reviewClosed = false;
     reviewDraft = structuredClone(assessment);
     reviewBaseline = JSON.stringify(assessment);
     reviewEvaluatorId = assessorId;
@@ -2345,14 +2377,28 @@
   }
 
   function saveReview(quiet = false) {
-    if (!hasReviewChanges()) {
-      if (!quiet) toast('评分已保存在当前浏览器');
-      return true;
-    }
+    if (reviewClosed) return quiet;
+    let unavailable = '';
     try {
+      if (!hasReviewChanges()) {
+        const latest = readDatabase();
+        unavailable = unavailableReviewMessage(latest.assessments.find(item => item.id === reviewDraft.id));
+        if (unavailable) {
+          database = latest;
+          closeReviewForEditing(unavailable);
+          return quiet;
+        }
+        if (!quiet) toast('评分已保存在当前浏览器');
+        return true;
+      }
       commit(latest => {
         const index = latest.assessments.findIndex(item => item.id === reviewDraft.id);
         const saved = latest.assessments[index];
+        unavailable = unavailableReviewMessage(saved);
+        if (unavailable) {
+          database = latest;
+          throw new RangeError(unavailable);
+        }
         if (reviewEvaluatorId) {
           const draftReviewer = reviewDraft.reviewers[reviewerIndex];
           const savedIndex = saved?.reviewers.findIndex(reviewer => reviewer.personId === reviewEvaluatorId) ?? -1;
@@ -2363,7 +2409,7 @@
           if (JSON.stringify(saved.reviewers[savedIndex]) !== JSON.stringify(baseline)) throw new RangeError('你的评分已在其他页面更新。请保留本页输入，核对后重新录入。');
           saved.reviewers[savedIndex] = structuredClone(draftReviewer);
         } else {
-          if (!saved || JSON.stringify(saved) !== reviewBaseline) throw new RangeError('这份考评已在其他页面更新。请保留本页输入，核对后重新录入。');
+          if (JSON.stringify(saved) !== reviewBaseline) throw new RangeError('这份考评已在其他页面更新。请保留本页输入，核对后重新录入。');
           latest.assessments[index] = structuredClone(reviewDraft);
         }
       });
@@ -2375,6 +2421,10 @@
       if (!quiet) toast('评分内容已保存');
       return true;
     } catch (error) {
+      if (unavailable) {
+        closeReviewForEditing(unavailable);
+        return quiet;
+      }
       setMessage('review-error', error instanceof RangeError ? error.message : '保存失败。请检查浏览器存储设置，已填写的内容仍保留。');
       return false;
     }
@@ -2391,7 +2441,8 @@
       const about = node('div');
       about.append(node('strong', assessmentLabel(item)), node('p', item.template.name, 'hint'));
       const result = node('div');
-      result.append(node('strong', '评委平均分'), node('p', summary.mean === null ? '待评分' : `${format(summary.mean)} 分 · ${summary.grade}`));
+      result.append(node('strong', '评委平均分'), node('p', item.cancelledAt ? '—'
+        : summary.mean === null ? '待评分' : `${format(summary.mean)} 分 · ${summary.grade}`));
       const status = node('div');
       status.append(node('strong', '考评状态'), tag(...summary.state));
       card.append(about, result, status);
@@ -2401,7 +2452,7 @@
 
   function renderEvaluator() {
     selectOptions($('evaluator-choice'), [['请选择演示身份', ''], ...database.people.map(person => [`${person.name} · ${person.department}`, person.id])], evaluatorId);
-    const assignments = evaluatorId ? database.assessments.filter(item => item.reviewers.some(reviewer => reviewer.personId === evaluatorId)).slice().reverse() : [];
+    const assignments = evaluatorId ? database.assessments.filter(item => !item.cancelledAt && item.reviewers.some(reviewer => reviewer.personId === evaluatorId)).reverse() : [];
     $('evaluator-empty').hidden = Boolean(assignments.length);
     $('evaluator-empty').textContent = evaluatorId ? '该考核人暂无已分配任务。' : '选择考核人后可查看任务。';
     $('evaluator-list').replaceChildren(...assignments.map(assessment => {
@@ -2419,7 +2470,11 @@
   }
 
   function showView(view) {
-    if (currentView === 'review' && view !== 'review' && !saveReview(true)) return;
+    if (currentView === 'review' && view !== 'review') {
+      if (!saveReview(true)) return;
+      reviewDraft = null;
+      reviewBaseline = '';
+    }
     currentView = view;
     for (const id of views) $(id).hidden = id !== view;
     const role = view === 'review' && reviewEvaluatorId ? 'evaluator' : view === 'employee' || view === 'evaluator' ? view : 'hr';

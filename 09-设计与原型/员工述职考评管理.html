@@ -552,6 +552,9 @@
     align-items: start;
     gap: 12px;
   }
+  #template-list-error {
+    margin: 0 20px 12px;
+  }
   dialog {
     width: min(540px,100% - 24px);
     max-height: calc(100% - 24px);
@@ -1263,7 +1266,7 @@
   <section class="view" id="templates" aria-labelledby="templates-title" hidden>
     <div class="backbar"><button class="text-button" type="button" data-directory>返回考评列表</button></div>
     <header class="hero"><div><h1 id="templates-title">考评模板</h1><p>配置评分维度、权重和四档标准，供分配时选择。</p></div></header>
-    <section class="panel" aria-labelledby="library-title"><header class="panel-head"><div><h2 id="library-title">模板列表</h2><p class="hint">启用的模板可用于分配考评。已有考评保留当时的评分标准和考核人名单。</p></div><button class="button primary" type="button" id="create-template">＋ 新建模板</button></header><div class="template-list" id="template-list"></div><p class="empty" id="template-empty" hidden>暂无考评模板，点击「新建模板」添加。</p></section>
+    <section class="panel" aria-labelledby="library-title"><header class="panel-head"><div><h2 id="library-title">模板列表</h2><p class="hint">启用的模板可用于分配考评。已有考评保留当时的评分标准和考核人名单。</p></div><button class="button primary" type="button" id="create-template">＋ 新建模板</button></header><p class="error" id="template-list-error" role="alert" hidden></p><div class="template-list" id="template-list"></div><p class="empty" id="template-empty" hidden>暂无考评模板，点击「新建模板」添加。</p></section>
   </section>
   <section class="view" id="review" aria-labelledby="review-title" hidden>
     <div class="backbar"><button class="text-button" type="button" id="review-back" data-directory>返回考评列表</button><div class="actions"><button class="button" type="button" id="review-history" aria-haspopup="dialog">历史绩效</button><button class="button" type="button" id="export-review">导出 Excel</button><button class="button primary" type="button" id="save-review">保存评分</button></div></div>
@@ -2059,10 +2062,19 @@
       ? '没有符合条件的员工，可修改搜索关键词。' : '暂无员工，请先到员工名册添加。');
   }
 
+  function enabledTemplates() {
+    return database.templates.filter(template => !template.disabled);
+  }
+
+  function selectAssignmentTemplate(id) {
+    selectOptions($('assignment-template'), [['请选择考评模板', ''], ...enabledTemplates().map(template => [template.name, template.id])], id);
+  }
+
   function updateAssignmentStatus() {
-    const template = database.templates.find(item => item.id === $('assignment-template').value);
+    const templates = enabledTemplates();
+    const template = templates.find(item => item.id === $('assignment-template').value);
     const reviewers = configuredReviewers(template);
-    const preview = !template ? (database.templates.length ? '' : '暂无考评模板，请先创建模板。')
+    const preview = !template ? (templates.length ? '' : '暂无启用的模板，请到「考评模板」启用或新建。')
       : reviewers.length ? `考核人 · ${reviewers.map(person => person.name).join('、')}` : '此模板尚未配置考核人。';
     setMessage('assignment-preview', preview);
     $('configure-assignment').hidden = !template || Boolean(reviewers.length);
@@ -2097,15 +2109,18 @@
     $('assignment-title').textContent = recordId ? '调整考评模板' : '新建考评';
     $('confirm-assignment').textContent = recordId ? '保存分配' : '确认创建';
     $('assignment-hint').textContent = recordId ? '评分或评语录入后，系统会保留该轮的考评模板。' : '同一周期可创建多轮考评。每轮独立保存模板、评分和评语。';
-    const templates = database.templates;
+    const templates = enabledTemplates();
     const prior = person ? latestFor(person.id) : undefined;
     const priorTemplate = templates.find(template => template.id === prior?.template.id);
     const preferred = configuredReviewers(priorTemplate).length ? priorTemplate : templates.find(template => configuredReviewers(template).length);
     const defaultTemplate = person ? (preferred ?? templates[0])?.id ?? '' : '';
-    selectOptions($('assignment-template'), [['请选择考评模板', ''], ...templates.map(template => [template.name, template.id])], templateId || defaultTemplate);
+    selectAssignmentTemplate(templateId || defaultTemplate);
     $('assignment-cycle').value = cycle ?? prior?.cycle ?? defaultCycle;
     $('assignment-cycle').readOnly = Boolean(recordId);
     updateAssignmentStatus();
+    if (templateId && !$('assignment-template').value && templates.length) {
+      setMessage('assignment-preview', '原模板已停用或删除，请选择其他启用的模板。');
+    }
     $('assignment-dialog').showModal();
     $('assignment-template').focus();
   }
@@ -2113,16 +2128,35 @@
   function renderTemplates() {
     const cards = database.templates.map(template => {
       const card = node('article', '', 'template-card');
+      card.dataset.templateId = template.id;
       const reviewers = configuredReviewers(template);
-      card.append(node('h3', template.name), node('p', `${template.dimensions.length} 个评分维度 · ${reviewers.length ? `${reviewers.length} 位考核人` : '待配置考核人'}`, 'hint'),
+      const heading = node('div', '', 'template-card-title');
+      heading.append(node('h3', template.name), template.disabled ? tag('已停用') : tag('已启用', 'complete'));
+      card.append(heading, node('p', `${template.dimensions.length} 个评分维度 · ${reviewers.length ? `${reviewers.length} 位考核人` : '待配置考核人'}`, 'hint'),
         node('p', reviewers.length ? `考核人 · ${reviewers.map(person => person.name).join('、')}` : '配置后可分配给员工。', 'hint'),
         node('p', template.dimensions.map(dimension => dimension.name).join('、'), 'hint'));
+      const actions = node('div', '', 'actions');
       const edit = action('编辑模板', 'template', template.id, 'button');
       edit.setAttribute('aria-label', `编辑${template.name}`);
-      card.append(edit);
+      const stateLabel = template.disabled ? '启用' : '停用';
+      const toggle = action(stateLabel, 'toggleTemplate', template.id, 'button');
+      toggle.setAttribute('aria-label', `${stateLabel}${template.name}`);
+      const remove = action('删除', 'deleteTemplate', template.id, 'text-button danger');
+      remove.setAttribute('aria-label', `删除${template.name}`);
+      remove.setAttribute('aria-haspopup', 'dialog');
+      actions.append(edit, toggle, remove);
+      card.append(actions);
       return card;
     });
     $('template-list').replaceChildren(...cards);
+    $('template-list').hidden = !cards.length;
+    $('template-empty').hidden = Boolean(cards.length);
+  }
+
+  function focusTemplate(id, selector = '[data-template]') {
+    if (currentView !== 'templates') return;
+    const card = Array.from($('template-list').children).find(item => item.dataset.templateId === id);
+    (card?.querySelector(selector) || $('create-template')).focus();
   }
 
   function updateTemplateWeights() {

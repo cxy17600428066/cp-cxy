@@ -2870,7 +2870,7 @@
       const unavailable = unavailableReviewMessage(records.get(reviewDraft.id));
       if (unavailable) closeReviewForEditing(unavailable);
     }
-    if (currentView === 'directory' && !document.querySelector('dialog[open]')) renderDirectory();
+    if (currentView === 'directory') renderDirectory();
     if (currentView === 'evaluator') renderEvaluator();
     if (currentView === 'employee') renderEmployee();
   });

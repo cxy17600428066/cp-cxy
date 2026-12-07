@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>一件代发订单 · 导出订单</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f3f5f7;
+      --white: #fff;
+      --ink: #1d2b3c;
+      --text: #394b60;
+      --muted: #586a7e;
+      --line: #dfe5ee;
+      --control: #cfd8e5;
+      --blue: #1c65cc;
+      --blue-soft: #eef5ff;
+      --green: #236635;
+      --green-soft: #f0f8ed;
+      --sidebar: 200px;
+      font: 14px "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; color: var(--ink); background: var(--bg); }
+    body:has(dialog[open]) { overflow: hidden; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; }
+    a { color: inherit; text-decoration: none; }
+    :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+    .topbar { display: flex; align-items: stretch; min-height: 60px; background: white; border-bottom: 1px solid var(--line); }
+    .brand { flex: 0 0 var(--sidebar); display: flex; align-items: center; padding: 0 24px; white-space: nowrap; font-size: 16px; font-weight: 700; }
+    .module { display: flex; align-items: center; padding: 0 clamp(8px, 1.2vw, 22px); white-space: nowrap; font-size: 13px; color: var(--text); }
+    .module.current { background: #e9f3fe; color: #164782; font-weight: 700; }
+    .environment { margin-left: auto; padding: 0 24px 0 12px; display: flex; align-items: center; gap: 7px; white-space: nowrap; color: var(--muted); font-size: 12px; }
+    .shell { min-height: calc(100vh - 60px); display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); }
+    .sidebar { background: white; border-right: 1px solid var(--line); padding: 8px 0; }
+    .nav { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 20px 0 24px; color: var(--text); font-size: 13px; white-space: nowrap; }
+    .nav.sub { padding-left: 43px; }
+    .nav.current, a.nav:hover { background: #e9f3fe; color: #184f91; }
+    .nav.current { font-weight: 700; }
+    .nav .tail { width: 12px; margin-left: auto; }
+    .tabs { display: flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 16px; overflow: auto; background: white; border-bottom: 1px solid var(--line); }
+    .tab { display: flex; align-items: center; gap: 5px; min-height: 27px; padding: 0 12px; border: 1px solid var(--line); border-radius: 3px; color: var(--text); font-size: 12px; white-space: nowrap; }
+    .tab .icon { width: 13px; height: 13px; }
+    .tab.current { border-color: var(--blue); background: var(--blue); color: white; font-weight: 600; }
+    main { padding: 20px; }
+    .panel { background: white; border: 1px solid var(--line); border-radius: 5px; }
+    .filter-panel { padding: 18px 20px; margin-bottom: 16px; }
+    .filter-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px 20px; }
+    .field { display: grid; grid-template-columns: 58px minmax(0, 1fr); align-items: center; gap: 8px; }
+    .field label { color: var(--text); font-size: 13px; white-space: nowrap; }
+    .field input, .field select { width: 100%; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--control); border-radius: 4px; background: white; color: var(--ink); }
+    .field input::placeholder { color: #65758a; opacity: 1; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; grid-column: 2 / -1; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid var(--control); border-radius: 4px; background: white; color: var(--text); font-size: 13px; white-space: nowrap; }
+    button.btn:hover:not(:disabled) { border-color: #a8c6ef; background: #f4f8ff; color: #184f91; }
+    .btn-primary { border-color: var(--blue); background: var(--blue); color: white; font-weight: 600; }
+    button.btn-primary:hover:not(:disabled) { border-color: #164f9f; background: #164f9f; color: white; }
+    .btn-primary:disabled, .btn-export:disabled { border-color: var(--line); background: #edf1f6; color: var(--muted); }
+    .btn-export { color: var(--green); border-color: #aad9a6; background: var(--green-soft); }
+    button.btn-export:hover:not(:disabled) { color: #164c28; border-color: #7cba79; background: #e9f5e8; }
+    .reference { color: var(--muted); border-color: var(--line); background: #f7f9fc; }
+    .reference.warm { color: #914f13; background: #fff8ef; border-color: #f2dcc0; }
+    .reference.blue { color: #315e91; background: #eff6ff; border-color: #dce9fb; }
+    .reference.red { color: #943943; background: #fff2f3; border-color: #f3d8dc; }
+    .reference.purple { color: #65498b; background: #f7f0fc; border-color: #eadcf3; }
+    .orders { padding: 16px 20px 0; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; min-width: 1100px; border-collapse: collapse; table-layout: fixed; text-align: left; font-size: 13px; }
+    th { height: 42px; color: var(--muted); }
+    th, td { padding: 0 10px; border-bottom: 1px solid var(--line); }
+    td { height: 57px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    tbody tr:nth-child(even) { background: #f8fafc; }
+    .tag { display: inline-block; border-radius: 4px; padding: 3px 7px; background: #f0f3f7; color: #506075; font-size: 12px; line-height: 17px; }
+    .tag.waiting { color: #205990; background: #e9f3ff; }
+    .tag.shipped { color: var(--green); background: var(--green-soft); }
+    .num { text-align: right; }
+    .table-footer { min-height: 48px; display: flex; align-items: center; color: var(--muted); font-size: 13px; }
+    .empty { padding: 30px 16px; text-align: center; color: var(--muted); }
+    .storage-note { margin: 12px 0 0; color: var(--muted); font-size: 12px; }
+    dialog { padding: 0; width: min(520px, calc(100% - 32px)); max-height: calc(100dvh - 32px); border: 1px solid var(--line); border-radius: 10px; background: white; color: var(--ink); box-shadow: 0 20px 70px #14264136; }
+    dialog::backdrop { background: rgb(20 36 56 / 36%); }
+    .dialog-header { display: flex; align-items: flex-start; gap: 12px; padding: 20px 22px 16px; border-bottom: 1px solid var(--line); }
+    .dialog-symbol, .option-symbol { width: 40px; height: 40px; display: grid; flex: none; place-items: center; border-radius: 8px; background: var(--blue-soft); color: var(--blue); }
+    .dialog-symbol .icon, .option-symbol .icon { width: 20px; height: 20px; }
+    .dialog-header h2 { margin: 0; font-size: 19px; line-height: 26px; }
+    .dialog-header p { margin: 3px 0 0; color: var(--muted); font-size: 13px; line-height: 20px; }
+    .close { width: 36px; height: 36px; display: grid; flex: none; place-items: center; margin-left: auto; border: 0; border-radius: 5px; background: transparent; color: var(--muted); }
+    .close:hover { background: #f0f3f7; color: var(--ink); }
+    .dialog-body { padding: 16px 22px 18px; }
+    .export-options { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: 8px; }
+    .option { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 10px; align-items: center; min-height: 68px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 7px; cursor: pointer; }
+    .option:hover { border-color: #96bdef; }
+    .option:has(input:checked) { border-color: #69a7f0; background: #f1f7ff; }
+    .option:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
+    .option input { width: 16px; height: 16px; margin: 0; accent-color: var(--blue); }
+    .option-symbol { width: 34px; height: 34px; background: #edf2f8; color: #506783; }
+    .option:has(input:checked) .option-symbol { background: #e1efff; color: var(--blue); }
+    .option-copy strong, .option-copy small { display: block; }
+    .option-copy strong { font-size: 14px; }
+    .option-copy small { margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 18px; }
+    .export-scope { margin: 12px 0 0; padding: 9px 10px; border-radius: 5px; border: 1px solid var(--line); background: #f7f9fc; color: var(--muted); font-size: 13px; line-height: 20px; }
+    .export-scope strong { margin-right: 5px; color: var(--text); }
+    .message { margin: 10px 0 0; color: #854a13; font-size: 13px; line-height: 20px; }
+    .dialog-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 22px; border-top: 1px solid var(--line); }
+    .toast { position: fixed; inset: auto 20px 20px auto; max-width: calc(100vw - 40px); padding: 10px 14px; border: 1px solid #b8d9bd; border-radius: 6px; background: white; color: var(--green); box-shadow: 0 8px 26px #14264126; }
+    .toast:empty { display: none; }
+    @media (max-width: 1350px) {
+      .module.wide { display: none; }
+      .filter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .toolbar { grid-column: 1 / -1; }
+    }
+    @media (max-width: 920px) {
+      .module.medium { display: none; }
+      .filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      main { padding: 14px; }
+    }
+    @media (max-width: 700px) {
+      .shell { grid-template-columns: minmax(0, 1fr); }
+      .sidebar, .tab.context { display: none; }
+      .brand { flex-basis: auto; padding-inline: 14px; }
+    }
+    @media (max-width: 480px) {
+      .topbar .module { display: none; }
+      .environment { padding-right: 14px; }
+      .filter-panel, .orders { padding-inline: 12px; }
+      .field { display: grid; grid-template-columns: 1fr; gap: 5px; }
+      .toolbar .reference { display: none; }
+      .dialog-header, .dialog-body, .dialog-footer { padding-inline: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <svg class="sr-only" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7M5 9v11h5v-6h4v6h5V9"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 9h6m-6 4h6m-6 4h4"/></symbol>
+    <symbol id="i-truck" viewBox="0 0 24 24"><path d="M2.5 6h12v11H12m-5 0H2.5zM14.5 9h4l3 4v4h-2m-5 0h1"/><circle cx="9.5" cy="17" r="2"/><circle cx="17.5" cy="17" r="2"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.5a4 4 0 0 0 5.7.1l3.2-3.2a4 4 0 0 0-5.7-5.7l-1.8 1.8M14 10.5a4 4 0 0 0-5.7-.1l-3.2 3.2a4 4 0 0 0 5.7 5.7l1.8-1.8"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.8"/><path d="m15 15 4.5 4.5"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-5l2 3m0-5v5h-5m5 4A8 8 0 0 1 6 18l-2-3m0 5v-5h5"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V5m-4 4 4-4 4 4M5 17v3h14v-3"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m-4-4 4 4 4-4M5 17v3h14v-3"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16m-16 4h16M10 10v9"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM14 3v5h4M10 12h5m-5 4h5"/></symbol>
+  </svg>
+  <header class="topbar">
+    <div class="brand">卓希综合管理系统</div><span class="module medium">首页</span><span class="module current">OMS订单系统</span>
+    <span class="module medium">标准库系统</span><span class="module medium">CRM系统</span><span class="module wide">生产管理系统</span><span class="module wide">BI报表系统</span><span class="module wide">绩效系统</span><span class="module wide">项目任务系统</span><span class="module wide">基础系统</span>
+    <span class="environment"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>原型预览</span>
+  </header>
+  <div class="shell">
+    <aside class="sidebar" aria-label="OMS 功能目录">
+      <div class="nav"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>首页</div>
+      <div class="nav"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>订单中心<svg class="icon tail" aria-hidden="true"><use href="#i-down"/></svg></div>
+      <div class="nav sub">订单列表</div>
+      <div class="nav sub current" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-truck"/></svg>一件代发订单</div>
+      <a class="nav sub" href="一件代发-商品关联.html"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg>商品关联</a>
+      <div class="nav sub">订单接单列表</div><div class="nav sub">预订单管理</div><div class="nav sub">样品订单</div>
+      <div class="nav">异常订单<svg class="icon tail" aria-hidden="true"><use href="#i-down"/></svg></div>
+      <div class="nav">售后退款<svg class="icon tail" aria-hidden="true"><use href="#i-down"/></svg></div>
+      <div class="nav">发货管理<svg class="icon tail" aria-hidden="true"><use href="#i-down"/></svg></div>
+      <div class="nav">钱包管理<svg class="icon tail" aria-hidden="true"><use href="#i-down"/></svg></div>
+      <div class="nav">授信管理<svg class="icon tail" aria-hidden="true"><use href="#i-down"/></svg></div>
+      <div class="nav">客户管理<svg class="icon tail" aria-hidden="true"><use href="#i-down"/></svg></div>
+      <div class="nav">商品管理<svg class="icon tail" aria-hidden="true"><use href="#i-down"/></svg></div>
+    </aside>
+    <div>
+      <div class="tabs" aria-label="当前工作区">
+        <span class="tab context">首页</span><span class="tab context">订单物流查询</span><span class="tab context">发货管理</span><span class="tab context">订单异常跟踪</span><span class="tab context">售后退款</span><span class="tab context">订单列表</span>
+        <span class="tab current" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-truck"/></svg>一件代发订单</span>
+      </div>
+      <main>
+        <h1 class="sr-only">一件代发订单</h1>
+        <form class="panel filter-panel" id="filters" role="search" aria-label="搜索一件代发订单">
+          <div class="filter-grid">
+            <div class="field"><label for="customer">客户名称</label><input id="customer" name="customer" type="search" placeholder="请输入客户名称"></div>
+            <div class="field"><label for="order-type">订单类型</label><select id="order-type" name="type"><option value="">全部</option><option>普通订单</option><option>样品订单</option></select></div>
+            <div class="field"><label for="order-status">订单状态</label><select id="order-status" name="status"><option value="">全部</option><option>待发货</option><option>已发货</option></select></div>
+            <div class="field"><label for="order-number">订单编号</label><input id="order-number" name="number" type="search" placeholder="请输入订单编号"></div>
+            <div class="field"><label for="recipient">收件人</label><input id="recipient" name="recipient" type="search" placeholder="请输入收件人"></div>
+            <div class="field"><label for="main-number">主单编码</label><input id="main-number" name="main" type="search" placeholder="请输入主单编码"></div>
+            <div class="toolbar">
+              <button class="btn" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>搜索</button>
+              <button class="btn" type="reset"><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg>重置</button>
+              <span class="btn reference warm"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg>导入</span>
+              <span class="btn reference warm"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg>样品订单导入</span>
+              <button class="btn btn-export" id="open-export" type="button" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>导出</button>
+              <span class="btn reference blue">一件代发</span><span class="btn reference blue">样品订单一件代发</span><span class="btn reference red">一键删除</span><span class="btn reference purple">自定义模板</span>
+            </div>
+          </div>
+        </form>
+        <section class="panel orders" aria-label="一件代发订单列表">
+          <div class="table-scroll" id="table-scroll" role="region" tabindex="0" aria-label="订单表格">
+            <table>
+              <colgroup><col style="width:12%"><col style="width:7%"><col style="width:7%"><col style="width:12%"><col style="width:12%"><col style="width:13%"><col style="width:6%"><col style="width:6%"><col style="width:7%"><col style="width:12%"><col style="width:6%"></colgroup>
+              <thead><tr><th scope="col">订单编号</th><th scope="col">订单类型</th><th scope="col">状态</th><th scope="col">主单编码</th><th scope="col">客户名称</th><th scope="col">商品名称</th><th class="num" scope="col">下单价</th><th class="num" scope="col">购买数量</th><th class="num" scope="col">购买价格</th><th scope="col">收件区域</th><th scope="col">收件人</th></tr></thead>
+              <tbody id="orders"></tbody>
+            </table>
+          </div>
+          <div class="empty" id="order-empty" hidden>没有符合条件的订单，请调整筛选条件后重试。</div>
+          <div class="table-footer" id="order-count" role="status"></div>
+        </section>
+        <p class="storage-note">页面使用示例订单，导出文件仅供原型预览。</p>
+      </main>
+    </div>
+  </div>
+  <dialog id="export-dialog" aria-labelledby="export-title" aria-describedby="export-instruction">
+    <form id="export-form">
+      <header class="dialog-header">
+        <span class="dialog-symbol"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></span>
+        <div><h2 id="export-title">导出订单</h2><p id="export-instruction">请选择一件代发订单的导出方式。</p></div>
+        <button class="close" id="close-export" type="button" aria-label="关闭导出弹窗"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </header>
+      <div class="dialog-body">
+        <fieldset class="export-options">
+          <legend class="sr-only">导出方式</legend>
+          <label class="option">
+            <input type="radio" name="format" value="list" checked autofocus aria-describedby="list-description">
+            <span class="option-symbol"><svg class="icon" aria-hidden="true"><use href="#i-table"/></svg></span>
+            <span class="option-copy"><strong>列表导出</strong><small id="list-description">按订单列表字段导出 CSV 文件。</small></span>
+          </label>
+          <label class="option">
+            <input type="radio" name="format" value="squirrel" aria-describedby="squirrel-description">
+            <span class="option-symbol"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg></span>
+            <span class="option-copy"><strong>松鼠便利模板导出</strong><small id="squirrel-description">按松鼠便利的订单模板排布字段。</small></span>
+          </label>
+        </fieldset>
+        <p class="export-scope"><strong>导出范围</strong><span id="export-scope"></span></p>
+        <p class="message" id="template-message" role="status" hidden>松鼠便利模板待配置。接入原始模板后即可导出。</p>
+        <p class="message" id="export-error" role="alert" hidden></p>
+      </div>
+      <footer class="dialog-footer">
+        <button class="btn" id="cancel-export" type="button">取消</button>
+        <button class="btn btn-primary" id="confirm-export" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>确认导出</button>
+      </footer>
+    </form>
+  </dialog>
+  <div class="toast" id="export-toast" role="status"></div>
+  <script>
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const filters = $('filters');
+    const exportForm = $('export-form');
+    const exportDialog = $('export-dialog');
+    const orders = [
+      ['o202612070001', '普通订单', '待发货', 'M20261207001', '东航（一件代发）', '椒麻大杂烩 500g', 18, 2, '辽宁省 沈阳市', '示例收件人 A'],
+      ['o202612070002', '普通订单', '待发货', 'M20261207001', '东航（一件代发）', '椒麻大杂烩 500g', 18, 2, '山东省 菏泽市', '示例收件人 B'],
+      ['o202612070003', '普通订单', '待发货', 'M20261207001', '东航（一件代发）', '低味凤爪-脱骨 200g', 16, 3, '上海市 浦东新区', '示例收件人 C'],
+      ['o202612070004', '普通订单', '待发货', 'M20261207002', '东航（一件代发）', '低味凤爪-脱骨 200g', 16, 3, '陕西省 西安市', '示例收件人 D'],
+      ['o202612070005', '普通订单', '待发货', 'M20261207002', '松鼠便利', '无骨鸡爪-柠檬味 250g', 19.5, 2, '上海市 长宁区', '示例收件人 E'],
+      ['o202612070006', '普通订单', '已发货', 'M20261207002', '松鼠便利', '无骨鸡爪-香辣味 250g', 19.5, 2, '天津市 东丽区', '示例收件人 F'],
+      ['o202612070007', '普通订单', '待发货', 'M20261207003', '华东优选', '香辣鸭脖 180g', 20, 1, '北京市 大兴区', '示例收件人 G'],
+      ['o202612070008', '普通订单', '待发货', 'M20261207003', '松鼠便利', '无骨鸡爪-香辣味 250g', 19.5, 2, '上海市 闵行区', '示例收件人 H'],
+      ['o202612070009', '样品订单', '已发货', 'M20261207004', '华东优选', '麻辣鸭锁骨 220g', 0, 1, '北京市 朝阳区', '示例收件人 I']
+    ].map(([number, type, status, main, customer, product, price, quantity, area, recipient]) => ({
+      number, type, status, main, customer, product, price, quantity, total: price * quantity, area, recipient
+    }));
+    const columns = [
+      ['订单编号', 'number'], ['订单类型', 'type'], ['状态', 'status'], ['主单编码', 'main'],
+      ['客户名称', 'customer'], ['商品名称', 'product'], ['下单价', 'price'],
+      ['购买数量', 'quantity'], ['购买价格', 'total'], ['收件区域', 'area'], ['收件人', 'recipient']
+    ];
+    let visibleOrders = orders;
+    let exportRows = [];
+    let toastTimer;
+
+    function renderOrders() {
+      $('orders').replaceChildren(...visibleOrders.map(order => {
+        const row = document.createElement('tr');
+        for (const [, key] of columns) {
+          const cell = row.insertCell();
+          const money = key === 'price' || key === 'total';
+          const value = money ? '¥ ' + order[key].toFixed(2) : String(order[key]);
+          cell.classList.toggle('num', money || key === 'quantity');
+          cell.title = value;
+          if (key === 'type' || key === 'status') {
+            const tag = document.createElement('span');
+            tag.className = key === 'type' ? 'tag' : order.status === '待发货' ? 'tag waiting' : 'tag shipped';
+            tag.textContent = value;
+            cell.append(tag);
+          } else {
+            cell.textContent = value;
+          }
+        }
+        return row;
+      }));
+      $('order-count').textContent = '共 ' + visibleOrders.length + ' 条订单';
+      $('table-scroll').hidden = visibleOrders.length === 0;
+      $('order-empty').hidden = visibleOrders.length > 0;
+      $('open-export').disabled = visibleOrders.length === 0;
+    }
+
+    function searchOrders() {
+      const values = [...new FormData(filters)].map(([key, value]) => [key, value.trim().toLowerCase()]);
+      visibleOrders = orders.filter(order => values.every(([key, value]) => order[key].toLowerCase().includes(value)));
+      renderOrders();
+    }
+
+    function updateExportOption() {
+      const isTemplate = new FormData(exportForm).get('format') === 'squirrel';
+      $('template-message').hidden = !isTemplate;
+      $('confirm-export').disabled = isTemplate;
+      $('export-error').hidden = true;
+    }
+
+    function openExport() {
+      exportRows = [...visibleOrders];
+      exportForm.reset();
+      updateExportOption();
+      $('export-scope').textContent = '当前筛选结果，共 ' + exportRows.length + ' 条订单';
+      exportDialog.showModal();
+    }
+
+    function csvCell(value) {
+      const safeValue = typeof value === 'string' && /^\s*[=+\-@]/.test(value) ? "'" + value : value;
+      return '"' + String(safeValue).replace(/"/g, '""') + '"';
+    }
+
+    function createListExport(rows) {
+      const header = columns.map(([title]) => csvCell(title)).join(',');
+      const records = rows.map(row => columns.map(([, key]) => csvCell(row[key])).join(','));
+      const csv = '\uFEFF' + [header, ...records].join('\r\n') + '\r\n';
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = '一件代发订单-列表导出.csv';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    filters.addEventListener('submit', event => {
+      event.preventDefault();
+      searchOrders();
+    });
+    filters.addEventListener('reset', () => {
+      visibleOrders = orders;
+      renderOrders();
+    });
+    $('open-export').addEventListener('click', openExport);
+    $('close-export').addEventListener('click', () => exportDialog.close());
+    $('cancel-export').addEventListener('click', () => exportDialog.close());
+    exportForm.addEventListener('change', updateExportOption);
+    exportForm.addEventListener('submit', event => {
+      event.preventDefault();
+      if (new FormData(exportForm).get('format') !== 'list' || !exportRows.length) return;
+      try {
+        createListExport(exportRows);
+      } catch {
+        const error = $('export-error');
+        error.textContent = '无法生成导出文件，请重试。';
+        error.hidden = false;
+        return;
+      }
+      exportDialog.close();
+      clearTimeout(toastTimer);
+      $('export-toast').textContent = '已发起 ' + exportRows.length + ' 条订单的列表下载。';
+      toastTimer = setTimeout(() => { $('export-toast').textContent = ''; }, 4500);
+    });
+    renderOrders();
+  </script>
+</body>
+</html>

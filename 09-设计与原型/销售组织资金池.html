@@ -284,7 +284,7 @@ function regionFor(activity) {
 function activityPlan(data, activity) {
   const own = Math.min(openAmount(data, activity.org), activity.amount);
   const region = regionFor(activity);
-  const regional = region === activity.org ? 0 : Math.min(activity.regional, openAmount(data, region), activity.amount - own);
+  const regional = orgById[activity.org].position === 2 ? Math.min(activity.regional, openAmount(data, region), activity.amount - own) : 0;
   let gap = activity.amount - own - regional;
   const sources = [{ id: activity.org, amount: own }, { id: region, amount: regional }];
   for (const transfer of data.transfers.filter(item => item.activity === activity.id && item.status === '已调入')) {
@@ -317,6 +317,7 @@ function saveActivity(data, fields, existingId) {
 
 function requestTransfer(data, activity, rawAmount) {
   requireThat(activity.status === '草稿', '只有活动草稿可以申请补拨。');
+  requireThat(orgById[activity.org].position !== 0, '公司专项拨付到大区，请选择实际执行的大区或省区后申请。');
   requireThat(!data.transfers.some(item => item.activity === activity.id && item.status === '待审批'), '这项活动已有一笔待审批调拨。');
   const gap = activityPlan(data, activity).gap;
   const amount = amountInCents(rawAmount);
@@ -442,6 +443,193 @@ function commit(action, success) {
   message = success;
   render();
   return result;
+}
+
+const pill = (label, variant = '') => '<span class="pill ' + variant + '">' + esc(label) + '</span>';
+const actionButton = (action, title, id = '', variant = '') => '<button type="button" class="btn ' + variant +
+  '" data-action="' + action + '" data-id="' + esc(id) + '">' + esc(title) + '</button>';
+const linkButton = (action, title, id) => '<button type="button" class="link" data-action="' + action + '" data-id="' + esc(id) + '">' + esc(title) + '</button>';
+const option = (value, label, selected) => '<option value="' + esc(value) + '"' + (value === selected ? ' selected' : '') + '>' + esc(label) + '</option>';
+const categoryOptions = selected => categories.map(category => option(category.key, category.name, selected)).join('');
+const orgOptions = selected => orgs.map(org => option(org.id, orgPath(org.id), selected)).join('');
+const moneyCell = value => '<td class="num amount">' + cash(value) + '</td>';
+const entryTime = timestamp => clockFormat.format(timestamp);
+const row = content => '<tr>' + content + '</tr>';
+const panel = (title, subtitle, body, tools = '') => '<section class="panel"><header class="panel-header"><div><h2>' + esc(title) +
+  '</h2>' + (subtitle ? '<p>' + esc(subtitle) + '</p>' : '') + '</div>' + tools + '</header>' + body + '</section>';
+
+function table(headers, rows, empty = '暂无符合条件的记录。') {
+  if (!rows.length) return '<div class="empty">' + esc(empty) + '</div>';
+  const headingCells = headers.map(header => '<th scope="col"' + (header.startsWith('#') ? ' class="num"' : '') + '>' +
+    esc(header.replace(/^#/, '')) + '</th>').join('');
+  return '<div class="table-scroll" tabindex="0" role="region" aria-label="明细表格"><table><thead>' + row(headingCells) +
+    '</thead><tbody>' + rows.join('') + '</tbody></table></div>';
+}
+
+const summary = entries => '<dl class="summary-list">' + entries.map(([label, value]) =>
+  '<div><dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd></div>').join('') + '</dl>';
+
+function heading(title, subtitle, tools = '') {
+  return '<header class="heading"><div><h1 id="page-title" tabindex="-1">' + esc(title) + '</h1><p>' + esc(subtitle) +
+    '</p></div>' + (tools ? '<div class="actions">' + tools + '</div>' : '') + '</header>';
+}
+
+function metric(label, amount, note, primary = false) {
+  return '<article class="metric' + (primary ? ' primary-metric' : '') + '"><div class="metric-label">' + esc(label) +
+    '</div><strong class="metric-value amount">' + cash(amount) + '</strong><div class="metric-note">' + esc(note) + '</div></article>';
+}
+
+function ledgerTable(entries, empty = '当前资金池暂无流水。') {
+  return table(['流水类型', '来源单据', '资金池', '#变动金额', '#普通可用余额', '时间'], entries.map(entry => {
+    const delta = entry.changes.free || entry.changes.restricted || -entry.changes.used;
+    const kindClass = delta < 0 ? 'minus' : 'plus';
+    return row('<td>' + pill(entry.kind, entry.kind === '订单入池' ? 'good' : '') + '</td><td>' +
+      (entry.ref.startsWith('QC-') ? esc(entry.ref) : linkButton('record', entry.ref, entry.id)) +
+      '</td><td>' + esc(orgById[entry.pool].name) + '</td><td class="num amount ' + kindClass + '">' +
+      (delta > 0 ? '+' : '−') + cash(Math.abs(delta)) + '</td>' + moneyCell(entry.after.free) +
+      '<td>' + entryTime(entry.timestamp) + '</td>');
+  }), empty);
+}
+
+function accountRow(org) {
+  const balance = accountNow(data, org.id);
+  const extra = balance.restricted ? ' · 专项可用 ' + cash(balance.restricted) : '';
+  return '<button type="button" class="account-row" data-action="pool-detail" data-id="' + org.id + '">' +
+    '<span class="account-icon" aria-hidden="true">' + org.level.slice(0, 1) + '</span><span><span class="account-name">' +
+    esc(org.name) + '</span><span class="account-note">' + esc(org.level + '资金池' + extra) +
+    '</span></span><span class="account-value amount ' + (balance.free < 0 ? 'minus' : '') + '">' + cash(balance.free) + '</span></button>';
+}
+
+function activityPreview(activity) {
+  if (!activity) return '<div class="empty">当前板块暂无活动草稿。可以发起一项活动申请。</div>';
+  const plan = activityPlan(data, activity);
+  const ratio = Math.round(plan.covered * 100 / activity.amount);
+  return '<div class="activity-preview"><div class="subline"><h3>' + esc(activity.name) + '</h3>' +
+    (plan.gap ? pill('缺口 ' + cash(plan.gap), 'warn') : pill('预算已覆盖', 'good')) +
+    '</div><p class="preview-note">' + esc(orgPath(activity.org)) + '</p><div class="subline"><span>预算覆盖</span><strong class="amount">' +
+    cash(plan.covered) + ' / ' + cash(activity.amount) + '</strong></div><div aria-hidden="true" class="budget-meter"><span style="width:' +
+    ratio + '%"></span></div><div class="actions">' + actionButton('activity-detail', '处理预算', activity.id, 'small primary') +
+    '</div></div>';
+}
+
+function renderHome() {
+  const accounts = view.category === company.id ? [company] : orgs.filter(org => org.category === view.category);
+  const selected = view.pool ? orgById[view.pool] : accounts[0];
+  const scope = view.includeChildren ? accounts.slice(accounts.indexOf(selected)) : [selected];
+  const ids = scope.map(org => org.id);
+  const totals = scope.reduce((result, org) => {
+    const account = accountNow(data, org.id);
+    for (const key of Object.keys(result)) result[key] += account[key];
+    return result;
+  }, { free: 0, restricted: 0, frozen: 0, used: 0 });
+  const entries = [...data.journal].reverse().filter(entry => ids.includes(entry.pool));
+  const sales = entries.filter(entry => ['订单入池', '订单冲回'].includes(entry.kind)).reduce((total, entry) => total + entry.changes.free, 0);
+  const tabs = [...categories, { key: company.id, name: '公司调拨池' }].map(category => '<button type="button" data-action="category" data-id="' +
+    category.key + '" aria-pressed="' + (category.key === view.category) + '">' + category.name + '</button>').join('');
+  const preview = data.activities.find(activity => activity.status === '草稿' && (view.category === company.id || orgById[activity.org].category === view.category));
+  const poolOptions = accounts.map(org => option(org.id, org.name, selected.id)).join('');
+  const scopeLabel = view.includeChildren && scope.length > 1 ? '含下级汇总' : '本级账户';
+  return heading('销售组织资金池', '查看订单形成的活动预算，以及各组织的资金使用情况。', actionButton('new-activity', '＋ 发起活动预算', '', 'primary')) +
+    '<div class="filters"><div class="tabs" aria-label="销售板块">' + tabs + '</div>' +
+    '<select id="pool-select" aria-label="当前资金池">' + poolOptions + '</select>' +
+    (accounts.length > 1 ? '<select id="pool-scope" aria-label="组织汇总范围">' + option('local', '仅看本级', view.includeChildren ? 'all' : 'local') +
+      option('all', '含下级汇总', view.includeChildren ? 'all' : 'local') + '</select>' : '') + '</div>' +
+    '<div class="metrics">' + metric('普通可用预算', totals.free, selected.name + ' · ' + scopeLabel, true) +
+    metric('订单净入池', sales, '订单入池减去退货冲回') + metric('活动冻结', totals.frozen, '待审批及待核销预算') +
+    metric('已核销使用', totals.used, '财务已确认的活动费用') + '</div>' +
+    (totals.restricted ? '<div class="notice">专项可用 ' + cash(totals.restricted) + '，按公司调拨单指定的活动使用。</div>' : '') +
+    '<div class="grid">' + panel('组织资金池', '普通可用预算 · 点击账户查看明细', '<div class="account-list">' + accounts.map(accountRow).join('') + '</div>') +
+    panel('待处理活动', '查看拟出资金额及当前缺口', activityPreview(preview), linkButton('navigate', '全部活动', 'activities')) + '</div>' +
+    panel('近期资金流水', selected.name + ' · ' + scopeLabel, ledgerTable(entries.slice(0, 6)), linkButton('pool-detail', '查看账户', selected.id));
+}
+
+function renderOrders() {
+  const orders = data.orders.filter(order =>
+    (!view.orderType || order.type === view.orderType) &&
+    (matches(order.id, view.orderSearch) || matches(order.customer, view.orderSearch)));
+  const rows = orders.map(order => {
+    const base = order.events.reduce((sum, event) => sum + event.amount, 0);
+    const contribution = order.events.flatMap(event => event.deltas).reduce((sum, amount) => sum + amount, 0);
+    const refund = order.events.some(event => event.kind === '退货');
+    return row('<td>' + linkButton('order-detail', order.id, order.id) + '</td><td>' + esc(order.customer) +
+      '</td><td>' + categoryOf(order.type).name + '</td><td>' + esc(orgPath(order.org)) + '</td>' + moneyCell(base) +
+      moneyCell(contribution) + '<td>' + pill(refund ? (base ? '有售后冲回' : '已全额冲回') : '已入池', refund ? 'warn' : 'good') + '</td>');
+  });
+  const filters = '<form class="filters" id="order-filter"><input type="search" name="query" aria-label="订单号或客户" placeholder="搜索订单号或客户" value="' +
+    esc(view.orderSearch) + '"><select name="type" aria-label="客户类型">' + option('', '全部客户类型', view.orderType) +
+    categoryOptions(view.orderType) + '</select><button type="submit" class="btn">查询</button>' + actionButton('clear-order', '清除筛选') + '</form>';
+  return heading('订单入池', '按有效签收批次计提，退货可按原签收批次冲回。', actionButton('order-form', '＋ 登记签收', '', 'primary')) +
+    filters + panel('订单计提明细', '共 ' + orders.length + ' 笔订单 · 金额为净额', table(['订单号', '客户', '类型', '销售归属', '#计提净基数',
+      '#净入池金额', '状态'], rows, '没有匹配的订单。可以清除筛选或登记签收。'));
+}
+
+function renderActivities() {
+  const activities = data.activities.filter(activity => !view.activityStatus || activity.status === view.activityStatus);
+  const rows = activities.map(activity => {
+    const draft = activity.status === '草稿';
+    const gap = draft ? activityPlan(data, activity).gap : 0;
+    const held = ['待审批', '执行中'].includes(activity.status) ? activity.amount - activity.used : 0;
+    return row('<td>' + linkButton('activity-detail', activity.name, activity.id) + '<br><span class="muted">' + activity.id + '</span></td><td>' +
+      esc(orgPath(activity.org)) + '</td><td>' + esc(activity.purpose) + '</td>' + moneyCell(activity.amount) +
+      moneyCell(held) + moneyCell(activity.used) + '<td>' + pill(activity.status, activityStatuses[activity.status]) +
+      (gap ? ' ' + pill('缺口 ' + cash(gap), 'warn') : '') + '</td>');
+  });
+  const filters = '<div class="filters"><select id="activity-status" aria-label="活动状态">' + option('', '全部活动状态', view.activityStatus) +
+    Object.keys(activityStatuses).map(status => option(status, status, view.activityStatus)).join('') + '</select></div>';
+  return heading('活动预算', '管理预算申请、冻结额度与费用核销。', actionButton('new-activity', '＋ 发起活动预算', '', 'primary')) +
+    filters + panel('活动申请', '选择活动查看出资、审批和核销进度', table(['活动', '执行组织', '用途', '#申请金额', '#剩余冻结',
+      '#已核销', '状态'], rows, '暂无匹配活动。可以更改筛选或发起活动预算。'));
+}
+
+function renderTransfers() {
+  const account = accountNow(data, company.id);
+  const pending = data.transfers.filter(transfer => transfer.status === '待审批').length;
+  const summaryCards = '<div class="metrics">' + metric('公司普通可用', account.free, '审批生效时校验金额', true) +
+    metric('累计调出', data.transfers.filter(transfer => ['已调入', '已结清'].includes(transfer.status))
+      .reduce((sum, transfer) => sum + transfer.amount, 0), '经审批拨给目标大区') +
+    metric('专项已退回', data.transfers.reduce((sum, transfer) => sum + transfer.returned, 0), '专项结余原路退回') +
+    '<article class="metric"><div class="metric-label">待审批调拨</div><strong class="metric-value">' + pending +
+    '</strong><div class="metric-note">按活动审批</div></article></div>';
+  const rows = data.transfers.map(transfer => row('<td>' + linkButton('transfer-detail', transfer.id, transfer.id) + '</td><td>' +
+    esc(activityById(data, transfer.activity).name) + '</td><td>' + esc(orgPath(transfer.region)) + '</td>' +
+    moneyCell(transfer.amount) + moneyCell(transfer.used) + moneyCell(transfer.returned) +
+    '<td>' + pill(transfer.status, transfer.status === '待审批' ? 'warn' : transfer.status === '已驳回' ? 'bad' : 'good') + '</td>'));
+  return heading('公司调拨', '将公司预算拨付至目标大区，额度绑定指定活动。', actionButton('navigate', '查看活动申请', 'activities')) +
+    summaryCards + panel('调拨单列表', '从存在预算缺口的活动草稿发起调拨', table(['调拨单号', '关联活动', '目标大区', '#调拨金额',
+      '#已使用', '#已退回', '状态'], rows, '暂无调拨单。打开有预算缺口的活动即可申请。'));
+}
+
+function renderRules() {
+  const rows = orgs.map(org => {
+    const rule = ruleFor(data, org.id);
+    const direct = data.rules[org.id];
+    if (!direct) return '';
+    return row('<td>' + esc(orgPath(org.id)) + '</td>' + rule.rates.map(rate => '<td class="num">' + pct(rate) +
+      '</td>').join('') + '<td>' + pill(rule.version, 'good') + '</td><td>' + entryTime(rule.timestamp) + '</td><td>' +
+      actionButton('rule-form', '编辑新版本', org.id, 'small') + '</td>');
+  }).filter(Boolean);
+  return heading('计提规则', '维护各销售组织的入池费率和生效版本。', actionButton('rule-form', '＋ 配置费率', '', 'primary')) +
+    panel('生效规则', '未单独配置的省区或大区沿用上级组织的最近生效规则。', table(['适用组织', '#省区', '#大区', '#中心',
+      '#公司', '生效版本', '生效时间', '操作'], rows)) +
+    '<p class="explain">发布后的新版本用于新登记的订单。原订单追加签收和退货沿用登记时的规则快照。</p>';
+}
+
+const renderers = { home: renderHome, orders: renderOrders, activities: renderActivities, transfers: renderTransfers, rules: renderRules };
+
+function render() {
+  document.querySelector('#nav').innerHTML = Object.entries(pages).map(([key, [title, glyph]]) =>
+    '<button type="button" data-action="navigate" data-id="' + key + '"' + (key === view.page ? ' aria-current="page"' : '') +
+    '><span aria-hidden="true" class="glyph">' + glyph + '</span>' + title + '</button>').join('');
+  document.querySelector('#crumb').textContent = pages[view.page][0];
+  workspace.innerHTML = '<div class="notice" role="status">' + esc(message) + '</div>' +
+    (storageUnavailable ? '<div class="notice error">当前浏览器无法保存演示数据。本次改动在关闭页面后清空。</div>' : '') + renderers[view.page]();
+}
+
+function navigate(page) {
+  view.page = page;
+  message = '';
+  render();
+  document.querySelector('#page-title').focus();
 }
 </script>
 </body>

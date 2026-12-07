@@ -324,5 +324,414 @@
     <div class="dialog-footer"><button class="btn" id="cancel-status" type="button" autofocus>取消</button><button class="btn btn-danger" id="confirm-status" type="button">确认停用</button></div>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+    'use strict';
+
+    const customers = ['东航（一件代发）', '华东优选', '乐享食品'];
+    const platforms = {
+      jd: { name: '京东', mark: '京' },
+      tm: { name: '天猫', mark: '猫' },
+      dy: { name: '抖音电商', mark: '抖' },
+      pdd: { name: '拼多多', mark: '拼' }
+    };
+    const products = [
+      { id: 'ZX-10018', name: '椒麻大杂烩', spec: '500g / 袋 · 椒麻味' },
+      { id: 'ZX-10024', name: '低味凤爪-脱骨', spec: '200g / 袋 · 原味' },
+      { id: 'ZX-10036', name: '无骨鸡爪-脱骨', spec: '250g / 瓶 · 柠檬味' },
+      { id: 'ZX-10028', name: '无骨鸡爪-脱骨', spec: '250g / 瓶 · 香辣味' },
+      { id: 'ZX-10042', name: '香辣鸭脖', spec: '180g / 袋 · 香辣味' },
+      { id: 'ZX-10056', name: '麻辣鸭锁骨', spec: '220g / 袋 · 麻辣味' },
+      { id: 'ZX-10062', name: '卤香鸭翅', spec: '200g / 袋 · 五香味' },
+      { id: 'ZX-10071', name: '香辣掌中宝', spec: '160g / 袋 · 香辣味' }
+    ];
+    const exampleRows = [
+      ['jd', 0, 'JD-1008735201', '椒麻什锦礼袋 500g', 'ZX-10018', true, '2026-12-07T13:26:00+08:00'],
+      ['tm', 1, 'TM-FZ-200-01', '去骨凤爪 轻食原味款', 'ZX-10024', true, '2026-12-07T11:42:00+08:00'],
+      ['dy', 2, 'DY-000356821', '柠檬酸辣去骨鸡爪 250g', 'ZX-10036', true, '2026-12-07T10:18:00+08:00'],
+      ['jd', 0, 'JD-1008735216', '香辣脱骨鸡爪下酒菜', 'ZX-10028', true, '2026-12-06T16:05:00+08:00'],
+      ['pdd', 1, 'PDD-00908152', '香辣鸭脖休闲装', 'ZX-10042', true, '2026-12-06T14:38:00+08:00'],
+      ['tm', 0, 'TM-YSG-220-02', '麻辣鸭锁骨零食 220g', 'ZX-10056', false, '2026-12-05T15:20:00+08:00'],
+      ['dy', 2, 'DY-000356945', '卤味鸭翅小食包', 'ZX-10062', true, '2026-12-05T09:16:00+08:00'],
+      ['pdd', 2, 'PDD-00908280', '掌中宝香辣休闲装', 'ZX-10071', true, '2026-12-04T15:48:00+08:00'],
+      ['tm', 2, 'TM-JM-500-03', '麻香什锦大礼包', 'ZX-10018', true, '2026-12-04T13:10:00+08:00'],
+      ['jd', 1, 'JD-1008735340', '卤香鸭翅 200g', 'ZX-10062', true, '2026-12-03T14:34:00+08:00'],
+      ['pdd', 0, 'PDD-00908426', '原味去骨凤爪', 'ZX-10024', false, '2026-12-03T09:10:00+08:00']
+    ];
+    const examples = exampleRows.map(([platform, customerIndex, sku, externalName, product, enabled, updated], index) => ({
+      id: 'example-' + index, platform, customer: customers[customerIndex], sku, externalName, product, enabled, updated
+    }));
+    const storageKey = 'zhuoxi-oms-dropship-sku-mappings-v1';
+    const pageSize = 7;
+    const $ = id => document.getElementById(id);
+    const productById = new Map(products.map(product => [product.id, product]));
+    const timeFormat = new Intl.DateTimeFormat('sv-SE', {
+      timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit'
+    });
+    const filterForm = $('filters');
+    const mappingForm = $('mapping-form');
+    const mappingDialog = $('mapping-dialog');
+    const statusDialog = $('status-dialog');
+    const noFilters = { customer: '', platform: '', status: '', keyword: '' };
+    let mappings = readMappings();
+    let filters = { ...noFilters };
+    let page = 1;
+    let editingId = null;
+    let selectedProduct = '';
+    let pendingDisable = null;
+    let toastTimer;
+
+    function storageNotice() {
+      const note = $('storage-note');
+      note.classList.add('error');
+      note.textContent = '浏览器无法读取本地记录，已显示示例。请检查浏览器的本地存储设置。';
+    }
+
+    function readMappings() {
+      try {
+        const stored = localStorage.getItem(storageKey);
+        if (stored === null) return examples;
+        const parsed = JSON.parse(stored);
+        const valid = Array.isArray(parsed) && parsed.every(row =>
+          row && typeof row.id === 'string' && customers.includes(row.customer) &&
+          Object.hasOwn(platforms, row.platform) && typeof row.sku === 'string' &&
+          typeof row.externalName === 'string' && productById.has(row.product) &&
+          typeof row.enabled === 'boolean' && Number.isFinite(Date.parse(row.updated))
+        );
+        if (valid) return parsed;
+      } catch {
+        storageNotice();
+        return examples;
+      }
+      storageNotice();
+      return examples;
+    }
+
+    function saveMappings(next) {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(next));
+      } catch {
+        return false;
+      }
+      mappings = next;
+      $('storage-note').classList.remove('error');
+      $('storage-note').textContent = '示例商品与关联仅用于演示。修改保存在当前浏览器。';
+      return true;
+    }
+
+    function icon(name) {
+      return '<svg class="icon" aria-hidden="true"><use href="#i-' + name + '"></use></svg>';
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[character]);
+    }
+
+    function line(value, className) {
+      const text = escapeHtml(value);
+      return '<span class="' + className + '" title="' + text + '">' + text + '</span>';
+    }
+
+    function populateSelects() {
+      for (const name of customers) {
+        $('filter-customer').add(new Option(name, name));
+        $('customer').add(new Option(name, name));
+      }
+      for (const [id, platform] of Object.entries(platforms)) {
+        $('filter-platform').add(new Option(platform.name, id));
+        $('platform').add(new Option(platform.name, id));
+      }
+    }
+
+    function filteredMappings() {
+      return mappings.filter(row => {
+        if (filters.customer && row.customer !== filters.customer) return false;
+        if (filters.platform && row.platform !== filters.platform) return false;
+        if (filters.status && row.enabled !== (filters.status === 'on')) return false;
+        const product = productById.get(row.product);
+        const fields = [row.sku, row.externalName, product.name, product.id, product.spec];
+        return fields.some(value => value.toLowerCase().includes(filters.keyword));
+      }).sort((a, b) => Date.parse(b.updated) - Date.parse(a.updated));
+    }
+
+    function rowMarkup(row) {
+      const platform = platforms[row.platform];
+      const product = productById.get(row.product);
+      const id = escapeHtml(row.id);
+      const label = escapeHtml(row.sku);
+      const action = row.enabled ? '停用' : '启用';
+      return '<tr>' +
+        '<td><div class="platform"><span class="platform-mark ' + row.platform + '" aria-hidden="true">' + platform.mark + '</span><div>' +
+          line(platform.name, 'primary-text') + line(row.customer, 'secondary-text') + '</div></div></td>' +
+        '<td>' + line(row.sku, 'primary-text sku') + (row.externalName ? line(row.externalName, 'secondary-text') : '') + '</td>' +
+        '<td>' + line(product.name, 'primary-text') + line(product.id + ' · ' + product.spec, 'secondary-text') + '</td>' +
+        '<td><span class="status' + (row.enabled ? '' : ' off') + '">' + (row.enabled ? '已启用' : '已停用') + '</span></td>' +
+        '<td class="date">' + timeFormat.format(new Date(row.updated)) + '</td>' +
+        '<td><div class="row-actions">' +
+          '<button class="text-btn" type="button" data-action="edit" data-id="' + id + '" aria-label="编辑 ' + label + '">编辑</button>' +
+          '<button class="text-btn secondary" type="button" data-action="toggle" data-id="' + id + '" aria-label="' + action + ' ' + label + '">' + action + '</button>' +
+        '</div></td></tr>';
+    }
+
+    function renderPagination(totalPages) {
+      let markup = '<button class="page-btn" type="button" data-page="' + (page - 1) + '" aria-label="上一页"' +
+        (page === 1 ? ' disabled' : '') + '>' + icon('left') + '</button>';
+      const visiblePages = new Set([1, page - 1, page, page + 1, totalPages].filter(number => number > 0 && number <= totalPages));
+      let previous = 0;
+      for (const number of [...visiblePages].sort((a, b) => a - b)) {
+        if (number - previous > 1) markup += '<span aria-hidden="true">…</span>';
+        markup += '<button class="page-btn" type="button" data-page="' + number + '" aria-label="第 ' + number + ' 页"' +
+          (number === page ? ' aria-current="page"' : '') + '>' + number + '</button>';
+        previous = number;
+      }
+      markup += '<button class="page-btn" type="button" data-page="' + (page + 1) + '" aria-label="下一页"' +
+        (page === totalPages ? ' disabled' : '') + '>' + icon('chevron') + '</button>';
+      $('pages').innerHTML = markup;
+      $('pages').hidden = totalPages < 2;
+    }
+
+    function renderRows() {
+      const results = filteredMappings();
+      const total = results.length;
+      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+      page = Math.min(page, totalPages);
+      const start = (page - 1) * pageSize;
+      const end = Math.min(start + pageSize, total);
+      $('count').textContent = '共 ' + total + ' 条';
+      $('range').textContent = total ? '显示第 ' + (start + 1) + '–' + end + ' 条，共 ' + total + ' 条' : '共 0 条';
+      $('rows').innerHTML = results.slice(start, end).map(rowMarkup).join('');
+      $('table-scroll').hidden = !total;
+      $('empty').hidden = Boolean(total);
+      if (!total) {
+        const hasFilters = Object.values(filters).some(Boolean);
+        $('empty-title').textContent = hasFilters ? '没有符合条件的关联' : '还没有商品关联';
+        $('empty-text').textContent = hasFilters ? '请更换搜索词，或清除筛选查看全部记录。' : '输入第三方 SKU 编号并绑定一个系统商品。';
+        $('empty-action').textContent = hasFilters ? '清除筛选' : '新增关联';
+      }
+      renderPagination(totalPages);
+    }
+
+    function applyFilters() {
+      const values = new FormData(filterForm);
+      filters = {
+        customer: values.get('customer'),
+        platform: values.get('platform'),
+        status: values.get('status'),
+        keyword: values.get('keyword').trim().toLowerCase()
+      };
+      page = 1;
+      renderRows();
+    }
+
+    function resetFilters() {
+      filterForm.reset();
+      applyFilters();
+    }
+
+    function fieldError(name, message = '') {
+      const control = $(name === 'product' ? 'catalog-search' : name);
+      const error = $(name + '-error');
+      error.textContent = message;
+      error.hidden = !message;
+      if (message) control.setAttribute('aria-invalid', 'true');
+      else control.removeAttribute('aria-invalid');
+      return control;
+    }
+
+    function showError(id, message = '') {
+      $(id).textContent = message;
+      $(id).hidden = !message;
+    }
+
+    function updateSelection() {
+      const product = productById.get(selectedProduct);
+      const summary = $('selected-product');
+      summary.hidden = !product;
+      summary.innerHTML = product
+        ? icon('check') + '<span>已选 ' + escapeHtml(product.name + ' · ' + product.id + ' · ' + product.spec) + '</span>'
+        : '';
+    }
+
+    function renderCatalog() {
+      const keyword = $('catalog-search').value.trim().toLowerCase();
+      const matches = products.filter(product =>
+        [product.name, product.id, product.spec].some(value => value.toLowerCase().includes(keyword))
+      );
+      $('catalog-results').innerHTML = matches.length ? matches.map(product =>
+        '<label class="catalog-option"><input type="radio" name="catalog" value="' + product.id + '"' +
+        (product.id === selectedProduct ? ' checked' : '') + '><span class="catalog-copy">' +
+        line(product.name, 'primary-text') + line(product.id + ' · ' + product.spec, 'secondary-text') + '</span></label>'
+      ).join('') : '<p class="catalog-empty" role="status">未找到系统商品，请更换名称、编码或规格。</p>';
+      $('catalog-results').scrollTop = 0;
+    }
+
+    function openMapping(row) {
+      editingId = row?.id ?? null;
+      selectedProduct = row?.product ?? '';
+      mappingForm.reset();
+      for (const name of ['customer', 'platform', 'sku', 'product']) fieldError(name);
+      showError('save-error');
+      $('mapping-title').textContent = row ? '编辑关联' : '新增关联';
+      $('customer').value = row?.customer || filters.customer;
+      $('platform').value = row?.platform || filters.platform;
+      $('sku').value = row?.sku ?? '';
+      $('external-name').value = row?.externalName ?? '';
+      renderCatalog();
+      updateSelection();
+      mappingDialog.showModal();
+      $('mapping-body').scrollTop = 0;
+      ($(row || ($('customer').value && $('platform').value) ? 'sku' : 'customer')).focus();
+    }
+
+    function notify(message) {
+      clearTimeout(toastTimer);
+      $('toast').innerHTML = icon('check') + '<span>' + escapeHtml(message) + '</span>';
+      toastTimer = setTimeout(() => { $('toast').textContent = ''; }, 4500);
+    }
+
+    function focusRowAction(id, action) {
+      const match = [...$('rows').querySelectorAll('button')].find(button =>
+        button.dataset.id === id && button.dataset.action === action
+      );
+      (match || $('add')).focus({ preventScroll: true });
+    }
+
+    function submitMapping(event) {
+      event.preventDefault();
+      showError('save-error');
+      const customer = $('customer').value;
+      const platform = $('platform').value;
+      const sku = $('sku').value.trim();
+      const externalName = $('external-name').value.trim();
+      const original = mappings.find(row => row.id === editingId);
+      const duplicate = customer && platform && sku && mappings.some(row =>
+        row.id !== editingId && row.customer === customer && row.platform === platform && row.sku === sku
+      );
+      const errors = {
+        customer: customer ? '' : '请选择客户。',
+        platform: platform ? '' : '请选择第三方平台。',
+        sku: !sku ? '请输入第三方 SKU 编号。' : duplicate ? '该客户在此平台的 SKU 已有关联，请修改现有关联或检查编号。' : '',
+        product: selectedProduct ? '' : '请选择一个系统商品。'
+      };
+      let firstError;
+      for (const [name, message] of Object.entries(errors)) {
+        const control = fieldError(name, message);
+        if (message && !firstError) firstError = control;
+      }
+      if (firstError) {
+        firstError.focus();
+        return;
+      }
+      if (editingId && !original) {
+        showError('save-error', '该关联已在其他页面移除，请关闭表单后重新新增。');
+        return;
+      }
+      const row = {
+        id: editingId ?? 'mapping-' + crypto.randomUUID(), customer, platform, sku, externalName,
+        product: selectedProduct, enabled: original?.enabled ?? true, updated: new Date().toISOString()
+      };
+      const next = original ? mappings.map(item => item.id === row.id ? row : item) : [row, ...mappings];
+      if (!saveMappings(next)) {
+        showError('save-error', '无法保存到当前浏览器。请检查本地存储设置后重试，已填写的内容会保留。');
+        return;
+      }
+      mappingDialog.close();
+      page = 1;
+      renderRows();
+      if (original) focusRowAction(row.id, 'edit');
+      const isVisible = filteredMappings().some(item => item.id === row.id);
+      const message = original ? '关联已更新' : '关联已新增并启用';
+      notify(message + (isVisible ? '。' : '。清除筛选后可查看这条关联。'));
+    }
+
+    function changeStatus(id, enabled) {
+      const row = mappings.find(item => item.id === id);
+      if (!row) return;
+      const next = mappings.map(item => item.id === id ? { ...item, enabled, updated: new Date().toISOString() } : item);
+      if (!saveMappings(next)) {
+        const message = '无法保存状态，请检查本地存储设置后重试。';
+        if (statusDialog.open) showError('status-error', message);
+        else {
+          storageNotice();
+          $('storage-note').textContent = message;
+          $('storage-note').setAttribute('role', 'alert');
+        }
+        return;
+      }
+      if (statusDialog.open) statusDialog.close();
+      renderRows();
+      focusRowAction(id, 'toggle');
+      notify(enabled ? '关联已启用。' : '关联已停用。');
+    }
+
+    function handleRowAction(event) {
+      const button = event.target.closest('button[data-action]');
+      if (!button) return;
+      const row = mappings.find(item => item.id === button.dataset.id);
+      if (!row) return;
+      if (button.dataset.action === 'edit') {
+        openMapping(row);
+      } else if (!row.enabled) {
+        changeStatus(row.id, true);
+      } else {
+        pendingDisable = row.id;
+        $('status-copy').textContent = '停用后，' + row.customer + '在' + platforms[row.platform].name +
+          '的 SKU「' + row.sku + '」将无法通过此关联匹配系统商品。';
+        showError('status-error');
+        statusDialog.showModal();
+      }
+    }
+
+    filterForm.addEventListener('submit', event => {
+      event.preventDefault();
+      applyFilters();
+    });
+    $('reset').addEventListener('click', resetFilters);
+    $('empty-action').addEventListener('click', () => {
+      if (Object.values(filters).some(Boolean)) {
+        resetFilters();
+        $('filter-keyword').focus();
+      } else {
+        openMapping();
+      }
+    });
+    $('pages').addEventListener('click', event => {
+      const button = event.target.closest('button[data-page]');
+      if (!button || button.disabled) return;
+      page = Number(button.dataset.page);
+      renderRows();
+      $('pages').querySelector('[aria-current="page"]')?.focus();
+    });
+    $('rows').addEventListener('click', handleRowAction);
+    $('add').addEventListener('click', () => openMapping());
+    $('close-mapping').addEventListener('click', () => mappingDialog.close());
+    $('cancel-mapping').addEventListener('click', () => mappingDialog.close());
+    $('catalog-search').addEventListener('input', renderCatalog);
+    $('catalog-results').addEventListener('change', event => {
+      if (event.target.name !== 'catalog') return;
+      selectedProduct = event.target.value;
+      fieldError('product');
+      updateSelection();
+    });
+    for (const name of ['customer', 'platform', 'sku']) {
+      $(name).addEventListener('input', () => {
+        fieldError(name);
+        if (name !== 'sku') fieldError('sku');
+      });
+    }
+    mappingForm.addEventListener('submit', submitMapping);
+    $('close-status').addEventListener('click', () => statusDialog.close());
+    $('cancel-status').addEventListener('click', () => statusDialog.close());
+    $('confirm-status').addEventListener('click', () => changeStatus(pendingDisable, false));
+    window.addEventListener('storage', event => {
+      if (event.key !== storageKey && event.key !== null) return;
+      mappings = readMappings();
+      renderRows();
+    });
+    populateSelects();
+    renderRows();
+  </script>
 </body>
 </html>

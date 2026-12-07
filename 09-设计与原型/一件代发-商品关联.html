@@ -177,6 +177,7 @@
     .batch-summary strong { display: block; margin-bottom: 2px; color: var(--blue-dark); font-size: 14px; }
     .batch-workspace { display: grid; grid-template-columns: minmax(255px, .47fr) minmax(0, 1fr); gap: 12px; margin-top: 12px; align-items: start; }
     .batch-workspace .form-section { margin-top: 0; min-width: 0; }
+    .batch-picker { position: sticky; top: 0; }
     .batch-tabbar { display: flex; gap: 4px; margin-bottom: 12px; padding: 4px; border-radius: 6px; background: #f0f3f8; }
     .batch-tabbar button { flex: 1; padding: 0 4px; min-height: 34px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--text); font-size: 13px; white-space: nowrap; }
     .batch-tabbar button[aria-pressed="true"] { background: white; border-color: var(--line); color: var(--blue-dark); font-weight: 700; }
@@ -185,8 +186,7 @@
     .batch-options .catalog-option input { height: 17px; width: 17px; }
     .batch-option-status { margin-left: auto; align-self: center; }
     .batch-options .catalog-copy { flex: 1; }
-    .batch-list-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
-    .batch-list-heading h3 { margin-bottom: 0; }
+    .batch-workspace .form-section h3 { margin-bottom: 8px; }
     .batch-help { margin-bottom: 12px; color: var(--muted); font-size: 12px; line-height: 20px; }
     .batch-drafts { display: grid; gap: 8px; }
     .batch-row { padding: 10px 12px 12px; border: 1px solid var(--line); border-radius: 6px; background: #f8faff; }
@@ -228,6 +228,7 @@
       .field input, .field select, .catalog-search { height: 40px; }
       .with-icon > .icon { top: 12px; }
       .batch-workspace { grid-template-columns: minmax(0, 1fr); }
+      .batch-picker { position: static; }
       .batch-options { max-height: 188px; }
     }
     @media (max-width: 480px) {
@@ -294,7 +295,7 @@
       <div class="tabbar" aria-label="当前工作区">
         <span class="tab"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>首页</span>
         <span class="tab"><svg class="icon" aria-hidden="true"><use href="#i-truck"/></svg>一件代发订单</span>
-          <span class="tab" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg>商品关联</span>
+        <span class="tab" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg>商品关联</span>
       </div>
       <main>
         <nav class="breadcrumbs" aria-label="当前位置"><span>订单中心</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg><span>一件代发</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg><span aria-current="page">商品关联</span></nav>
@@ -364,7 +365,7 @@
           <div class="batch-summary" id="batch-summary" role="status"></div>
         </section>
         <div class="batch-workspace">
-          <section class="form-section" aria-labelledby="batch-pick-title">
+          <section class="form-section batch-picker" aria-labelledby="batch-pick-title">
             <h3 id="batch-pick-title"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>选择要维护的商品</h3>
             <div class="batch-tabbar" role="group" aria-label="商品来源">
               <button type="button" id="batch-show-existing" aria-pressed="true">已关联商品</button>
@@ -374,7 +375,7 @@
             <div class="catalog-results batch-options" id="batch-options" role="group" aria-label="可勾选的商品"></div>
           </section>
           <section class="form-section" aria-labelledby="batch-drafts-title">
-            <div class="batch-list-heading"><h3 id="batch-drafts-title"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>待保存关联</h3></div>
+            <h3 id="batch-drafts-title"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>待保存关联</h3>
             <p class="batch-help">每个商品单独填写第三方 SKU。同一客户在同一平台的 SKU 编号只能使用一次。</p>
             <div class="batch-empty" id="batch-empty"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg><strong>还没有待保存的关联</strong><span>勾选已有记录进行修改，或选择系统商品新增关联。</span></div>
             <div class="batch-drafts" id="batch-drafts"></div>
@@ -695,12 +696,13 @@
 
     function batchOptionMarkup(product, row) {
       const key = row ? 'edit-' + row.id : 'new-' + product.id;
-      const detail = row ? product.id + ' · ' + platforms[row.platform].name + ' · ' + row.sku : product.id + ' · ' + product.spec;
+      const sku = row ? line(platforms[row.platform].name + ' · ' + row.sku, 'secondary-text sku') : '';
+      const detail = line(product.id + ' · ' + product.spec, 'secondary-text');
       const status = row ? '<span class="status batch-option-status' + (row.enabled ? '' : ' off') + '">' +
         (row.enabled ? '已启用' : '已停用') + '</span>' : '';
       return '<label class="catalog-option"><input type="checkbox" value="' + escapeHtml(key) + '"' +
         (batchDrafts.has(key) ? ' checked' : '') +
-        '><span class="catalog-copy">' + line(product.name, 'primary-text') + line(detail, 'secondary-text') +
+        '><span class="catalog-copy">' + line(product.name, 'primary-text') + sku + detail +
         '</span>' + status + '</label>';
     }
 

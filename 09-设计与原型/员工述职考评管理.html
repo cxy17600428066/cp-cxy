@@ -589,21 +589,21 @@
   .template-dialog {
     width: min(1400px,100% - 24px);
   }
-  .template-dialog[open] {
+  .template-dialog[open],.assignment-dialog[open] {
     display: flex;
     flex-direction: column;
     overflow: hidden;
   }
-  .template-form {
+  .template-form,.assignment-form {
     display: flex;
     flex-direction: column;
     min-height: 0;
   }
-  .template-content {
+  .template-content,.assignment-form>.dialog-body {
     overflow: auto;
     min-height: 0;
   }
-  .template-form .dialog-head,.template-form .dialog-actions {
+  :is(.template-form,.assignment-form) :is(.dialog-head,.dialog-actions) {
     flex: none;
   }
   .editor-toolbar {
@@ -1047,6 +1047,18 @@
   .reviewer-option strong {
     display: block;
   }
+  .assignment-picker-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+  .assignment-picker-toolbar .field {
+    flex: 1 0 min(100%,180px);
+  }
+  #assignment-empty {
+    margin-top: 8px;
+  }
   .evaluator-item .button {
     justify-self: start;
   }
@@ -1344,11 +1356,19 @@
   <footer class="dialog-actions"><button class="button" type="button" data-close>取消</button><button class="button primary" type="submit">保存员工</button></footer>
 </form></dialog>
 
-<dialog id="assignment-dialog" aria-labelledby="assignment-title"><form id="assignment-form">
+<dialog class="assignment-dialog" id="assignment-dialog" aria-labelledby="assignment-title"><form class="assignment-form" id="assignment-form">
   <header class="dialog-head"><h2 id="assignment-title">分配考评模板</h2><p class="hint" id="assignment-person"></p></header>
   <div class="dialog-body">
-    <div class="form-field" id="assignment-roster-field" hidden><label for="assignment-roster">被考评人</label><select class="field" id="assignment-roster" required></select></div>
-    <div class="form-field"><label for="assignment-template">考评模板</label><select class="field" id="assignment-template" required autofocus></select><p class="hint" id="assignment-preview"></p><button class="text-button" id="configure-assignment" type="button" hidden>配置该模板的考核人</button></div>
+    <div class="form-field"><label for="assignment-template">考评模板</label><select class="field" id="assignment-template" required autofocus aria-describedby="assignment-preview"></select><p class="hint" id="assignment-preview"></p><button class="text-button" id="configure-assignment" type="button" hidden>配置该模板的考核人</button></div>
+    <fieldset class="reviewer-picker" id="assignment-people" hidden>
+      <legend>被考评人（可多选）</legend>
+      <p class="hint" id="assignment-template-first">请先选择考评模板。</p>
+      <div id="assignment-picker" hidden>
+        <div class="assignment-picker-toolbar"><label class="sr" for="assignment-search">搜索被考评人</label><input class="field" id="assignment-search" type="search" placeholder="搜索姓名、部门或岗位" aria-controls="assignment-choices"><p class="hint" id="assignment-count" role="status"></p></div>
+        <div class="reviewer-choices" id="assignment-choices"></div>
+        <p class="hint" id="assignment-empty" role="status" hidden></p>
+      </div>
+    </fieldset>
     <div class="form-field"><label for="assignment-cycle">述职周期</label><input class="field" id="assignment-cycle" placeholder="如 2026 年度或 2026 年第四季度" maxlength="48" required aria-describedby="assignment-round assignment-hint"><p class="hint" id="assignment-round" role="status"></p><p class="hint" id="assignment-hint">同一周期可创建多轮考评。每轮独立保存模板、评分和评语。</p></div>
     <p class="error" id="assignment-error" role="alert" hidden></p>
   </div><footer class="dialog-actions"><button class="button" type="button" data-close>取消</button><button class="button primary" id="confirm-assignment" type="submit">确认分配</button></footer>
@@ -1475,7 +1495,7 @@
   let currentView = 'directory';
   let toastTimer;
   let personTarget = '';
-  let assignmentTarget = '';
+  let assignmentTargets = new Set();
   let assignmentRecordId = '';
   let assignmentPickPerson = false;
   let assignmentResume = null;

@@ -87,15 +87,6 @@
     .with-icon input { padding-left: 32px; }
     .filter-actions { display: flex; gap: 8px; }
     .btn-query { color: var(--blue-dark); border-color: #b8d1fa; background: #f3f7ff; }
-    .entry-panel { margin-bottom: 16px; padding: 12px 16px 16px; overflow: visible; }
-    .entry-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
-    .entry-head h2 { font-size: 15px; line-height: 22px; }
-    .entry-summary { color: var(--muted); font-size: 12px; }
-    .entry-head .text-btn { margin-left: auto; }
-    .entry-fields { display: grid; grid-template-columns: minmax(120px, 1.02fr) minmax(104px, .82fr) minmax(128px, 1.12fr) minmax(132px, 1.1fr) minmax(170px, 1.45fr) auto; gap: 12px; align-items: start; }
-    .entry-fields > .btn { margin-top: 26px; }
-    .entry-success { display: flex; align-items: center; gap: 6px; color: var(--green); margin-top: 10px; font-size: 13px; line-height: 20px; }
-    .entry-success:empty { display: none; }
     .product-picker { position: relative; }
     .product-menu { position: absolute; z-index: 1; inset: calc(100% + 5px) 0 auto auto; width: min(330px, calc(100vw - 64px)); min-width: 100%; border: 1px solid var(--control); border-radius: 6px; background: var(--white); box-shadow: 0 8px 22px #13223b22; }
     .product-options { max-height: 216px; overflow: auto; padding: 4px; }
@@ -264,33 +255,6 @@
           <button class="btn btn-primary" id="add" type="button" aria-controls="entry-panel" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>新增关联</button>
         </div>
         <div class="note"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><div><strong>导入匹配规则</strong>按客户、第三方平台和 SKU 编号匹配启用的关联。找不到关联时，需补充或启用关联后再导入。</div></div>
-        <section class="panel entry-panel" id="entry-panel" aria-labelledby="mapping-title" hidden>
-          <div class="entry-head">
-            <h2 id="mapping-title">新增关联</h2>
-            <span id="entry-summary" class="entry-summary" role="status"></span>
-            <button class="text-btn secondary" type="button" id="close-entry">关闭</button>
-          </div>
-          <form id="mapping-form" novalidate>
-            <div class="entry-fields">
-              <div class="field"><label for="customer"><span class="required" aria-hidden="true">*</span>客户</label><select id="customer" name="customer" required aria-describedby="customer-error"><option value="">选择客户</option></select><p class="field-error" id="customer-error" hidden></p></div>
-              <div class="field"><label for="platform"><span class="required" aria-hidden="true">*</span>第三方平台</label><select id="platform" name="platform" required aria-describedby="platform-error"><option value="">选择平台</option></select><p class="field-error" id="platform-error" hidden></p></div>
-              <div class="field"><label for="sku"><span class="required" aria-hidden="true">*</span>第三方 SKU 编号</label><input id="sku" name="sku" required maxlength="100" autocomplete="off" spellcheck="false" placeholder="输入 SKU 编号" aria-describedby="sku-error"><p class="field-error" id="sku-error" hidden></p></div>
-              <div class="field"><label for="external-name">第三方商品名称<span class="optional">选填</span></label><input id="external-name" name="externalName" maxlength="100" placeholder="输入第三方商品名称"></div>
-              <div class="field product-field">
-                <label for="catalog-search"><span class="required" aria-hidden="true">*</span>系统商品</label>
-                <div class="with-icon product-picker">
-                  <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
-                  <input id="catalog-search" type="search" role="combobox" required autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-controls="product-options" aria-describedby="product-error" placeholder="搜索名称、编码或规格">
-                  <div class="product-menu" id="product-menu" hidden><div class="product-options" id="product-options" role="listbox" aria-label="系统商品"></div><p id="product-empty" class="product-empty" role="status" hidden>未找到商品，请更换搜索词。</p></div>
-                </div>
-                <p class="field-error" id="product-error" hidden></p>
-              </div>
-              <button class="btn btn-primary" id="save-entry" type="submit">保存并继续</button>
-            </div>
-            <p class="form-error" id="save-error" role="alert" hidden></p>
-            <div class="entry-success" id="entry-success" role="status"></div>
-          </form>
-        </section>
         <section class="panel" aria-labelledby="list-title">
           <form class="filters" id="filters" role="search" aria-label="筛选商品关联">
             <div class="field"><label for="filter-customer">客户</label><select id="filter-customer" name="customer"><option value="">全部客户</option></select></div>
@@ -366,18 +330,12 @@
     });
     const filterForm = $('filters');
     const mappingForm = $('mapping-form');
-    const entryPanel = $('entry-panel');
-    const productInput = $('catalog-search');
-    const productMenu = $('product-menu');
-    const productOptions = $('product-options');
     const statusDialog = $('status-dialog');
     const noFilters = { customer: '', platform: '', status: '', keyword: '' };
     let mappings = readMappings();
     let filters = { ...noFilters };
     let page = 1;
     let editingRow = null;
-    let selectedProduct = '';
-    let activeProductIndex = -1;
     let pendingDisable = null;
     let toastTimer;
 
@@ -441,7 +399,6 @@
       }
       for (const [id, platform] of Object.entries(platforms)) {
         $('filter-platform').add(new Option(platform.name, id));
-        $('platform').add(new Option(platform.name, id));
       }
     }
 
@@ -530,16 +487,6 @@
       applyFilters();
     }
 
-    function fieldError(name, message = '') {
-      const control = $(name === 'product' ? 'catalog-search' : name);
-      const error = $(name + '-error');
-      error.textContent = message;
-      error.hidden = !message;
-      if (message) control.setAttribute('aria-invalid', 'true');
-      else control.removeAttribute('aria-invalid');
-      return control;
-    }
-
     function showError(id, message = '') {
       $(id).textContent = message;
       $(id).hidden = !message;
@@ -563,175 +510,6 @@
       const rows = mappings.filter(row => row.customer === customer);
       const productCount = new Set(rows.map(row => row.product)).size;
       $('entry-summary').textContent = customer ? '已关联 ' + productCount + ' 个商品 · ' + rows.length + ' 条关联' : '';
-    }
-
-    function closeProductMenu() {
-      productMenu.hidden = true;
-      activeProductIndex = -1;
-      productInput.setAttribute('aria-expanded', 'false');
-      productInput.removeAttribute('aria-activedescendant');
-    }
-
-    function showProducts() {
-      const term = selectedProduct ? '' : productInput.value.trim().toLowerCase();
-      const options = products.filter(product =>
-        [product.name, product.id, product.spec].some(value => value.toLowerCase().includes(term))
-      );
-      productOptions.innerHTML = options.map(product =>
-        '<div class="product-option" role="option" aria-selected="false" id="product-option-' + product.id + '" data-product="' + product.id + '">' +
-          line(product.name, 'primary-text') + line(product.id + ' · ' + product.spec, 'secondary-text') + '</div>'
-      ).join('');
-      $('product-empty').hidden = options.length > 0;
-      productOptions.scrollTop = 0;
-      productMenu.hidden = false;
-      productInput.setAttribute('aria-expanded', 'true');
-      productInput.removeAttribute('aria-activedescendant');
-      activeProductIndex = -1;
-    }
-
-    function setProduct(id) {
-      selectedProduct = id;
-      const product = productById.get(id);
-      productInput.value = product ? product.name + ' · ' + product.id : '';
-      productInput.title = product ? productInput.value + ' · ' + product.spec : '';
-      fieldError('product');
-      closeProductMenu();
-    }
-
-    function handleProductKey(event) {
-      if (event.isComposing) return;
-      if (event.key === 'Escape' && !productMenu.hidden) {
-        event.preventDefault();
-        closeProductMenu();
-      }
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        event.preventDefault();
-        if (productMenu.hidden) showProducts();
-        const options = productOptions.children;
-        if (!options.length) return;
-        const step = event.key === 'ArrowDown' ? 1 : -1;
-        const previous = options[activeProductIndex];
-        if (previous) previous.setAttribute('aria-selected', 'false');
-        activeProductIndex = activeProductIndex < 0 && step < 0
-          ? options.length - 1
-          : Math.max(0, Math.min(options.length - 1, activeProductIndex + step));
-        const option = options[activeProductIndex];
-        option.setAttribute('aria-selected', 'true');
-        productInput.setAttribute('aria-activedescendant', option.id);
-        option.scrollIntoView({ block: 'nearest' });
-      }
-      if (event.key === 'Enter' && !productMenu.hidden) {
-        event.preventDefault();
-        const options = productOptions.children;
-        const option = options[activeProductIndex] || (options.length === 1 ? options[0] : null);
-        if (option) setProduct(option.dataset.product);
-      }
-    }
-
-    function clearEntryErrors() {
-      for (const name of ['customer', 'platform', 'sku', 'product']) fieldError(name);
-      showError('save-error');
-      $('entry-success').textContent = '';
-    }
-
-    function hasUnsavedMapping() {
-      if (!editingRow) return Boolean($('sku').value || $('external-name').value || productInput.value);
-      return $('customer').value !== editingRow.customer || $('platform').value !== editingRow.platform ||
-        $('sku').value !== editingRow.sku || $('external-name').value !== editingRow.externalName ||
-        selectedProduct !== editingRow.product;
-    }
-
-    function openMapping(row = null) {
-      if (!entryPanel.hidden) {
-        if (row?.id === editingRow?.id) {
-          $('sku').focus();
-          return;
-        }
-        if (hasUnsavedMapping() && !window.confirm('当前关联还未保存。确定切换吗？')) return;
-      }
-      editingRow = row;
-      mappingForm.reset();
-      clearEntryErrors();
-      $('customer').value = row?.customer ?? filters.customer;
-      $('platform').value = row?.platform ?? filters.platform;
-      $('sku').value = row?.sku ?? '';
-      $('external-name').value = row?.externalName ?? '';
-      setProduct(row?.product ?? '');
-      $('mapping-title').textContent = row ? '编辑关联' : '新增关联';
-      $('close-entry').textContent = row ? '取消' : '关闭';
-      $('save-entry').textContent = row ? '保存修改' : '保存并继续';
-      entryPanel.hidden = false;
-      $('add').setAttribute('aria-expanded', 'true');
-      updateCustomerSummary();
-      const next = !$('customer').value ? 'customer' : !$('platform').value ? 'platform' : 'sku';
-      $(next).focus();
-    }
-
-    function closeMapping() {
-      const originalId = editingRow?.id;
-      editingRow = null;
-      closeProductMenu();
-      entryPanel.hidden = true;
-      $('add').setAttribute('aria-expanded', 'false');
-      if (originalId) focusRowAction(originalId, 'edit');
-      else $('add').focus();
-    }
-
-    function submitMapping(event) {
-      event.preventDefault();
-      showError('save-error');
-      $('entry-success').textContent = '';
-      const customer = $('customer').value;
-      const platform = $('platform').value;
-      const sku = $('sku').value.trim();
-      const externalName = $('external-name').value.trim();
-      const current = editingRow && mappings.find(row => row.id === editingRow.id);
-      if (editingRow && current?.updated !== editingRow.updated) {
-        showError('save-error', '这条关联已更新。请关闭后重新打开，再保存修改。');
-        return;
-      }
-      const duplicate = customer && platform && sku && mappings.some(row =>
-        row.id !== editingRow?.id && row.customer === customer && row.platform === platform && row.sku === sku
-      );
-      const errors = {
-        customer: customer ? '' : '请选择客户。',
-        platform: platform ? '' : '请选择第三方平台。',
-        sku: !sku ? '请输入 SKU 编号。' : duplicate ? '该客户在此平台已绑定此 SKU。' : '',
-        product: selectedProduct ? '' : '请从搜索结果中选择系统商品。'
-      };
-      let firstError;
-      for (const [name, message] of Object.entries(errors)) {
-        const control = fieldError(name, message);
-        if (message && !firstError) firstError = control;
-      }
-      if (firstError) {
-        firstError.focus();
-        return;
-      }
-      const row = {
-        id: current?.id ?? 'mapping-' + crypto.randomUUID(), customer, platform, sku, externalName,
-        product: selectedProduct, enabled: current?.enabled ?? true, updated: new Date().toISOString()
-      };
-      const next = current ? mappings.map(item => item.id === row.id ? row : item) : [row, ...mappings];
-      if (!saveMappings(next)) {
-        showError('save-error', '无法保存到当前浏览器。请检查本地存储设置后重试，已填写的内容会保留。');
-        return;
-      }
-      page = 1;
-      renderRows();
-      const visible = filteredMappings().some(item => item.id === row.id);
-      const filterHint = visible ? '' : '清除列表筛选后可查看。';
-      if (current) {
-        closeMapping();
-        notify('关联已更新。' + filterHint);
-        return;
-      }
-      $('sku').value = '';
-      $('external-name').value = '';
-      setProduct('');
-      updateCustomerSummary();
-      $('entry-success').innerHTML = icon('check') + '<span>已绑定 SKU ' + escapeHtml(sku) + '。可继续录入下一条。' + filterHint + '</span>';
-      $('sku').focus();
     }
 
     function changeStatus(id, enabled) {
@@ -793,37 +571,6 @@
       $('pages').querySelector('[aria-current="page"]')?.focus();
     });
     $('rows').addEventListener('click', handleRowAction);
-    $('add').addEventListener('click', () => openMapping());
-    $('close-entry').addEventListener('click', closeMapping);
-    for (const name of ['customer', 'platform', 'sku']) {
-      $(name).addEventListener('input', () => {
-        fieldError(name);
-        if (name !== 'sku') fieldError('sku');
-        if (name === 'customer') updateCustomerSummary();
-      });
-    }
-    productInput.addEventListener('input', () => {
-      selectedProduct = '';
-      productInput.title = '';
-      fieldError('product');
-      showProducts();
-    });
-    productInput.addEventListener('click', () => {
-      if (productMenu.hidden) showProducts();
-    });
-    productInput.addEventListener('focus', () => {
-      if (!selectedProduct) showProducts();
-    });
-    productInput.addEventListener('blur', closeProductMenu);
-    productInput.addEventListener('keydown', handleProductKey);
-    productOptions.addEventListener('mousedown', event => {
-      if (event.target.closest('[data-product]')) event.preventDefault();
-    });
-    productOptions.addEventListener('click', event => {
-      const option = event.target.closest('[data-product]');
-      if (option) setProduct(option.dataset.product);
-    });
-    mappingForm.addEventListener('submit', submitMapping);
     $('close-status').addEventListener('click', () => statusDialog.close());
     $('cancel-status').addEventListener('click', () => statusDialog.close());
     $('confirm-status').addEventListener('click', () => changeStatus(pendingDisable, false));

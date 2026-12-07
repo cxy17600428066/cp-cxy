@@ -2438,30 +2438,39 @@
     }
   });
 
-  $('assignment-roster').addEventListener('change', event => {
-    assignmentTarget = event.target.value;
-    updateAssignmentPerson();
+  $('assignment-search').addEventListener('input', renderAssignmentPeople);
+  $('assignment-search').addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.isComposing) event.preventDefault();
   });
-
-  $('assignment-template').addEventListener('change', updateAssignmentPreview);
-  $('assignment-cycle').addEventListener('input', () => {
-    updateAssignmentRound();
-    setMessage('assignment-error', '');
+  $('assignment-choices').addEventListener('change', event => {
+    const { checked, value } = event.target;
+    if (checked) assignmentTargets.add(value);
+    else assignmentTargets.delete(value);
+    updateAssignmentStatus();
   });
+  $('assignment-template').addEventListener('change', updateAssignmentStatus);
+  $('assignment-cycle').addEventListener('input', updateAssignmentStatus);
   $('configure-assignment').addEventListener('click', () => {
     const template = database.templates.find(item => item.id === $('assignment-template').value);
     if (!template) return;
-    assignmentResume = { personId: assignmentTarget, templateId: template.id, cycle: $('assignment-cycle').value, recordId: assignmentRecordId, pickPerson: assignmentPickPerson };
+    assignmentResume = {
+      personId: assignmentPickPerson ? '' : [...assignmentTargets][0],
+      selectedIds: [...assignmentTargets],
+      query: $('assignment-search').value,
+      templateId: template.id,
+      cycle: $('assignment-cycle').value,
+      recordId: assignmentRecordId
+    };
     $('assignment-dialog').close();
     openTemplate(template);
     $('template-reviewer-search').focus();
   });
   $('template-dialog').addEventListener('close', () => {
     if (!assignmentResume) return;
-    const { personId, templateId, cycle, recordId, pickPerson } = assignmentResume;
+    const { personId, ...options } = assignmentResume;
     assignmentResume = null;
     const person = database.people.find(item => item.id === personId);
-    if (person || pickPerson) openAssignment(person, templateId, cycle, recordId, pickPerson);
+    if (person || !personId) openAssignment({ ...options, person });
   });
   $('assignment-form').addEventListener('submit', event => {
     event.preventDefault();
@@ -2470,25 +2479,33 @@
       setMessage('assignment-error', '请填写述职周期。');
       return;
     }
-    let assessmentId;
-    let savedRound;
+    const personIds = [...assignmentTargets];
+    if (!personIds.length) {
+      setMessage('assignment-error', '请至少选择一位被考评人。');
+      return;
+    }
+    const created = [];
     try {
       commit(latest => {
         const template = latest.templates.find(item => item.id === $('assignment-template').value);
-        if (!template || !latest.people.some(item => item.id === assignmentTarget)) throw new RangeError('员工或模板已更新，请重新选择。');
+        const availableIds = new Set(latest.people.map(person => person.id));
+        if (!template || personIds.some(id => !availableIds.has(id))) throw new RangeError('员工或模板已更新。请重新打开新建考评，核对后再创建。');
         const reviewers = configuredReviewers(template, latest.people).map(person => ({ personId: person.id, role: person.position, name: person.name }));
         if (!reviewers.length) throw new RangeError('请先为模板配置考核人。');
         if (assignmentRecordId) {
-          const index = latest.assessments.findIndex(item => item.id === assignmentRecordId && item.personId === assignmentTarget);
+          const index = latest.assessments.findIndex(item => item.id === assignmentRecordId && item.personId === personIds[0]);
           const existing = latest.assessments[index];
           if (!existing || hasReviewContent(existing)) throw new RangeError('这轮考评已更新，保留当时的模板。可继续评分或新建下一轮。');
-          assessmentId = existing.id;
-          savedRound = existing.round ?? 1;
-          latest.assessments[index] = newAssessment(assessmentId, assignmentTarget, existing.cycle, template, reviewers, savedRound);
+          const record = newAssessment(existing.id, existing.personId, existing.cycle, template, reviewers, existing.round ?? 1);
+          latest.assessments[index] = record;
+          created.push(record);
         } else {
-          assessmentId = crypto.randomUUID();
-          savedRound = nextRound(latest.assessments, assignmentTarget, cycle);
-          latest.assessments.push(newAssessment(assessmentId, assignmentTarget, cycle, template, reviewers, savedRound));
+          for (const personId of personIds) {
+            const round = nextRound(latest.assessments, personId, cycle);
+            const record = newAssessment(crypto.randomUUID(), personId, cycle, template, reviewers, round);
+            latest.assessments.push(record);
+            created.push(record);
+          }
         }
       });
     } catch (error) {
@@ -2497,10 +2514,17 @@
     }
     $('assignment-dialog').close();
     renderDirectory();
-    const score = Array.from($('people-rows').querySelectorAll('[data-score]')).find(button => button.dataset.score === assessmentId);
-    if (currentView === 'directory' && score) score.focus();
-    else enterHrReview(assessmentId);
-    toast(assignmentRecordId ? '本轮考评模板已调整' : `${roundLabel(savedRound)}考评已创建，可进入评分`);
+    const ids = new Set(created.map(record => record.id));
+    const visible = Array.from($('people-rows').querySelectorAll('[data-score]')).filter(button => ids.has(button.dataset.score));
+    if (currentView === 'directory' && (assignmentPickPerson || visible.length)) {
+      (visible[0] || $('create-assessment')).focus();
+    } else {
+      enterHrReview(created[0].id);
+    }
+    const filteredHint = assignmentPickPerson && visible.length < created.length ? '，清除筛选可查看全部' : '';
+    toast(assignmentRecordId ? '本轮考评模板已调整'
+      : assignmentPickPerson ? `已创建 ${created.length} 条考评记录${filteredHint}`
+      : `${roundLabel(created[0].round)}考评已创建，可进入评分`);
   });
 
   $('template-rows').addEventListener('input', event => {
@@ -2662,14 +2686,14 @@
         return;
       }
       const person = database.people.find(item => item.id === record.personId);
-      if (person) openAssignment(person, record.template.id, record.cycle, record.id);
+      if (person) openAssignment({ person, templateId: record.template.id, cycle: record.cycle, recordId: record.id });
     }
   });
   $('history-create').addEventListener('click', event => {
     $('history-dialog').close();
     if (currentView === 'review' && !saveReview(true)) return;
     const person = database.people.find(item => item.id === event.currentTarget.dataset.personId);
-    if (person) openAssignment(person);
+    if (person) openAssignment({ person });
   });
   $('history-reviewer').addEventListener('change', renderHistoryReview);
   document.querySelectorAll('[data-history-tab]').forEach(button => button.addEventListener('click', () => showHistoryTab(button.dataset.historyTab)));

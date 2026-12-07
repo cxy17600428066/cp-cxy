@@ -39,7 +39,6 @@ h1{font-size:clamp(26px,3vw,38px);line-height:1.22;font-weight:750;scroll-margin
 .muted{color:var(--muted)}
 .heading p{margin-top:8px;color:#e0e7fb;font-size:16px;overflow-wrap:anywhere}
 .hero-context{flex:none;padding:10px 14px;border:1px solid #ffffff52;border-radius:10px;background:#252656cd;color:#e0e7fb}
-.hero-context strong{display:block;margin-top:3px;font-size:20px;line-height:1.3;color:#fff}
 .hero-context select{display:block;width:100%;max-width:330px;margin-top:5px}
 .heading.compact{min-height:0;padding:16px 0;background:none;color:var(--ink);border-radius:0}
 .heading.compact::before{display:none}
@@ -116,7 +115,6 @@ tbody tr:hover{background:#f9faff}
 .notice{border:1px solid #d6dcf7;background:#f1f2ff;border-radius:8px;color:#3b4885;padding:10px 12px;margin-bottom:12px}
 .notice:empty{display:none}
 .notice.error{border-color:#efcccc;background:#fff3f3;color:var(--bad)}
-.explain{margin-top:12px;color:var(--muted);font-size:12px}
 .rule-footer{display:grid;gap:6px}
 dialog{width:min(720px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:0;border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 64px #17243e35;color:var(--ink)}
 dialog::backdrop{background:#121c35a8}
@@ -394,9 +392,10 @@ function saveActivity(data, fields, existingId) {
   const existing = existingId && activityById(data, existingId);
   if (existing) {
     requireThat(existing.status === '草稿', '只有草稿可修改。');
-    requireThat(existing.org === values.org || !data.transfers.some(item => item.activity === existingId && ['待审批', '已调入'].includes(item.status)),
-      '此活动已有调拨单，请先撤回或退回专项额度再修改执行组织。');
-    if (existing.org !== values.org) Object.assign(existing, { regional: null, regionalNote: '' });
+    const fundingChanged = existing.org !== values.org || existing.purpose !== values.purpose;
+    requireThat(!fundingChanged || !data.transfers.some(item => item.activity === existingId && ['待审批', '已调入'].includes(item.status)),
+      '此活动已有调拨单。更改执行组织或用途前，请先结清原专项并另行申请。');
+    if (fundingChanged) Object.assign(existing, { regional: null, regionalNote: '', regionalAt: null });
     Object.assign(existing, values);
     return existing.id;
   }
@@ -876,6 +875,7 @@ function orderDetail(id) {
       '待核对' + (order.requestedOrg ? ' · 原填 ' + orgPath(order.requestedOrg) : '')],
     ['订单确认时间', order.confirmedAt ? shanghaiDay(order.confirmedAt) + ' ' + entryTime(order.confirmedAt).slice(-5) : '待补录'],
     ['规则快照', order.rates ? order.rule + ' · 省区 / 大区 / 中心 / 公司 ' + order.rates.map(pct).join(' / ') : '待核对'],
+    ...(order.ruleDate ? [['规则生效日期', order.ruleDate]] : []),
     ['计提基数净额', cash(net)], ['资金池净贡献', cash(contributions)]
   ]) + (issues.length ? detailsTitle('异常核对记录') + table(['事项', '原因', '处理角色', '状态及说明', '操作'], issues) : '') +
     detailsTitle('批次计提与冲回') + table(['事件', '业务单号', '#计提基数', '#省区', '#大区', '#中心', '#公司', '记账时间'], rows,
@@ -956,7 +956,7 @@ function activityDetail(id) {
     '</td>' + moneyCell(source.amount) + moneyCell(source.used || 0)));
   const adjusted = activity.regional && isDraft && plan.regional < Math.min(activity.regional, activity.amount - plan.own);
   const notice = plan.gap
-    ? '<div class="notice">当前预算缺口 <strong>' + cash(plan.gap) + '</strong>。' +
+    ? '<div class="notice">当前未覆盖预算 <strong>' + cash(plan.gap) + '</strong>。' +
       (pendingTransfer ? '已提交公司调拨，请在调拨审批通过后复查。' : orphan ? '请选择实际执行的大区或省区后申请公司补拨。'
         : plan.needsRegion ? '请大区负责人确认应承担的自有预算。' : '可向公司申请补足剩余缺口。') + '</div>'
     : '';

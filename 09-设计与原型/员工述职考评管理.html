@@ -1933,6 +1933,23 @@
       ? '含示例员工。考评保存在当前浏览器。' : '考评保存在当前浏览器。';
   }
 
+  function confirmAssessmentAction(id, deleting) {
+    const record = database.assessments.find(item => item.id === id);
+    if (!record || Boolean(record.cancelledAt) !== deleting) return;
+    const person = database.people.find(item => item.id === record.personId);
+    const form = $('assessment-action-form');
+    form.dataset.recordId = id;
+    form.dataset.operation = deleting ? 'delete' : 'cancel';
+    $('assessment-action-title').textContent = deleting ? '删除考评记录' : '取消绩效';
+    $('assessment-action-target').textContent = `${person.name} · ${assessmentLabel(record)} · ${record.template.name}`;
+    $('assessment-action-message').textContent = deleting
+      ? '这条考评记录及其中的评分、评语和加减分信息将永久删除。'
+      : '取消后将停止评分，并从评级统计中剔除。人事仍可查看原有评分和评语，也可删除这条记录。';
+    $('confirm-assessment-action').textContent = deleting ? '确认删除' : '确认取消绩效';
+    setMessage('assessment-action-error', '');
+    $('assessment-action-dialog').showModal();
+  }
+
   function clearFilters() {
     $('search-name').value = '';
     $('filter-department').value = '';
@@ -2586,7 +2603,8 @@
         if (assignmentRecordId) {
           const index = latest.assessments.findIndex(item => item.id === assignmentRecordId && item.personId === personIds[0]);
           const existing = latest.assessments[index];
-          if (!existing || hasReviewContent(existing)) throw new RangeError('这轮考评已更新，保留当时的模板。可继续评分或新建下一轮。');
+          if (!existing || existing.cancelledAt) throw new RangeError('这轮考评已取消或删除，可新建一轮考评。');
+          if (hasReviewContent(existing)) throw new RangeError('这轮考评已更新，保留当时的模板。可继续评分或新建下一轮。');
           const record = newAssessment(existing.id, existing.personId, existing.cycle, template, reviewers, existing.round ?? 1);
           latest.assessments[index] = record;
           created.push(record);
@@ -2704,10 +2722,11 @@
   $('people-rows').addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button) return;
-    const { person, score, history, details } = button.dataset;
+    const { person, score, history, details, cancelAssessment, deleteAssessment } = button.dataset;
     if (person) openPerson(database.people.find(item => item.id === person));
     if (history) openHistory(history);
     if (score) enterHrReview(score);
+    if (cancelAssessment || deleteAssessment) confirmAssessmentAction(cancelAssessment || deleteAssessment, Boolean(deleteAssessment));
     if (details) {
       const record = database.assessments.find(item => item.id === details);
       if (!record) return;
@@ -2715,6 +2734,38 @@
       const detail = Array.from($('history-list').querySelectorAll('[data-history-details]')).find(item => item.dataset.historyDetails === details);
       if (detail) openHistoryDetail(detail);
     }
+  });
+  $('assessment-action-form').addEventListener('submit', event => {
+    event.preventDefault();
+    if (currentView !== 'directory' || !$('assessment-action-dialog').open) return;
+    const { recordId, operation } = event.currentTarget.dataset;
+    const deleting = operation === 'delete';
+    const visibleIds = Array.from($('people-rows').rows, row => row.dataset.assessmentId);
+    const visibleIndex = visibleIds.indexOf(recordId);
+    try {
+      commit(latest => {
+        const index = latest.assessments.findIndex(item => item.id === recordId);
+        const record = latest.assessments[index];
+        if (!record) throw new RangeError('这条考评已删除，请关闭弹窗后查看列表。');
+        if (deleting) {
+          if (!record.cancelledAt) throw new RangeError('请先取消绩效，再删除记录。');
+          latest.assessments.splice(index, 1);
+        } else {
+          if (record.cancelledAt) throw new RangeError('这条考评已取消，请关闭弹窗后查看列表。');
+          record.cancelledAt = new Date().toISOString();
+        }
+      });
+    } catch (error) {
+      setMessage('assessment-action-error', error instanceof RangeError ? error.message
+        : '操作未保存，记录仍保留。请检查浏览器存储设置后重试。');
+      return;
+    }
+    $('assessment-action-dialog').close();
+    renderDirectory();
+    const focusId = deleting ? visibleIds[visibleIndex + 1] || visibleIds[visibleIndex - 1] : recordId;
+    const focusButton = Array.from($('people-rows').querySelectorAll('[data-details]')).find(item => item.dataset.details === focusId);
+    (focusButton || $('create-assessment')).focus();
+    toast(deleting ? '考评记录已删除' : '绩效已取消，可在操作栏删除记录');
   });
   document.querySelectorAll('[data-directory]').forEach(button => button.addEventListener('click', () => showView(currentView === 'review' && reviewEvaluatorId ? 'evaluator' : 'directory')));
   document.querySelectorAll('[data-role]').forEach(button => button.addEventListener('click', () => showView(button.dataset.role === 'hr' ? 'directory' : button.dataset.role)));
@@ -2727,8 +2778,7 @@
   $('review-cycle').addEventListener('change', event => {
     if (reviewEvaluatorId) return;
     const id = event.target.value;
-    if (saveReview(true)) openReview(id);
-    else event.target.value = reviewDraft.id;
+    if (!saveReview(true) || !openReview(id)) event.target.value = reviewDraft.id;
   });
   $('reviewer-choice').addEventListener('change', event => {
     if (reviewEvaluatorId) return;
@@ -2772,8 +2822,8 @@
       $('history-dialog').close();
       if (currentView === 'review' && !saveReview(true)) return;
       const record = database.assessments.find(item => item.id === historyTemplate);
-      if (!record || hasReviewContent(record)) {
-        toast('这轮考评已有评分或评语，保留原模板');
+      if (!record || record.cancelledAt || hasReviewContent(record)) {
+        toast(unavailableReviewMessage(record) || '这轮考评已有评分或评语，保留原模板');
         return;
       }
       const person = database.people.find(item => item.id === record.personId);
@@ -2802,6 +2852,27 @@
     if (!button || !evaluatorId) return;
     reviewTab = 'scoring';
     if (openReview(button.dataset.evaluatorAssessment, evaluatorId)) showView('review');
+  });
+  window.addEventListener('storage', event => {
+    if (event.key !== storageKey) return;
+    let latest;
+    try {
+      latest = readDatabase();
+    } catch {
+      return;
+    }
+    const records = new Map(latest.assessments.map(record => [record.id, record]));
+    const changed = database.assessments.some(record => !records.has(record.id)
+      || Boolean(records.get(record.id).cancelledAt) !== Boolean(record.cancelledAt));
+    if (!changed) return;
+    database = latest;
+    if (currentView === 'review') {
+      const unavailable = unavailableReviewMessage(records.get(reviewDraft.id));
+      if (unavailable) closeReviewForEditing(unavailable);
+    }
+    if (currentView === 'directory' && !document.querySelector('dialog[open]')) renderDirectory();
+    if (currentView === 'evaluator') renderEvaluator();
+    if (currentView === 'employee') renderEmployee();
   });
   window.addEventListener('beforeunload', event => {
     if (hasReviewChanges()) {
@@ -2836,7 +2907,7 @@
   }
 
   $('export-review').addEventListener('click', () => {
-    if (reviewEvaluatorId) return;
+    if (reviewEvaluatorId || reviewClosed) return;
     setMessage('review-error', '');
     try {
       const assessment = reviewDraft;

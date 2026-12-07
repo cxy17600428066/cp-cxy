@@ -1274,7 +1274,7 @@
           <div class="form-field reason-field"><label for="review-adjustment-reason">加减分原因</label><textarea class="field" id="review-adjustment-reason" placeholder="有加减分时必填" aria-describedby="review-reason-error"></textarea><p class="error" id="review-reason-error" aria-live="polite" hidden></p></div>
           <div><p class="hint">最终得分</p><p class="review-total-value weighted" id="reviewer-total"></p><p class="hint" id="reviewer-grade"></p></div>
         </div>
-        <details class="legacy-adjustments" id="review-legacy-adjustments" hidden><summary>查看原分项加减分记录</summary><p class="hint">原分项加减分已留存，总分按下方或上方「总分加／减分」重新计算。</p><ul></ul></details>
+        <details class="legacy-adjustments" id="review-legacy-adjustments" hidden><summary>查看原分项加减分记录</summary><p class="hint">如需沿用原分项加减分，请在总分区重新填写。</p><ul></ul></details>
       </section>
       <div class="scroll" id="summary-scroll" tabindex="0" role="region" aria-label="评委汇总表，可横向滚动" hidden><table class="summary-table" id="review-summary-table"><thead id="summary-head"></thead><tbody id="summary-rows"></tbody><tfoot id="summary-foot"></tfoot></table></div>
       <footer class="panel-foot"><p class="hint" id="score-progress"></p><p class="hint" id="review-save-state" role="status"></p><p class="error" id="review-error" role="alert" hidden></p></footer>
@@ -1518,8 +1518,8 @@
       reviewers: reviewers.map(reviewer => ({
         ...reviewer,
         scores: template.dimensions.map(() => ''),
-        adjustments: template.dimensions.map(() => ''),
-        adjustmentReasons: template.dimensions.map(() => ''),
+        totalAdjustment: '',
+        totalAdjustmentReason: '',
         comments: template.dimensions.map(() => '')
       }))
     };
@@ -1580,20 +1580,18 @@
     return score <= 100 ? score : null;
   }
 
-  function reviewItem(reviewer, index) {
-    const baseText = reviewer.scores[index];
-    const base = scoreNumber(baseText);
-    const adjustmentText = (reviewer.adjustments?.[index] ?? '').normalize('NFKC').trim().replace(/^−/, '-');
+  function adjustedTotal(reviewer, baseTotal) {
+    const adjustmentText = (reviewer.totalAdjustment ?? '').normalize('NFKC').trim().replace(/^−/, '-');
     const adjustment = /^[+-]?\d{1,3}$/.test(adjustmentText) && Math.abs(Number(adjustmentText)) <= 100
       ? Number(adjustmentText) : null;
-    const reason = (reviewer.adjustmentReasons?.[index] ?? '').trim();
-    const adjusted = base === null ? null : base + (adjustment ?? 0);
-    const errors = {};
-    if (base === null && (baseText.trim() || adjustment)) errors.scores = '请输入 0–100 的整数';
-    if (adjustment === null && adjustmentText) errors.adjustments = '请输入 −100 到 100 的整数';
-    else if (adjusted !== null && (adjusted < 0 || adjusted > 100)) errors.adjustments = '调整后须为 0–100 分';
-    if (adjustment && !reason) errors.adjustmentReasons = '请填写加减分原因';
-    return { base, adjustment, reason, score: Object.keys(errors).length ? null : adjusted, errors };
+    const reason = (reviewer.totalAdjustmentReason ?? '').trim();
+    const adjusted = baseTotal === null ? null : baseTotal + (adjustment ?? 0) * 10000;
+    let adjustmentError = '';
+    if (adjustment === null && adjustmentText) adjustmentError = '请输入 −100 到 100 的整数';
+    else if (adjustment && baseTotal === null) adjustmentError = '请先填写评分，生成加权总分';
+    else if (adjusted !== null && (adjusted < 0 || adjusted > 1000000)) adjustmentError = '最终得分须在 0–100 分之间';
+    const reasonError = adjustment && !reason ? '请填写加减分原因' : '';
+    return { adjustment, reason, adjustmentError, reasonError, total: adjustmentError || reasonError ? null : adjusted };
   }
 
   function grade(units, count = 1) {
@@ -1607,27 +1605,32 @@
   function rollup(assessment) {
     const weights = assessment.template.dimensions.map(dimension => weightUnits(dimension.weight));
     const reviews = assessment.reviewers.map(reviewer => {
-      const items = weights.map((_, index) => reviewItem(reviewer, index));
-      const scores = items.map(item => item.score);
+      const scores = reviewer.scores.map(scoreNumber);
       const weighted = scores.map((score, index) => score === null ? null : score * weights[index]);
       const filled = scores.filter(score => score !== null).length;
-      const invalid = items.filter(item => Object.keys(item.errors).length).length;
-      const total = filled ? weighted.reduce((sum, value) => sum + (value ?? 0), 0) : null;
-      return { items, scores, weighted, filled, invalid, total, grade: grade(total) };
+      const invalidScores = reviewer.scores.filter((score, index) => score.trim() && scores[index] === null).length;
+      const baseTotal = filled ? weighted.reduce((sum, value) => sum + (value ?? 0), 0) : null;
+      const result = adjustedTotal(reviewer, baseTotal);
+      const invalid = invalidScores + Number(Boolean(result.adjustmentError || result.reasonError));
+      return { scores, weighted, filled, invalid, baseTotal, ...result, grade: grade(result.total) };
     });
-    const rated = reviews.filter(reviewer => reviewer.filled);
+    const rated = reviews.filter(reviewer => reviewer.total !== null);
     const sum = rated.reduce((total, reviewer) => total + reviewer.total, 0);
-    const filled = rated.reduce((total, reviewer) => total + reviewer.filled, 0);
+    const filled = reviews.reduce((total, reviewer) => total + reviewer.filled, 0);
     const invalid = reviews.reduce((total, reviewer) => total + reviewer.invalid, 0);
     const means = weights.map((_, index) => {
       const scores = reviews.map(reviewer => reviewer.scores[index]).filter(score => score !== null);
       return scores.length ? scores.reduce((total, score) => total + score, 0) / scores.length : null;
     });
-    const state = !filled ? ['待评分', 'assigned'] : filled < weights.length * reviews.length ? ['评分中', 'progress'] : ['已完成', 'complete'];
+    const state = !filled ? ['待评分', 'assigned']
+      : invalid || filled < weights.length * reviews.length ? ['评分中', 'progress'] : ['已完成', 'complete'];
     return { reviews, rated: rated.length, filled, invalid, means, mean: rated.length ? sum / rated.length / 10000 : null, grade: grade(sum, rated.length), state };
   }
 
   const format = value => value === null ? '—' : oneDecimal.format(value);
+  const formatUnits = units => format(units === null ? null : units / 10000);
+  const signedAdjustment = (result, reviewer) => result.adjustment > 0 ? `+${result.adjustment}`
+    : result.adjustment ?? (reviewer.totalAdjustment?.trim() || '—');
   const latestFor = personId => database.assessments.findLast(item => item.personId === personId);
   const recordsFor = personId => database.assessments.filter(item => item.personId === personId).slice().reverse();
   const tag = (text, state = '') => node('span', text, `tag ${state}`.trim());
@@ -1647,6 +1650,7 @@
   function hasReviewContent(record) {
     return record.reviewers.some(reviewer => [
       reviewer.personId ? '' : reviewer.name, ...reviewer.scores, ...reviewer.comments,
+      reviewer.totalAdjustment ?? '', reviewer.totalAdjustmentReason ?? '',
       ...(reviewer.adjustments ?? []), ...(reviewer.adjustmentReasons ?? [])
     ].some(value => value.trim()));
   }
@@ -1722,7 +1726,7 @@
     const { summary } = historyDetail;
     $('history-detail-result').textContent = summary.mean === null ? '暂无评分' : `评委平均分 ${ratingText(summary)} · ${summary.state[0]}`;
     const table = $('history-summary-table');
-    table.style.minWidth = `${Math.max(720, 260 + 110 * assessment.template.dimensions.length)}px`;
+    table.style.minWidth = `${Math.max(820, 440 + 110 * assessment.template.dimensions.length)}px`;
     renderSummary(assessment, summary, table);
     const firstRated = summary.reviews.findIndex(item => item.filled);
     selectOptions($('history-reviewer'), assessment.reviewers.map((reviewer, index) => [reviewerLabel(reviewer), String(index)]), String(Math.max(0, firstRated)));
@@ -1745,8 +1749,10 @@
     const index = Number($('history-reviewer').value);
     const reviewer = assessment.reviewers[index];
     const result = summary.reviews[index];
-    $('history-reviewer-result').textContent = result.total === null ? '这位考核人暂无评分。'
-      : `本考核人加权总分 ${format(result.total / 10000)} 分 · ${result.grade}`;
+    const pending = result.adjustmentError || result.reasonError;
+    $('history-reviewer-result').textContent = `加权总分 ${formatUnits(result.baseTotal)}　·　总分加／减分 ${signedAdjustment(result, reviewer)}　·　最终得分 ${formatUnits(result.total)}${result.grade ? ` 分 · ${result.grade}` : ''}${pending ? ' · 加减分待修正' : ''}`;
+    $('history-adjustment-reason').textContent = result.reason ? `加减分原因：${result.reason}` : '';
+    renderLegacyAdjustments($('history-legacy-adjustments'), reviewer, assessment.template.dimensions);
     $('history-detail-rows').replaceChildren(...assessment.template.dimensions.map((dimension, rowIndex) => {
       const row = document.createElement('tr');
       const title = node('th', dimension.name);
@@ -1754,17 +1760,22 @@
       row.append(title);
       tableText(row, `${decimal.format(weightUnits(dimension.weight) / 100)}%`);
       tableText(row, dimension.criteria || '—');
-      const { base, adjustment, reason, score } = result.items[rowIndex];
-      tableText(row, base ?? (reviewer.scores[rowIndex].trim() || '—'));
-      const signed = adjustment > 0 ? `+${adjustment}` : adjustment;
-      tableText(row, signed ?? (reviewer.adjustments?.[rowIndex]?.trim() || '—'));
-      tableText(row, reason || '—');
-      tableText(row, score ?? '—');
-      const weighted = result.weighted[rowIndex];
-      tableText(row, format(weighted === null ? null : weighted / 10000), 'weighted');
+      tableText(row, result.scores[rowIndex] ?? (reviewer.scores[rowIndex].trim() || '—'));
+      tableText(row, formatUnits(result.weighted[rowIndex]), 'weighted');
       tableText(row, reviewer.comments[rowIndex] || '—');
       return row;
     }));
+  }
+
+  function renderLegacyAdjustments(details, reviewer, dimensions) {
+    const entries = dimensions.flatMap((dimension, index) => {
+      const amount = reviewer.adjustments?.[index]?.trim();
+      const reason = reviewer.adjustmentReasons?.[index]?.trim();
+      return amount || reason ? [node('li', [dimension.name, amount, reason].filter(Boolean).join(' · '))] : [];
+    });
+    details.querySelector('ul').replaceChildren(...entries);
+    details.hidden = !entries.length;
+    details.open = false;
   }
 
   function selectOptions(control, options, current = '') {

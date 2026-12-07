@@ -150,6 +150,299 @@ dialog::backdrop{background:#11251cc0}
 </dialog>
 <script>
 'use strict';
+
+const categories = [
+  { key: 'snack', name: '休食', region: '华东大区', province: '江苏省区' },
+  { key: 'food', name: '餐饮', region: '华南大区', province: '广东省区' },
+  { key: 'ka', name: '大客', region: '华北大区', province: '河北省区' },
+  { key: 'private', name: '私域', region: '华中大区', province: '湖北省区' }
+];
+const levels = ['中心', '大区', '省区'];
+const company = { id: 'company', name: '公司调拨池', level: '公司' };
+const orgs = categories.flatMap(category => [
+  { id: category.key + '-0', name: category.name + '中心' },
+  { id: category.key + '-1', name: category.region },
+  { id: category.key + '-2', name: category.province }
+].map((org, index) => ({ ...org, category: category.key, level: levels[index], position: index })));
+const orgById = Object.fromEntries([...orgs, company].map(org => [org.id, org]));
+const pages = {
+  home: ['资金池总览', '▦'], orders: ['订单入池', '≡'], activities: ['活动预算', '◇'],
+  transfers: ['公司调拨', '⇄'], rules: ['计提规则', '⊙']
+};
+const activityStatuses = { '草稿': '', '待审批': 'warn', '执行中': 'good', '已结案': 'good', '已取消': '', '已驳回': 'bad' };
+const storageKey = 'zhuoxi-sales-organization-budget-v1';
+const yuan = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' });
+const clockFormat = new Intl.DateTimeFormat('zh-CN', {
+  timeZone: 'Asia/Shanghai', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+});
+const cash = cents => yuan.format(cents / 100);
+const esc = value => String(value ?? '').replace(/[&<>"']/g, character => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+})[character]);
+const pct = bps => bps / 100 + '%';
+const categoryOf = key => categories.find(category => category.key === key);
+const orgPath = id => {
+  const org = orgById[id];
+  return org.id === company.id ? company.name
+    : orgs.filter(item => item.category === org.category && item.position <= org.position).map(item => item.name).join(' / ');
+};
+const accountNow = (data, id) => data.balances[id];
+const openAmount = (data, id) => Math.max(0, accountNow(data, id).free);
+const newId = (data, prefix) => prefix + '-' + String(data.sequence++).padStart(4, '0');
+const matches = (value, query) => String(value).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
+
+function requireThat(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+function amountInCents(raw, allowZero = false) {
+  const value = Math.round(Number(raw) * 100);
+  requireThat(String(raw).trim() !== '' && Number.isSafeInteger(value) && value >= (allowZero ? 0 : 1) && value <= 1000000000,
+    allowZero ? '请输入 0 至 10,000,000 元的金额。' : '请输入 0.01 至 10,000,000 元的金额。');
+  return value;
+}
+
+function post(data, id, kind, ref, values, detail = '', timestamp = Date.now()) {
+  const changes = { free: 0, restricted: 0, frozen: 0, used: 0, ...values };
+  const delta = Object.values(changes).reduce((sum, value) => sum + Math.abs(value), 0);
+  if (!delta) return;
+  const account = accountNow(data, id);
+  for (const bucket of Object.keys(changes)) account[bucket] += changes[bucket];
+  requireThat(account.restricted >= 0 && account.frozen >= 0 && account.used >= 0, '余额校验失败，请刷新后重试。');
+  data.journal.push({ id: newId(data, 'LS'), pool: id, kind, ref, detail, changes, after: { ...account }, timestamp });
+}
+
+function ruleFor(data, id) {
+  const org = orgById[id];
+  for (let i = org.position; i >= 0; i--) {
+    const rule = data.rules[org.category + '-' + i]?.at(-1);
+    if (rule) return rule;
+  }
+}
+
+function registerOrder(data, fields) {
+  const orderNo = fields.orderNo.trim();
+  const batchId = fields.batchId.trim();
+  const customer = fields.customer.trim();
+  const org = orgById[fields.org];
+  const amount = amountInCents(fields.amount);
+  let order = data.orders.find(item => item.id === orderNo);
+  requireThat(orderNo && batchId && customer, '请填写订单号、批次号和客户名称。');
+  if (!order) {
+    const rule = ruleFor(data, org.id);
+    order = { id: orderNo, customer, type: fields.type, org: org.id, rule: rule.version, rates: [...rule.rates], events: [] };
+    data.orders.unshift(order);
+  }
+  requireThat(order.org === org.id && order.customer === customer && order.type === fields.type, '该订单已有归属快照，请沿用原客户、类型和销售组织。');
+  requireThat(!order.events.some(event => event.kind === '签收' && event.code === batchId), '这个签收批次已入池，可在订单详情查看原流水。');
+  orderEvent(data, order, { kind: '签收', code: batchId, amount }, fields.timestamp);
+}
+
+function refundOrder(data, id, fields) {
+  const order = data.orders.find(item => item.id === id);
+  const amount = amountInCents(fields.amount);
+  const code = fields.code.trim();
+  const batch = order.events.find(event => event.kind === '签收' && event.code === fields.batch);
+  requireThat(code, '请输入售后单号。');
+  requireThat(!order.events.some(event => event.kind === '退货' && event.code === code), '该售后单已经冲回。');
+  requireThat(batch && amount <= refundable(order, batch), '冲回金额超过该批次剩余的可冲回金额。');
+  orderEvent(data, order, { kind: '退货', code, batch: batch.code, amount: -amount });
+}
+
+function refundable(order, batch) {
+  return order.events.filter(event => event.kind === '退货' && event.batch === batch.code)
+    .reduce((net, event) => net + event.amount, batch.amount);
+}
+
+function orderEvent(data, order, event, timestamp = Date.now()) {
+  const base = order.events.reduce((sum, item) => sum + item.amount, 0);
+  const org = orgById[order.org];
+  const ids = [org.category + '-2', org.category + '-1', org.category + '-0', company.id];
+  const kind = event.kind === '签收' ? '订单入池' : '订单冲回';
+  const detail = event.kind === '签收' ? event.code : event.code + ' · 原批次 ' + event.batch;
+  event.deltas = order.rates.map((rate, index) => {
+    if (index === 0 && org.position < 2 || index === 1 && org.position < 1) return 0;
+    const delta = Math.round((base + event.amount) * rate / 10000) - Math.round(base * rate / 10000);
+    post(data, ids[index], kind, order.id, { free: delta }, detail, timestamp);
+    return delta;
+  });
+  order.events.push({ ...event, timestamp });
+}
+
+function activityById(data, id) {
+  return data.activities.find(activity => activity.id === id);
+}
+
+function transferById(data, id) {
+  return data.transfers.find(transfer => transfer.id === id);
+}
+
+function regionFor(activity) {
+  return orgById[activity.org].category + '-1';
+}
+
+function activityPlan(data, activity) {
+  const own = Math.min(openAmount(data, activity.org), activity.amount);
+  const region = regionFor(activity);
+  const regional = region === activity.org ? 0 : Math.min(activity.regional, openAmount(data, region), activity.amount - own);
+  let gap = activity.amount - own - regional;
+  const sources = [{ id: activity.org, amount: own }, { id: region, amount: regional }];
+  for (const transfer of data.transfers.filter(item => item.activity === activity.id && item.status === '已调入')) {
+    const amount = Math.min(transfer.amount - transfer.used - transfer.returned, gap);
+    sources.push({ id: region, transfer: transfer.id, amount });
+    gap -= amount;
+  }
+  return { sources: sources.filter(source => source.amount > 0), gap, own, regional, covered: activity.amount - gap };
+}
+
+function saveActivity(data, fields, existingId) {
+  const name = fields.name.trim();
+  requireThat(name, '请输入活动名称。');
+  const amount = amountInCents(fields.amount);
+  const regional = amountInCents(fields.regional, true);
+  requireThat(regional <= amount, '大区自有预算不能超过活动申请金额。');
+  const values = { name, org: fields.org, amount, regional, purpose: fields.purpose };
+  const existing = existingId && activityById(data, existingId);
+  if (existing) {
+    requireThat(existing.status === '草稿', '只有草稿可修改。');
+    requireThat(existing.org === values.org || !data.transfers.some(item => item.activity === existingId && ['待审批', '已调入'].includes(item.status)),
+      '此活动已有调拨单，请先撤回或退回专项额度再修改执行组织。');
+    Object.assign(existing, values);
+    return existing.id;
+  }
+  const id = newId(data, 'HD');
+  data.activities.unshift({ ...values, id, status: '草稿', sources: [], used: 0, settlements: [] });
+  return id;
+}
+
+function requestTransfer(data, activity, rawAmount) {
+  requireThat(activity.status === '草稿', '只有活动草稿可以申请补拨。');
+  requireThat(!data.transfers.some(item => item.activity === activity.id && item.status === '待审批'), '这项活动已有一笔待审批调拨。');
+  const gap = activityPlan(data, activity).gap;
+  const amount = amountInCents(rawAmount);
+  requireThat(amount <= gap, '申请金额超过活动当前预算缺口 ' + cash(gap) + '。');
+  const id = newId(data, 'DB');
+  data.transfers.unshift({ id, activity: activity.id, region: regionFor(activity), amount, used: 0, returned: 0, status: '待审批' });
+  return id;
+}
+
+function decideTransfer(data, id, approve) {
+  const transfer = transferById(data, id);
+  requireThat(transfer.status === '待审批', '这笔调拨已处理。');
+  if (!approve) {
+    transfer.status = '已驳回';
+    return;
+  }
+  const activity = activityById(data, transfer.activity);
+  requireThat(activity.status === '草稿', '活动已流转，请驳回本次调拨。');
+  requireThat(transfer.amount <= activityPlan(data, activity).gap, '活动缺口已变化，请驳回并按当前缺口重新申请。');
+  requireThat(transfer.amount <= openAmount(data, company.id), '公司调拨池可用预算不足，当前可用 ' + cash(openAmount(data, company.id)) + '。');
+  post(data, company.id, '公司调出', id, { free: -transfer.amount }, activity.name);
+  post(data, transfer.region, '专项调入', id, { restricted: transfer.amount }, activity.name);
+  transfer.status = '已调入';
+}
+
+function reserveActivity(data, activity) {
+  requireThat(activity.status === '草稿', '活动已提交，请查看最新状态。');
+  const plan = activityPlan(data, activity);
+  requireThat(!plan.gap, '预算缺口为 ' + cash(plan.gap) + '，请调整预算或申请公司调拨。');
+  activity.sources = plan.sources.map(source => ({ ...source, used: 0 }));
+  for (const source of activity.sources) {
+    const bucket = source.transfer ? 'restricted' : 'free';
+    post(data, source.id, '活动冻结', activity.id, { [bucket]: -source.amount, frozen: source.amount }, source.transfer || activity.name);
+  }
+  for (const transfer of data.transfers.filter(item => item.activity === activity.id && item.status === '待审批')) {
+    transfer.status = '已撤回';
+  }
+  activity.status = '待审批';
+}
+
+function closeTransfers(data, activity) {
+  for (const transfer of data.transfers.filter(item => item.activity === activity.id)) {
+    if (transfer.status === '待审批') transfer.status = '已撤回';
+    if (transfer.status !== '已调入') continue;
+    const remaining = transfer.amount - transfer.used - transfer.returned;
+    post(data, transfer.region, '专项退回', transfer.id, { restricted: -remaining }, activity.name);
+    post(data, company.id, '公司收回', transfer.id, { free: remaining }, activity.name);
+    transfer.returned += remaining;
+    transfer.status = '已结清';
+  }
+}
+
+function finishActivity(data, activity, status) {
+  for (const source of activity.sources) {
+    const remaining = source.amount - source.used;
+    const bucket = source.transfer ? 'restricted' : 'free';
+    post(data, source.id, '活动释放', activity.id, { frozen: -remaining, [bucket]: remaining }, source.transfer || activity.name);
+  }
+  closeTransfers(data, activity);
+  activity.status = status;
+}
+
+function settle(data, activity, fields) {
+  requireThat(activity.status === '执行中', '活动须审批通过后才能核销。');
+  const amount = amountInCents(fields.amount, fields.finish);
+  const code = fields.code.trim();
+  requireThat(!amount || code, '请输入费用核销单号。');
+  requireThat(!amount || !data.activities.some(item => item.settlements.some(settlement => settlement.code === code)), '该费用核销单已登记。');
+  requireThat(amount <= activity.amount - activity.used, '核销额超过剩余冻结预算，请按批准额度核销。');
+  let outstanding = amount;
+  for (const source of activity.sources) {
+    const used = Math.min(source.amount - source.used, outstanding);
+    post(data, source.id, '费用核销', activity.id, { frozen: -used, used }, code);
+    source.used += used;
+    if (source.transfer) transferById(data, source.transfer).used += used;
+    outstanding -= used;
+  }
+  activity.used += amount;
+  if (amount) activity.settlements.push({ code, amount });
+  if (fields.finish) finishActivity(data, activity, '已结案');
+}
+
+function seed() {
+  const data = { sequence: 1, journal: [], rules: {}, orders: [], activities: [], transfers: [], balances: {} };
+  for (const org of [...orgs, company]) data.balances[org.id] = { free: 0, restricted: 0, frozen: 0, used: 0 };
+  for (const category of categories) {
+    data.rules[category.key + '-0'] = [{ version: 'V1', rates: [500, 200, 100, 50], timestamp: Date.parse('2026-12-07T09:00:00+08:00') }];
+  }
+  const timestamp = Date.parse('2026-12-07T09:00:00+08:00');
+  const opening = { 'snack-0': 480000, 'snack-2': 235000, 'food-0': 125000, 'food-1': 45000, 'food-2': 126000,
+    'ka-0': 310000, 'ka-1': 128000, 'ka-2': 59000, 'private-0': 146000, 'private-1': 91000, 'private-2': 75000, company: 1999500 };
+  for (const [id, free] of Object.entries(opening)) post(data, id, '期初额度', 'QC-2026', { free }, '演示期初余额', timestamp);
+  const order = { orderNo: 'SO-20261207-001', customer: '苏州零食渠道客户', type: 'snack', org: 'snack-2' };
+  registerOrder(data, { ...order, batchId: 'QS-001', amount: '600', timestamp: timestamp + 30 * 60000 });
+  registerOrder(data, { ...order, batchId: 'QS-002', amount: '400', timestamp: timestamp + 64 * 60000 });
+  saveActivity(data, { name: '江苏门店周末试吃', org: 'snack-2', amount: '3000', regional: '0', purpose: '门店试吃' });
+  return data;
+}
+
+function readData() {
+  try {
+    const stored = localStorage.getItem(storageKey);
+    if (stored) return JSON.parse(stored);
+  } catch { /* The demo can run in memory when local storage is unavailable. */ }
+  return seed();
+}
+
+let data = readData();
+let message = '';
+let storageUnavailable = false;
+const view = { page: 'home', category: 'snack', pool: '', includeChildren: false, orderSearch: '', orderType: '', activityStatus: '' };
+const workspace = document.querySelector('#workspace');
+const dialog = document.querySelector('#dialog');
+const dialogBody = document.querySelector('#dialog-body');
+let formAction;
+
+function commit(action, success) {
+  const draft = structuredClone(data);
+  const result = action(draft);
+  data = draft;
+  try { localStorage.setItem(storageKey, JSON.stringify(data)); }
+  catch { storageUnavailable = true; }
+  message = success;
+  render();
+  return result;
+}
 </script>
 </body>
 </html>

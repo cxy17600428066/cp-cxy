@@ -438,6 +438,8 @@
     const filterForm = $('filters');
     const mappingForm = $('mapping-form');
     const mappingDialog = $('mapping-dialog');
+    const batchForm = $('batch-form');
+    const batchDialog = $('batch-dialog');
     const statusDialog = $('status-dialog');
     const noFilters = { customer: '', platform: '', status: '', keyword: '' };
     let mappings = readMappings();
@@ -445,6 +447,9 @@
     let page = 1;
     let editingId = null;
     let selectedProduct = '';
+    let batchCustomer = '';
+    let batchSource = 'existing';
+    const batchDrafts = new Map();
     let pendingDisable = null;
     let toastTimer;
 
@@ -505,10 +510,12 @@
       for (const name of customers) {
         $('filter-customer').add(new Option(name, name));
         $('customer').add(new Option(name, name));
+        $('batch-customer').add(new Option(name, name));
       }
       for (const [id, platform] of Object.entries(platforms)) {
         $('filter-platform').add(new Option(platform.name, id));
         $('platform').add(new Option(platform.name, id));
+        $('batch-platform').add(new Option(platform.name, id));
       }
     }
 
@@ -575,7 +582,7 @@
         const hasFilters = Object.values(filters).some(Boolean);
         $('empty-title').textContent = hasFilters ? '没有符合条件的关联' : '还没有商品关联';
         $('empty-text').textContent = hasFilters ? '请更换搜索词，或清除筛选查看全部记录。' : '输入第三方 SKU 编号并绑定一个系统商品。';
-        $('empty-action').textContent = hasFilters ? '清除筛选' : '新增关联';
+        $('empty-action').textContent = hasFilters ? '清除筛选' : '批量维护关联';
       }
       renderPagination(totalPages);
     }
@@ -663,6 +670,240 @@
         button.dataset.id === id && button.dataset.action === action
       );
       (match || $('add')).focus({ preventScroll: true });
+    }
+
+    function customerMappings() {
+      return mappings.filter(row => row.customer === batchCustomer);
+    }
+
+    function renderBatchSummary() {
+      const summary = $('batch-summary');
+      if (!batchCustomer) {
+        summary.innerHTML = '<strong>客户关联概况</strong>选择客户后查看已关联商品。';
+        return;
+      }
+      const rows = customerMappings();
+      const productCount = new Set(rows.map(row => row.product)).size;
+      const enabledCount = rows.filter(row => row.enabled).length;
+      summary.innerHTML = '<strong>已关联 ' + productCount + ' 个商品</strong>共 ' + rows.length +
+        ' 条关联 · 已启用 ' + enabledCount + ' 条 · 已停用 ' + (rows.length - enabledCount) + ' 条';
+    }
+
+    function optionMatches(fields, keyword) {
+      return fields.some(value => value.toLowerCase().includes(keyword));
+    }
+
+    function batchOptionMarkup(product, row) {
+      const key = escapeHtml(row ? 'edit-' + row.id : 'new-' + product.id);
+      const detail = row ? product.id + ' · ' + platforms[row.platform].name + ' · ' + row.sku : product.id + ' · ' + product.spec;
+      const status = row ? '<span class="status batch-option-status' + (row.enabled ? '' : ' off') + '">' +
+        (row.enabled ? '已启用' : '已停用') + '</span>' : '';
+      return '<label class="catalog-option"><input type="checkbox" value="' + key + '"' +
+        (batchDrafts.has(row ? 'edit-' + row.id : 'new-' + product.id) ? ' checked' : '') +
+        '><span class="catalog-copy">' + line(product.name, 'primary-text') + line(detail, 'secondary-text') +
+        '</span>' + status + '</label>';
+    }
+
+    function renderBatchOptions(resetScroll = true) {
+      const input = $('batch-search');
+      const options = $('batch-options');
+      const existing = batchSource === 'existing';
+      $('batch-show-existing').setAttribute('aria-pressed', String(existing));
+      $('batch-show-catalog').setAttribute('aria-pressed', String(!existing));
+      input.disabled = !batchCustomer;
+      input.placeholder = existing ? '搜索商品、平台或 SKU' : '搜索系统商品名称、编码或规格';
+      let message = '请先选择要维护的客户。';
+      let matches = [];
+      if (batchCustomer) {
+        const keyword = input.value.trim().toLowerCase();
+        if (existing) {
+          const rows = customerMappings().sort((a, b) => Date.parse(b.updated) - Date.parse(a.updated));
+          matches = rows.filter(row => {
+            const product = productById.get(row.product);
+            return optionMatches([product.name, product.id, row.sku, row.externalName, platforms[row.platform].name], keyword);
+          }).map(row => batchOptionMarkup(productById.get(row.product), row));
+          message = rows.length ? '未找到匹配的关联，请更换搜索词。' : '该客户暂无商品关联，可切换到「选择系统商品」新增。';
+        } else {
+          matches = products.filter(product => optionMatches([product.name, product.id, product.spec], keyword))
+            .map(product => batchOptionMarkup(product));
+          message = '未找到系统商品，请更换名称、编码或规格。';
+        }
+      }
+      options.innerHTML = matches.join('') || '<p class="catalog-empty" role="status">' + message + '</p>';
+      if (resetScroll) options.scrollTop = 0;
+    }
+
+    function selectOption(value, name, selected) {
+      return '<option value="' + escapeHtml(value) + '"' + (value === selected ? ' selected' : '') + '>' + escapeHtml(name) + '</option>';
+    }
+
+    function batchDraftMarkup(key, draft) {
+      const product = productById.get(draft.product);
+      const original = draft.original;
+      const productLabel = escapeHtml(product.name + ' ' + product.id);
+      const fields = ['platform', 'sku', 'externalName'];
+      const fieldIds = Object.fromEntries(fields.map(field => [field, 'batch-' + escapeHtml(key) + '-' + field]));
+      const platformOptions = selectOption('', '选择平台', draft.platform) + Object.entries(platforms).map(([id, platform]) =>
+        selectOption(id, platform.name, draft.platform)
+      ).join('');
+      const productControl = original
+        ? '<div class="field batch-row-product"><select data-field="product" aria-label="系统商品，原关联 ' + escapeHtml(original.sku) + '">' +
+            products.map(item => selectOption(item.id, item.name + ' · ' + item.id + ' · ' + item.spec, product.id)).join('') +
+          '</select></div>'
+        : '<div class="batch-row-product">' + line(product.name, 'primary-text') + line(product.id + ' · ' + product.spec, 'secondary-text') + '</div>';
+      return '<div class="batch-row" data-key="' + escapeHtml(key) + '">' +
+        '<div class="batch-row-head">' + productControl + '<span class="batch-kind">' + (original ? '编辑' : '新增') +
+          '</span><button class="text-btn secondary" type="button" data-remove aria-label="移除待保存项 ' + productLabel + '">移除</button></div>' +
+        '<div class="batch-row-fields">' +
+          '<div class="field"><label for="' + fieldIds.platform + '">第三方平台</label><select id="' + fieldIds.platform + '" data-field="platform" required aria-describedby="' +
+            fieldIds.platform + '-error">' + platformOptions + '</select><p id="' + fieldIds.platform + '-error" class="field-error" hidden></p></div>' +
+          '<div class="field"><label for="' + fieldIds.sku + '">第三方 SKU 编号</label><input id="' + fieldIds.sku + '" data-field="sku" required maxlength="100" autocomplete="off" spellcheck="false" placeholder="输入 SKU 编号" value="' +
+            escapeHtml(draft.sku) + '" aria-describedby="' + fieldIds.sku + '-error"><p id="' + fieldIds.sku + '-error" class="field-error" hidden></p></div>' +
+          '<div class="field"><label for="' + fieldIds.externalName + '">第三方商品名称<span class="optional">选填</span></label><input id="' +
+            fieldIds.externalName + '" data-field="externalName" maxlength="100" placeholder="输入第三方名称" value="' + escapeHtml(draft.externalName) + '"></div>' +
+        '</div></div>';
+    }
+
+    function renderBatchDrafts() {
+      $('batch-drafts').innerHTML = [...batchDrafts].map(([key, draft]) => batchDraftMarkup(key, draft)).join('');
+      $('batch-empty').hidden = batchDrafts.size > 0;
+      $('batch-count').textContent = '已选 ' + batchDrafts.size + ' 条关联';
+      $('save-batch').disabled = batchDrafts.size === 0;
+      showError('batch-error');
+    }
+
+    function setBatchSource(source) {
+      batchSource = source;
+      $('batch-search').value = '';
+      renderBatchOptions();
+    }
+
+    function openBatch() {
+      batchForm.reset();
+      batchDrafts.clear();
+      batchCustomer = filters.customer;
+      $('batch-customer').value = batchCustomer;
+      $('batch-platform').value = filters.platform;
+      $('batch-platform').disabled = !batchCustomer;
+      setBatchSource('existing');
+      renderBatchSummary();
+      renderBatchDrafts();
+      batchDialog.showModal();
+      $('batch-body').scrollTop = 0;
+      $('batch-customer').focus();
+    }
+
+    function selectBatchCustomer() {
+      const input = $('batch-customer');
+      if (input.value === batchCustomer) return;
+      if (batchDrafts.size && !window.confirm('切换客户会清除当前待保存的关联。确认切换吗？')) {
+        input.value = batchCustomer;
+        return;
+      }
+      batchCustomer = input.value;
+      batchDrafts.clear();
+      $('batch-platform').disabled = !batchCustomer;
+      setBatchSource('existing');
+      renderBatchSummary();
+      renderBatchDrafts();
+    }
+
+    function selectBatchOption(event) {
+      const option = event.target;
+      if (option.type !== 'checkbox') return;
+      const key = option.value;
+      if (!option.checked) {
+        batchDrafts.delete(key);
+      } else if (key.startsWith('edit-')) {
+        const original = customerMappings().find(row => 'edit-' + row.id === key);
+        if (!original) return;
+        batchDrafts.set(key, { ...original, original });
+      } else {
+        batchDrafts.set(key, {
+          original: null, product: key.slice(4), platform: $('batch-platform').value, sku: '', externalName: ''
+        });
+      }
+      renderBatchDrafts();
+    }
+
+    function batchFieldError(control, message = '') {
+      const error = $(control.id + '-error');
+      error.textContent = message;
+      error.hidden = !message;
+      if (message) control.setAttribute('aria-invalid', 'true');
+      else control.removeAttribute('aria-invalid');
+    }
+
+    function batchKey(customer, platform, sku) {
+      return JSON.stringify([customer, platform, sku]);
+    }
+
+    function submitBatch(event) {
+      event.preventDefault();
+      if (!batchDrafts.size) return;
+      showError('batch-error');
+      const current = new Map(mappings.map(row => [row.id, row]));
+      const drafts = [...batchDrafts.values()];
+      const stale = drafts.some(({ original }) => original && current.get(original.id)?.updated !== original.updated);
+      if (stale) {
+        showError('batch-error', '有已选关联已在其他页面更新。请移除该待保存项，再从已关联商品中重新勾选。');
+        return;
+      }
+      const editing = new Set(drafts.filter(draft => draft.original).map(draft => draft.original.id));
+      const occupied = new Set(mappings.filter(row => !editing.has(row.id)).map(row => batchKey(row.customer, row.platform, row.sku)));
+      const keys = new Map();
+      for (const draft of drafts) {
+        const key = batchKey(batchCustomer, draft.platform, draft.sku.trim());
+        keys.set(key, (keys.get(key) ?? 0) + 1);
+      }
+      let firstError;
+      for (const row of $('batch-drafts').children) {
+        const draft = batchDrafts.get(row.dataset.key);
+        const platform = row.querySelector('[data-field="platform"]');
+        const sku = row.querySelector('[data-field="sku"]');
+        const key = batchKey(batchCustomer, draft.platform, draft.sku.trim());
+        const platformError = draft.platform ? '' : '请选择第三方平台。';
+        let skuError = '';
+        if (!draft.sku.trim()) skuError = '请输入第三方 SKU 编号。';
+        else if (draft.platform && occupied.has(key)) skuError = '此平台已有该 SKU，请更换编号或更新现有关联。';
+        else if (draft.platform && keys.get(key) > 1) skuError = '待保存列表中有相同的平台和 SKU。';
+        batchFieldError(platform, platformError);
+        batchFieldError(sku, skuError);
+        if (!firstError) firstError = platformError ? platform : skuError ? sku : null;
+      }
+      if (firstError) {
+        showError('batch-error', '请修正标出的记录后重新保存。');
+        firstError.focus();
+        return;
+      }
+      const updates = new Map();
+      const added = [];
+      const updated = new Date().toISOString();
+      for (const draft of drafts) {
+        const original = draft.original;
+        const row = {
+          id: original?.id ?? 'mapping-' + crypto.randomUUID(), customer: batchCustomer, platform: draft.platform,
+          sku: draft.sku.trim(), externalName: draft.externalName.trim(), product: draft.product,
+          enabled: original?.enabled ?? true, updated
+        };
+        if (!original) added.push(row);
+        else if (['platform', 'sku', 'externalName', 'product'].some(field => original[field] !== row[field])) updates.set(row.id, row);
+      }
+      if (!added.length && !updates.size) {
+        showError('batch-error', '所选关联没有改动。修改字段或勾选系统商品后即可保存。');
+        return;
+      }
+      if (!saveMappings([...added, ...mappings.map(row => updates.get(row.id) ?? row)])) {
+        showError('batch-error', '无法保存到当前浏览器。请检查本地存储设置后重试，已填写的内容会保留。');
+        return;
+      }
+      batchDialog.close();
+      page = 1;
+      renderRows();
+      const messages = [];
+      if (added.length) messages.push('新增 ' + added.length + ' 条');
+      if (updates.size) messages.push('更新 ' + updates.size + ' 条');
+      notify('已保存关联，' + messages.join('、') + '。');
     }
 
     function submitMapping(event) {

@@ -282,6 +282,14 @@
     border-color: var(--brand-dark);
     background: var(--brand-dark);
   }
+  .button.danger {
+    border-color: var(--error);
+    background: var(--error);
+    color: #fff;
+  }
+  .button.danger:hover:not(:disabled) {
+    filter: brightness(.9);
+  }
   .button:disabled {
     cursor: default;
     border-color: var(--line);
@@ -362,7 +370,7 @@
     font-weight: 750;
   }
   .directory-table {
-    min-width: 1220px;
+    min-width: 1290px;
     table-layout: fixed;
   }
   .roster-table {
@@ -463,7 +471,8 @@
   .row-actions {
     display: flex;
     align-items: center;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 4px 8px;
   }
   .row-actions .button {
     min-height: 36px;
@@ -1082,7 +1091,7 @@
       display: block;
     }
   }
-  @media (max-width:1278px) {
+  @media (max-width:1348px) {
     .scroll-hint.directory-hint {
       display: block;
     }
@@ -1215,9 +1224,9 @@
     <section class="panel" aria-labelledby="people-title">
       <header class="panel-head"><div><h2 id="people-title">考评记录列表</h2><p class="hint">每轮考评单独列出，按创建时间由新到旧排列。</p></div><div class="actions"><button class="button" id="open-roster" type="button">员工名册</button><button class="button" id="open-templates" type="button">考评模板</button><button class="button primary" id="create-assessment" type="button" aria-haspopup="dialog">＋ 新建考评</button></div></header>
       <div class="filters" role="search" aria-label="筛选考评记录"><label class="sr" for="search-name">搜索姓名、岗位或考评周期</label><input type="search" class="field" id="search-name" placeholder="搜索姓名、岗位或考评周期"><label class="sr" for="filter-department">筛选部门</label><select class="field" id="filter-department"></select><button type="button" class="text-button" id="clear-filters" hidden>清除筛选</button></div>
-      <p class="hint scroll-hint directory-hint" id="directory-scroll-hint">左右滑动表格可查看评分和详情入口。</p>
+      <p class="hint scroll-hint directory-hint" id="directory-scroll-hint">左右滑动表格可查看详情和操作。</p>
       <div class="scroll" id="directory-scroll" tabindex="0" role="region" aria-label="考评记录列表，可横向滚动">
-        <table class="directory-table"><colgroup><col style="width:12%"><col style="width:54px"><col style="width:54px"><col style="width:10%"><col style="width:11%"><col style="width:106px"><col style="width:15%"><col style="width:112px"><col style="width:98px"><col style="width:80px"><col style="width:240px"></colgroup>
+        <table class="directory-table"><colgroup><col style="width:125px"><col style="width:54px"><col style="width:54px"><col style="width:110px"><col style="width:128px"><col style="width:106px"><col style="width:150px"><col style="width:100px"><col style="width:91px"><col style="width:72px"><col style="width:300px"></colgroup>
           <thead><tr><th scope="col">姓名</th><th scope="col">年龄</th><th scope="col">性别</th><th scope="col">部门</th><th scope="col">岗位</th><th scope="col">入职时间</th><th scope="col">考评模板</th><th scope="col">述职周期</th><th scope="col">考评状态</th><th scope="col">平均分</th><th scope="col">操作</th></tr></thead>
           <tbody id="people-rows"></tbody>
         </table>
@@ -1341,6 +1350,21 @@
     </section>
   </div>
   <footer class="dialog-actions"><button class="button" type="button" data-close autofocus>关闭</button></footer>
+</dialog>
+
+<dialog id="assessment-action-dialog" aria-labelledby="assessment-action-title" aria-describedby="assessment-action-target assessment-action-message">
+  <form id="assessment-action-form">
+    <header class="dialog-head"><h2 id="assessment-action-title"></h2></header>
+    <div class="dialog-body">
+      <p id="assessment-action-target"></p>
+      <p class="hint" id="assessment-action-message"></p>
+      <p class="error" id="assessment-action-error" role="alert" hidden></p>
+    </div>
+    <footer class="dialog-actions">
+      <button class="button" type="button" data-close autofocus>返回</button>
+      <button class="button danger" id="confirm-assessment-action" type="submit"></button>
+    </footer>
+  </form>
 </dialog>
 
 <dialog id="person-dialog" aria-labelledby="person-title"><form id="person-form">

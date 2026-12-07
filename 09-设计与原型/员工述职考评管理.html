@@ -2044,18 +2044,28 @@
       row.append(name);
       tableText(row, `${decimal.format(weightUnits(dimension.weight) / 100)}%`, 'center');
       for (const [key] of dimensionFields.slice(2)) tableText(row, dimension[key] || '—', 'copy');
-      const score = node('input', '', 'field center');
-      score.inputMode = 'numeric';
-      score.placeholder = '0–100';
-      score.value = reviewer.scores[index];
-      score.dataset.reviewField = 'scores';
-      score.setAttribute('aria-label', `${dimension.name}的评委打分`);
-      score.setAttribute('aria-describedby', `score-error-${index}`);
-      const error = node('p', '请输入 0–100 的整数', 'error');
-      error.id = `score-error-${index}`;
-      error.hidden = true;
-      row.insertCell().append(score, error);
-      tableText(row, '—', 'center weighted');
+      const scoreFields = [
+        ['scores', 'input', '评委打分', '0–100'],
+        ['adjustments', 'input', '加减分', '如 +5、-3'],
+        ['adjustmentReasons', 'textarea', '加减分原因', '有加减分时必填']
+      ];
+      for (const [key, element, label, placeholder] of scoreFields) {
+        const control = node(element, '', element === 'input' ? 'field center' : 'field');
+        if (key === 'scores') control.inputMode = 'numeric';
+        control.placeholder = placeholder;
+        control.value = reviewer[key]?.[index] ?? '';
+        control.dataset.reviewField = key;
+        control.setAttribute('aria-label', `${dimension.name}的${label}`);
+        const error = node('p', '', 'error');
+        error.id = `review-${key}-error-${index}`;
+        error.hidden = true;
+        error.setAttribute('aria-live', 'polite');
+        control.setAttribute('aria-describedby', error.id);
+        row.insertCell().append(control, error);
+      }
+      const weighted = row.insertCell();
+      weighted.className = 'center weighted';
+      weighted.append(node('span', '—', 'weighted-value'), node('small', '', 'adjusted-score'));
       const comment = node('textarea', '', 'field');
       comment.value = reviewer.comments[index];
       comment.placeholder = '填写评语或改进建议';
@@ -2102,14 +2112,23 @@
   function updateReviewStatus() {
     const summary = rollup(reviewDraft);
     const reviewer = summary.reviews[reviewerIndex];
-    const invalid = reviewDraft.reviewers[reviewerIndex].scores.map((raw, index) => Boolean(raw.trim()) && reviewer.scores[index] === null);
     for (const [index, row] of Array.from($('score-rows').children).entries()) {
-      const input = row.querySelector('[data-review-field="scores"]');
-      if (invalid[index]) input.setAttribute('aria-invalid', 'true');
-      else input.removeAttribute('aria-invalid');
-      row.querySelector('.error').hidden = !invalid[index];
+      const { adjustment, score, errors } = reviewer.items[index];
+      for (const control of row.querySelectorAll('[aria-describedby][data-review-field]')) {
+        const message = errors[control.dataset.reviewField] ?? '';
+        if (message) control.setAttribute('aria-invalid', 'true');
+        else control.removeAttribute('aria-invalid');
+        const error = $(control.getAttribute('aria-describedby'));
+        if (error.textContent !== message) error.textContent = message;
+        error.hidden = !message;
+      }
+      const reason = row.querySelector('[data-review-field="adjustmentReasons"]');
+      reason.setAttribute('aria-required', Boolean(adjustment));
       const weighted = reviewer.weighted[index];
-      row.querySelector('.weighted').textContent = format(weighted === null ? null : weighted / 10000);
+      row.querySelector('.weighted-value').textContent = format(weighted === null ? null : weighted / 10000);
+      const adjusted = row.querySelector('.adjusted-score');
+      adjusted.textContent = score === null || !adjustment ? '' : `调整后 ${score} 分`;
+      adjusted.hidden = !adjusted.textContent;
     }
     $('reviewer-total').textContent = format(reviewer.total === null ? null : reviewer.total / 10000);
     $('reviewer-grade').textContent = reviewer.grade || '待评分';
@@ -2121,7 +2140,8 @@
       : `已评分 ${summary.rated}/${reviewDraft.reviewers.length} 位考核人 · ${summary.filled}/${reviewDraft.reviewers.length * reviewDraft.template.dimensions.length} 项分数`;
     scoreProgress.textContent = `${progress}${invalidCount ? ` · ${invalidCount} 项分数待修正` : ''}`;
     scoreProgress.classList.toggle('error', Boolean(invalidCount));
-    $('review-save-state').textContent = hasReviewChanges() ? '有未保存的评分或评语' : '已保存到当前浏览器';
+    $('review-save-state').textContent = hasReviewChanges() ? '有未保存的评分或评语'
+      : invalidCount ? '草稿已保存，待修正项暂不计分' : '已保存到当前浏览器';
     if (reviewTab === 'summary') renderSummary(reviewDraft, summary, $('review-summary-table'));
   }
 
@@ -2134,8 +2154,8 @@
     $('reviewer-name-field').hidden = !scoring;
     document.querySelectorAll('[data-review-tab]').forEach(button => button.setAttribute('aria-pressed', button.dataset.reviewTab === reviewTab));
     $('scoring-title').textContent = scoring ? '述职评分表' : '评委汇总';
-    $('review-hint').textContent = scoring ? '各维度按 0–100 的整数打分，得分按原始精度计算、显示一位小数。'
-      : '已输入分数的评委参与平均。按原始精度定级，结果显示一位小数。';
+    $('review-hint').textContent = scoring ? '评委打分填 0–100 的整数。加分填正数，减分填负数，非零时须填写原因。调整后须在 0–100 分内，再乘以权重。'
+      : '各维度展示调整后得分，已有有效分数的评委参与平均。按原始精度定级，结果显示一位小数。';
     updateReviewStatus();
   }
 
@@ -2231,7 +2251,7 @@
       reviewBaseline = JSON.stringify(reviewDraft);
       setMessage('review-error', '');
       updateReviewStatus();
-      if (!quiet) toast('评分和评语已保存');
+      if (!quiet) toast('评分内容已保存');
       return true;
     } catch (error) {
       setMessage('review-error', error instanceof RangeError ? error.message : '保存失败。请检查浏览器存储设置，已填写的内容仍保留。');
@@ -2526,7 +2546,9 @@
     const key = event.target.dataset.reviewField;
     if (!key) return;
     const index = Number(event.target.closest('tr').dataset.index);
-    reviewDraft.reviewers[reviewerIndex][key][index] = event.target.value;
+    const reviewer = reviewDraft.reviewers[reviewerIndex];
+    reviewer[key] ??= reviewDraft.template.dimensions.map(() => '');
+    reviewer[key][index] = event.target.value;
     updateReviewStatus();
   });
   $('save-review').addEventListener('click', () => saveReview());

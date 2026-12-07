@@ -96,7 +96,7 @@
     .entry-card-head { padding: 16px; }
     .entry-card-head h2 { font-size: 15px; line-height: 22px; }
     .entry-card-head p { margin-top: 4px; color: var(--muted); font-size: 13px; line-height: 20px; }
-    .entry-grid { display: grid; grid-template-columns: minmax(108px, .8fr) minmax(134px, 1.12fr) minmax(142px, 1.2fr) minmax(155px, 1.48fr) 54px; gap: 12px; align-items: start; padding-inline: 16px; }
+    .entry-grid { display: grid; grid-template-columns: minmax(148px, 1fr) minmax(158px, 1.1fr) minmax(175px, 1.4fr) 54px; gap: 12px; align-items: start; padding-inline: 16px; }
     .entry-columns { border-block: 1px solid var(--line); background: #f6f8fb; padding-block: 11px; color: var(--text); font-size: 13px; font-weight: 600; }
     .entry-editing .entry-columns > :last-child { visibility: hidden; }
     .entry-row { padding-block: 12px; border-bottom: 1px solid var(--line); }
@@ -106,6 +106,11 @@
     .entry-add-row { padding: 12px 16px; }
     .entry-footer { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 14px 0; }
     .entry-count { margin-right: auto; color: var(--muted); font-size: 13px; }
+    .bound-panel { margin-top: 4px; }
+    .bound-panel .table-scroll { max-height: 302px; }
+    .bound-panel table { min-width: 490px; }
+    .bound-panel th { position: sticky; top: 0; z-index: 1; box-shadow: inset 0 -1px var(--line); }
+    .bound-empty { padding: 10px 16px 18px; color: var(--muted); font-size: 13px; }
     .product-picker { position: relative; }
     .product-menu { position: absolute; z-index: 1; inset: calc(100% + 5px) 0 auto auto; width: min(330px, calc(100vw - 64px)); min-width: 100%; border: 1px solid var(--control); border-radius: 6px; background: var(--white); box-shadow: 0 8px 22px #13223b22; }
     .product-options { max-height: 216px; overflow: auto; padding: 4px; }
@@ -277,7 +282,7 @@
           <div><h1>商品关联</h1><p>将第三方 SKU 绑定到系统商品，解决一件代发导入时的商品名称差异。</p></div>
           <button class="btn btn-primary" id="add" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>新增关联</button>
         </div>
-        <div class="note"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><div><strong>导入匹配规则</strong>按客户、第三方平台和 SKU 编号匹配启用的关联。找不到关联时，需补充或启用关联后再导入。</div></div>
+        <div class="note"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><div><strong>导入匹配规则</strong>按客户和 SKU 编号匹配已启用的关联。历史关联指定了平台时，也需与订单平台一致。</div></div>
         <section class="panel" aria-labelledby="list-title">
           <form class="filters" id="filters" role="search" aria-label="筛选商品关联">
             <div class="field"><label for="filter-customer">客户</label><select id="filter-customer" name="customer"><option value="">全部客户</option></select></div>
@@ -312,8 +317,8 @@
             </div>
           </section>
           <section class="panel entry-panel" aria-labelledby="entry-products-title">
-            <div class="entry-card-head"><h2 id="entry-products-title">关联明细</h2><p>同一客户在同一平台的 SKU 编号只能关联一个系统商品。</p></div>
-            <div class="entry-grid entry-columns" aria-hidden="true"><span><span class="required">*</span>第三方平台</span><span><span class="required">*</span>第三方 SKU 编号</span><span>第三方商品名称<span class="optional">选填</span></span><span><span class="required">*</span>系统商品</span><span>操作</span></div>
+            <div class="entry-card-head"><h2 id="entry-products-title">关联明细</h2><p>同一客户的 SKU 编号只能关联一个系统商品。</p></div>
+            <div class="entry-grid entry-columns" aria-hidden="true"><span><span class="required">*</span>第三方 SKU 编号</span><span>第三方商品名称<span class="optional">选填</span></span><span><span class="required">*</span>系统商品</span><span>操作</span></div>
             <div id="entry-rows"></div>
             <div class="entry-add-row" id="entry-add-row"><button class="btn btn-query" id="add-row" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>添加一行</button></div>
           </section>
@@ -324,12 +329,22 @@
             <button class="btn btn-primary" id="save-entry" type="submit">保存关联</button>
           </footer>
         </form>
+        <section class="panel bound-panel" aria-labelledby="bound-title">
+          <div class="table-heading"><h2 id="bound-title">已绑定商品</h2><span id="bound-count" role="status"></span></div>
+          <div class="table-scroll" id="bound-table" role="region" tabindex="0" aria-label="当前客户已绑定的商品" hidden>
+            <table>
+              <colgroup><col style="width:42%"><col style="width:42%"><col style="width:16%"></colgroup>
+              <thead><tr><th scope="col">系统商品</th><th scope="col">第三方 SKU / 商品</th><th scope="col">状态</th></tr></thead>
+              <tbody id="bound-rows"></tbody>
+            </table>
+          </div>
+          <p class="bound-empty" id="bound-empty">选择客户后查看已绑定商品。</p>
+        </section>
       </main>
     </div>
   </div>
   <template id="entry-row-template">
     <div class="entry-grid entry-row" role="group">
-      <div class="field"><label class="entry-field-name">第三方平台</label><select data-field="platform" required><option value="">选择平台</option></select><p class="field-error" hidden></p></div>
       <div class="field"><label class="entry-field-name">第三方 SKU 编号</label><input data-field="sku" required maxlength="100" autocomplete="off" spellcheck="false" placeholder="输入 SKU 编号"><p class="field-error" hidden></p></div>
       <div class="field"><label class="entry-field-name">第三方商品名称（选填）</label><input data-field="externalName" maxlength="100" placeholder="输入第三方商品名称"></div>
       <div class="field product-field">

@@ -660,19 +660,45 @@
   .rubric-table textarea {
     field-sizing: content;
   }
-  .scoring-table {
-    min-width: 1400px;
+  .review-total {
+    display: grid;
+    gap: 12px;
+    padding: 16px 20px;
+    border-top: 1px solid var(--line);
+    background: #f8f9fd;
   }
-  .scoring-table .error {
-    margin-top: 4px;
-    font-size: .8125rem;
+  .review-total h3 {
+    font-size: 1rem;
   }
-  .scoring-table .adjusted-score {
-    display: block;
-    margin-top: 4px;
-    font-size: .8125rem;
-    font-weight: 500;
-    color: var(--muted);
+  .review-total-grid {
+    display: grid;
+    grid-template-columns: minmax(110px,.75fr) minmax(130px,.9fr) minmax(210px,2fr) minmax(120px,.75fr);
+    gap: 12px 20px;
+    align-items: start;
+  }
+  .review-total-value {
+    margin-top: 6px;
+    font-size: 1.25rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .review-total .field {
+    max-width: 100%;
+  }
+  .legacy-adjustments li,.history-adjustment-reason {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .legacy-adjustments summary {
+    cursor: pointer;
+    width: fit-content;
+  }
+  @media (max-width:760px) {
+    .review-total-grid {
+      grid-template-columns: repeat(2,minmax(0,1fr));
+    }
+    .review-total-grid .reason-field {
+      grid-column: 1 / -1;
+    }
   }
   .template-table {
     min-width: 1020px;
@@ -963,7 +989,7 @@
     width: min(100%,420px);
   }
   .history-detail-table {
-    min-width: 1040px;
+    min-width: 740px;
     table-layout: fixed;
   }
   .history-detail-table td {
@@ -971,10 +997,10 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
-  .history-detail-table :is(th,td):is(:nth-child(2),:nth-child(4),:nth-child(5),:nth-child(7),:nth-child(8)) {
+  .history-detail-table :is(th,td):is(:nth-child(2),:nth-child(4),:nth-child(5)) {
     white-space: nowrap;
   }
-  .history-detail-table :is(th,td):is(:nth-child(3),:nth-child(6),:last-child) {
+  .history-detail-table :is(th,td):is(:nth-child(3),:last-child) {
     text-align: left;
   }
   .reviewer-picker {
@@ -1039,7 +1065,7 @@
     font-size: .875rem;
     font-weight: 700;
   }
-  @media (max-width:1468px) {
+  @media (max-width:1318px) {
     .scroll-hint.scoring-hint {
       display: block;
     }
@@ -1232,15 +1258,24 @@
     <section class="panel" aria-labelledby="scoring-title">
       <header class="panel-head"><div><h2 id="scoring-title">述职评分表</h2><p class="hint" id="review-hint">各维度按 0–100 的整数打分。空白维度暂不计分。</p></div><div class="switch" id="review-view-switch" role="group" aria-label="选择评分视图"><button type="button" data-review-tab="scoring" aria-pressed="true">评分表</button><button type="button" data-review-tab="summary" aria-pressed="false">评委汇总</button></div></header>
       <div class="review-toolbar"><div class="form-field" id="review-cycle-field"><label for="review-cycle">考评记录</label><select id="review-cycle" class="field"></select></div><div class="form-field" id="reviewer-field"><label for="reviewer-choice">当前考核人</label><select id="reviewer-choice" class="field"></select></div><div class="form-field" id="reviewer-name-field"><label for="reviewer-name">考核人姓名</label><input id="reviewer-name" class="field" type="text" placeholder="选填姓名" maxlength="40"></div></div>
-      <p class="hint scroll-hint scoring-hint" id="scoring-scroll-hint">左右滑动表格可查看各档标准、打分、加减分及评语。</p>
+      <p class="hint scroll-hint scoring-hint" id="scoring-scroll-hint">左右滑动表格可查看各档标准、打分及评语。</p>
       <div class="scroll" id="scoring-scroll" tabindex="0" role="region" aria-label="述职评分表，可横向滚动">
-        <table class="rubric-table scoring-table">
-          <colgroup><col style="width:118px"><col style="width:58px"><col span="5" style="width:132px"><col style="width:78px"><col style="width:78px"><col style="width:150px"><col style="width:96px"><col style="width:162px"></colgroup>
-          <thead><tr><th scope="col">评分维度</th><th scope="col" class="center">权重</th><th scope="col">考察要点</th><th scope="col">优秀<small>90–100 分</small></th><th scope="col">良好<small>75–89 分</small></th><th scope="col">合格<small>60–74 分</small></th><th scope="col">待改进<small>60 分以下</small></th><th scope="col" class="center">评委打分</th><th scope="col" class="center">加／减分</th><th scope="col">加减分原因</th><th scope="col" class="center">加权得分</th><th scope="col">评语与改进建议</th></tr></thead>
+        <table class="rubric-table">
+          <colgroup><col style="width:126px"><col style="width:68px"><col span="5" style="width:146px"><col style="width:75px"><col style="width:78px"><col style="width:158px"></colgroup>
+          <thead><tr><th scope="col">评分维度</th><th scope="col" class="center">权重</th><th scope="col">考察要点</th><th scope="col">优秀<small>90–100 分</small></th><th scope="col">良好<small>75–89 分</small></th><th scope="col">合格<small>60–74 分</small></th><th scope="col">待改进<small>60 分以下</small></th><th scope="col" class="center">评委打分</th><th scope="col" class="center">加权得分</th><th scope="col">评语与改进建议</th></tr></thead>
           <tbody id="score-rows"></tbody>
-          <tfoot><tr><th scope="row" colspan="10">当前评委加权总分</th><td id="reviewer-total" class="center"></td><td id="reviewer-grade"></td></tr></tfoot>
         </table>
       </div>
+      <section class="review-total" id="review-total" aria-labelledby="review-total-title">
+        <div><h3 id="review-total-title">当前评委得分</h3><p class="hint" id="review-total-hint">最终得分 = 加权总分 + 加减分。最终得分须在 0–100 分之间。</p></div>
+        <div class="review-total-grid">
+          <div><p class="hint">加权总分</p><p class="review-total-value" id="reviewer-base-total"></p></div>
+          <div class="form-field"><label for="review-total-adjustment">总分加／减分</label><input class="field" id="review-total-adjustment" type="text" placeholder="如 +5 或 -3" aria-describedby="review-total-hint review-adjustment-error"><p class="error" id="review-adjustment-error" aria-live="polite" hidden></p></div>
+          <div class="form-field reason-field"><label for="review-adjustment-reason">加减分原因</label><textarea class="field" id="review-adjustment-reason" placeholder="有加减分时必填" aria-describedby="review-reason-error"></textarea><p class="error" id="review-reason-error" aria-live="polite" hidden></p></div>
+          <div><p class="hint">最终得分</p><p class="review-total-value weighted" id="reviewer-total"></p><p class="hint" id="reviewer-grade"></p></div>
+        </div>
+        <details class="legacy-adjustments" id="review-legacy-adjustments" hidden><summary>查看原分项加减分记录</summary><p class="hint">原分项加减分已留存，总分按下方或上方「总分加／减分」重新计算。</p><ul></ul></details>
+      </section>
       <div class="scroll" id="summary-scroll" tabindex="0" role="region" aria-label="评委汇总表，可横向滚动" hidden><table class="summary-table" id="review-summary-table"><thead id="summary-head"></thead><tbody id="summary-rows"></tbody><tfoot id="summary-foot"></tfoot></table></div>
       <footer class="panel-foot"><p class="hint" id="score-progress"></p><p class="hint" id="review-save-state" role="status"></p><p class="error" id="review-error" role="alert" hidden></p></footer>
     </section>
@@ -1279,14 +1314,16 @@
       </div>
       <div class="history-highlight"><h3 id="history-detail-title"></h3><p class="hint" id="history-detail-template"></p><p id="history-detail-result"></p></div>
       <div id="history-summary" class="history-tab-content">
-        <p class="hint">各维度展示调整后得分，已有有效分数的评委参与平均。按原始精度定级。</p>
+        <p class="hint">评委平均分按各评委的最终得分计算。</p>
         <div class="scroll" role="region" tabindex="0" aria-label="历史评委汇总表，可横向滚动"><table class="summary-table" id="history-summary-table"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
       </div>
       <div id="history-individual" class="history-tab-content" hidden>
-        <div class="form-field"><label for="history-reviewer">查看考核人</label><select class="field" id="history-reviewer"></select><p class="hint" id="history-reviewer-result"></p></div>
-        <div class="scroll" role="region" tabindex="0" aria-label="分项评分、加减分与评语，可横向滚动"><table class="summary-table history-detail-table">
-          <colgroup><col style="width:130px"><col style="width:60px"><col><col style="width:78px"><col style="width:78px"><col style="width:160px"><col style="width:88px"><col style="width:84px"><col style="width:170px"></colgroup>
-          <thead><tr><th scope="col">评分维度</th><th scope="col">权重</th><th scope="col">考察要点</th><th scope="col">评委打分</th><th scope="col">加／减分</th><th scope="col">加减分原因</th><th scope="col">调整后得分</th><th scope="col">加权得分</th><th scope="col">评语与改进建议</th></tr></thead><tbody id="history-detail-rows"></tbody>
+        <div class="form-field"><label for="history-reviewer">查看考核人</label><select class="field" id="history-reviewer"></select></div>
+        <div class="history-highlight"><p id="history-reviewer-result"></p><p class="hint history-adjustment-reason" id="history-adjustment-reason"></p></div>
+        <details class="legacy-adjustments" id="history-legacy-adjustments" hidden><summary>查看原分项加减分记录</summary><p class="hint">原分项加减分已留存，本次展示按总分加减分计算。</p><ul></ul></details>
+        <div class="scroll" role="region" tabindex="0" aria-label="分项评分与评语，可横向滚动"><table class="summary-table history-detail-table">
+          <colgroup><col style="width:150px"><col style="width:68px"><col><col style="width:78px"><col style="width:88px"><col style="width:190px"></colgroup>
+          <thead><tr><th scope="col">评分维度</th><th scope="col">权重</th><th scope="col">考察要点</th><th scope="col">评委打分</th><th scope="col">加权得分</th><th scope="col">评语与改进建议</th></tr></thead><tbody id="history-detail-rows"></tbody>
         </table></div>
       </div>
     </section>

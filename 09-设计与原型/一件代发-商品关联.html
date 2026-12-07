@@ -437,7 +437,7 @@
         const parsed = JSON.parse(stored);
         const valid = Array.isArray(parsed) && parsed.every(row =>
           row && typeof row.id === 'string' && customers.includes(row.customer) &&
-          Object.hasOwn(platforms, row.platform) && typeof row.sku === 'string' &&
+          (row.platform === '' || Object.hasOwn(platforms, row.platform)) && typeof row.sku === 'string' &&
           typeof row.externalName === 'string' && productById.has(row.product) &&
           typeof row.enabled === 'boolean' && Number.isFinite(Date.parse(row.updated))
         );
@@ -498,18 +498,31 @@
       }).sort((a, b) => Date.parse(b.updated) - Date.parse(a.updated));
     }
 
+    function systemProductCell(row) {
+      const product = productById.get(row.product);
+      return line(product.name, 'primary-text') + line(product.id + ' · ' + product.spec, 'secondary-text');
+    }
+
+    function externalProductCell(row) {
+      return line(row.sku, 'primary-text sku') + (row.externalName ? line(row.externalName, 'secondary-text') : '');
+    }
+
+    function statusBadge(enabled) {
+      return '<span class="status' + (enabled ? '' : ' off') + '">' + (enabled ? '已启用' : '已停用') + '</span>';
+    }
+
     function rowMarkup(row) {
       const platform = platforms[row.platform];
-      const product = productById.get(row.product);
       const id = escapeHtml(row.id);
       const label = escapeHtml(row.sku);
       const action = row.enabled ? '停用' : '启用';
+      const customerCell = platform
+        ? '<div class="platform"><span class="platform-mark ' + row.platform + '" aria-hidden="true">' + platform.mark + '</span><div>' +
+          line(platform.name, 'primary-text') + line(row.customer, 'secondary-text') + '</div></div>'
+        : line(row.customer, 'primary-text');
       return '<tr>' +
-        '<td><div class="platform"><span class="platform-mark ' + row.platform + '" aria-hidden="true">' + platform.mark + '</span><div>' +
-          line(platform.name, 'primary-text') + line(row.customer, 'secondary-text') + '</div></div></td>' +
-        '<td>' + line(row.sku, 'primary-text sku') + (row.externalName ? line(row.externalName, 'secondary-text') : '') + '</td>' +
-        '<td>' + line(product.name, 'primary-text') + line(product.id + ' · ' + product.spec, 'secondary-text') + '</td>' +
-        '<td><span class="status' + (row.enabled ? '' : ' off') + '">' + (row.enabled ? '已启用' : '已停用') + '</span></td>' +
+        '<td>' + customerCell + '</td><td>' + externalProductCell(row) + '</td>' +
+        '<td>' + systemProductCell(row) + '</td><td>' + statusBadge(row.enabled) + '</td>' +
         '<td class="date">' + timeFormat.format(new Date(row.updated)) + '</td>' +
         '<td><div class="row-actions">' +
           '<button class="text-btn" type="button" data-action="edit" data-id="' + id + '" aria-label="编辑 ' + label + '">编辑</button>' +
@@ -590,11 +603,21 @@
       (match || $('add')).focus({ preventScroll: true });
     }
 
-    function updateCustomerSummary() {
+    function renderCustomerBindings() {
       const customer = $('customer').value;
-      const rows = mappings.filter(row => row.customer === customer);
+      const rows = customer
+        ? mappings.filter(row => row.customer === customer).sort((a, b) => Date.parse(b.updated) - Date.parse(a.updated))
+        : [];
       const productCount = new Set(rows.map(row => row.product)).size;
       $('entry-summary').textContent = customer ? '已关联 ' + productCount + ' 个商品 · ' + rows.length + ' 条关联' : '';
+      $('bound-count').textContent = rows.length ? '共 ' + rows.length + ' 条关联' : '';
+      $('bound-rows').innerHTML = rows.map(row =>
+        '<tr><td>' + systemProductCell(row) + '</td><td>' + externalProductCell(row) + '</td><td>' + statusBadge(row.enabled) + '</td></tr>'
+      ).join('');
+      $('bound-table').hidden = rows.length === 0;
+      $('bound-table').scrollTop = 0;
+      $('bound-empty').hidden = rows.length > 0;
+      $('bound-empty').textContent = customer ? '该客户还没有绑定商品。' : '选择客户后查看已绑定商品。';
     }
 
     function setFieldError(control, message = '') {
@@ -725,21 +748,15 @@
           control.setAttribute('aria-describedby', error.id);
         }
       }
-      const platform = row.querySelector('[data-field="platform"]');
-      for (const [id, item] of Object.entries(platforms)) platform.add(new Option(item.name, id));
-      platform.value = values.platform ?? '';
       const sku = row.querySelector('[data-field="sku"]');
       sku.value = values.sku ?? '';
       row.querySelector('[data-field="externalName"]').value = values.externalName ?? '';
       entryRows.append(row);
       attachProductPicker(row, values.product ?? '');
-      for (const control of [platform, sku]) {
-        control.addEventListener('input', () => {
-          clearDuplicateErrors();
-          setFieldError(control);
-          if (control === platform) setFieldError(sku);
-        });
-      }
+      sku.addEventListener('input', () => {
+        clearDuplicateErrors();
+        setFieldError(sku);
+      });
       row.querySelector('[data-remove]').addEventListener('click', () => {
         const next = row.nextElementSibling || row.previousElementSibling;
         row.remove();
@@ -749,7 +766,7 @@
         (next?.querySelector('[data-field="sku"]') || $('add-row')).focus();
       });
       updateEntryRows();
-      if (moveFocus) (platform.value ? sku : platform).focus();
+      if (moveFocus) sku.focus();
     }
 
     function showRoute(moveFocus = true) {
@@ -789,12 +806,12 @@
       $('entry-description').textContent = record ? '修改这条第三方 SKU 与系统商品的关联。' : '选择客户后，一行录入一条商品关联。';
       $('entry-add-row').hidden = Boolean(record);
       $('save-entry').textContent = record ? '保存修改' : '保存关联';
-      addEntryRow(record ?? { platform: filters.platform });
-      updateCustomerSummary();
+      addEntryRow(record ?? {});
+      renderCustomerBindings();
       window.scrollTo(0, 0);
       if (moveFocus) {
         if (!$('customer').value) $('customer').focus();
-        else entryRows.querySelector(record || filters.platform ? '[data-field="sku"]' : '[data-field="platform"]').focus();
+        else entryRows.querySelector('[data-field="sku"]').focus();
       }
     }
 
@@ -823,30 +840,30 @@
         return;
       }
 
+      const platform = current?.platform ?? '';
       const drafts = [...entryRows.children].map(row => {
         const fields = Object.fromEntries([...row.querySelectorAll('[data-field]')].map(control => [control.dataset.field, control]));
         return {
-          fields, customer, platform: fields.platform.value, sku: fields.sku.value.trim(),
+          fields, customer, platform, sku: fields.sku.value.trim(),
           externalName: fields.externalName.value.trim(), product: row.dataset.product
         };
       });
-      const matchKey = row => JSON.stringify([row.customer, row.platform, row.sku]);
-      const existingKeys = new Set(mappings.filter(row => row.id !== current?.id).map(matchKey));
+      const usedSkus = new Set(mappings.filter(row =>
+        row.customer === customer && row.id !== current?.id && (!platform || !row.platform || row.platform === platform)
+      ).map(row => row.sku));
       const draftCounts = new Map();
-      for (const draft of drafts) draftCounts.set(matchKey(draft), (draftCounts.get(matchKey(draft)) ?? 0) + 1);
+      for (const { sku } of drafts) draftCounts.set(sku, (draftCounts.get(sku) ?? 0) + 1);
 
       setFieldError($('customer'), customer ? '' : '请选择客户。');
       let firstError = customer ? null : $('customer');
       for (const draft of drafts) {
-        const key = matchKey(draft);
         let skuError = '';
         if (!draft.sku) skuError = '请输入 SKU 编号。';
-        else if (draft.platform && existingKeys.has(key)) skuError = '该客户在此平台已绑定此 SKU。';
-        const duplicateInForm = Boolean(draft.platform && draft.sku && !skuError && draftCounts.get(key) > 1);
-        if (duplicateInForm) skuError = '本次录入中有相同的平台和 SKU。';
+        else if (usedSkus.has(draft.sku)) skuError = '该客户已绑定此 SKU，可在列表中修改原关联。';
+        const duplicateInForm = !skuError && draftCounts.get(draft.sku) > 1;
+        if (duplicateInForm) skuError = '本次录入中有重复的 SKU。';
         draft.fields.sku.toggleAttribute('data-duplicate', duplicateInForm);
         const checks = [
-          [draft.fields.platform, draft.platform ? '' : '请选择第三方平台。'],
           [draft.fields.sku, skuError],
           [draft.fields.product, draft.product ? '' : '请从搜索结果中选择系统商品。']
         ];
@@ -914,7 +931,8 @@
         changeStatus(row.id, true);
       } else {
         pendingDisable = row.id;
-        $('status-copy').textContent = '停用后，' + row.customer + '在' + platforms[row.platform].name +
+        const source = row.platform ? '在' + platforms[row.platform].name : '';
+        $('status-copy').textContent = '停用后，' + row.customer + source +
           '的 SKU「' + row.sku + '」将无法通过此关联匹配系统商品。';
         showError('status-error');
         statusDialog.showModal();
@@ -943,17 +961,14 @@
     });
     $('rows').addEventListener('click', handleRowAction);
     $('add').addEventListener('click', () => openMapping());
-    $('add-row').addEventListener('click', () => {
-      const platform = entryRows.lastElementChild.querySelector('[data-field="platform"]').value;
-      addEntryRow({ platform }, true);
-    });
+    $('add-row').addEventListener('click', () => addEntryRow({}, true));
     $('back-to-list').addEventListener('click', returnToList);
     $('close-entry').addEventListener('click', returnToList);
     $('customer').addEventListener('input', () => {
       setFieldError($('customer'));
       clearDuplicateErrors();
       for (const control of entryRows.querySelectorAll('[data-field="sku"]')) setFieldError(control);
-      updateCustomerSummary();
+      renderCustomerBindings();
     });
     mappingForm.addEventListener('submit', submitMapping);
     window.addEventListener('popstate', () => showRoute());
@@ -964,7 +979,7 @@
       if (event.key !== storageKey && event.key !== null) return;
       mappings = readMappings();
       renderRows();
-      if (!entryPage.hidden) updateCustomerSummary();
+      if (!entryPage.hidden) renderCustomerBindings();
     });
     populateSelects();
     renderRows();

@@ -1666,7 +1666,7 @@
       const scores = reviews.map(reviewer => reviewer.scores[index]).filter(score => score !== null);
       return scores.length ? scores.reduce((total, score) => total + score, 0) / scores.length : null;
     });
-    const state = !filled ? ['待评分', 'assigned']
+    const state = assessment.cancelledAt ? ['已取消', 'cancelled'] : !filled ? ['待评分', 'assigned']
       : invalid || filled < weights.length * reviews.length ? ['评分中', 'progress'] : ['已完成', 'complete'];
     return { reviews, rated: rated.length, filled, invalid, means, mean: rated.length ? sum / rated.length / 10000 : null, grade: grade(sum, rated.length), state };
   }
@@ -1701,7 +1701,7 @@
 
   function latestRating(history, currentId) {
     const currentIndex = currentId ? history.findIndex(item => item.record.id === currentId) : -1;
-    return history.slice(currentIndex + 1).find(item => item.summary.mean !== null);
+    return history.slice(currentIndex + 1).find(item => !item.record.cancelledAt && item.summary.mean !== null);
   }
 
   function historyFor(personId) {
@@ -1730,15 +1730,18 @@
       period.append(node('strong', title), node('p', record.template.name, 'hint'));
       if (record.id === currentId) period.append(node('p', '本次考评', 'hint'));
       const score = node('div');
-      score.append(node('strong', summary.mean === null ? '—' : `${format(summary.mean)} 分`), node('p', summary.grade || '待评分', 'hint'));
+      score.append(node('strong', format(record.cancelledAt ? null : summary.mean)),
+        node('p', record.cancelledAt ? '已取消' : summary.grade || '待评分', 'hint'));
       const actions = node('div', '', 'history-record-actions');
       const details = action('查看详情', 'historyDetails', record.id);
       details.setAttribute('aria-label', `查看${title}考评详情`);
       const scoring = action('进入评分', 'historyScore', record.id);
       scoring.setAttribute('aria-label', `进入${title}评分`);
       actions.append(tag(...summary.state), details);
-      if (!hasReviewContent(record)) actions.append(action('调整模板', 'historyTemplate', record.id));
-      actions.append(scoring);
+      if (!record.cancelledAt) {
+        if (!hasReviewContent(record)) actions.append(action('调整模板', 'historyTemplate', record.id));
+        actions.append(scoring);
+      }
       row.append(period, score, actions);
       return row;
     }));
@@ -1768,7 +1771,9 @@
     $('history-detail-title').textContent = assessmentLabel(assessment);
     $('history-detail-template').textContent = assessment.template.name;
     const { summary } = historyDetail;
-    $('history-detail-result').textContent = summary.mean === null ? '暂无评分' : `评委平均分 ${ratingText(summary)} · ${summary.state[0]}`;
+    $('history-detail-result').textContent = assessment.cancelledAt
+      ? summary.mean === null ? '已取消' : `已取消 · 取消前评委平均分 ${ratingText(summary)}`
+      : summary.mean === null ? '暂无评分' : `评委平均分 ${ratingText(summary)} · ${summary.state[0]}`;
     const table = $('history-summary-table');
     table.style.minWidth = `${Math.max(820, 440 + 110 * assessment.template.dimensions.length)}px`;
     renderSummary(assessment, summary, table);
@@ -1869,7 +1874,7 @@
     cycleText.title = assessment.cycle;
     cycle.append(cycleText, node('span', roundLabel(assessment.round ?? 1), 'hint'));
     row.insertCell().append(tag(...summary.state));
-    tableText(row, format(summary.mean), 'tabular');
+    tableText(row, format(assessment.cancelledAt ? null : summary.mean), 'tabular');
     const actions = node('div', '', 'row-actions');
     const labelText = `${person.name}的${assessmentLabel(assessment)}`;
     const score = action('进入评分', 'score', assessment.id, 'button');
@@ -1880,7 +1885,13 @@
     const history = action('历史绩效', 'history', person.id);
     history.setAttribute('aria-label', `查看${person.name}的历史绩效`);
     history.setAttribute('aria-haspopup', 'dialog');
-    actions.append(score, details, history);
+    const lifecycle = assessment.cancelledAt
+      ? action('删除记录', 'deleteAssessment', assessment.id, 'text-button danger')
+      : action('取消绩效', 'cancelAssessment', assessment.id, 'text-button');
+    lifecycle.setAttribute('aria-label', `${assessment.cancelledAt ? '删除' : '取消'}${labelText}考评记录`);
+    lifecycle.setAttribute('aria-haspopup', 'dialog');
+    if (!assessment.cancelledAt) actions.append(score);
+    actions.append(details, history, lifecycle);
     row.insertCell().append(actions);
     return row;
   }
@@ -1915,7 +1926,8 @@
     $('clear-empty').hidden = !records.length;
     $('create-empty').hidden = Boolean(records.length);
     $('clear-filters').hidden = !query && !department.value;
-    $('list-count').textContent = `显示 ${filtered.length} 条，共 ${records.length} 条`;
+    const cancelled = statuses.filter(state => state === 'cancelled').length;
+    $('list-count').textContent = `显示 ${filtered.length} 条，共 ${records.length} 条${cancelled ? `（${cancelled} 条已取消）` : ''}`;
     $('directory-note').textContent = records.some(({ person }) => person.sample)
       ? '含示例员工。考评保存在当前浏览器。' : '考评保存在当前浏览器。';
   }

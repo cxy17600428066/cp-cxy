@@ -178,6 +178,8 @@ const pages = {
   home: '资金池总览', orders: '订单入池', activities: '活动预算', transfers: '公司调拨', rules: '计提规则'
 };
 const activityStatuses = { '草稿': '', '待审批': 'warn', '执行中': 'good', '已结案': 'good', '已取消': '', '已驳回': 'bad' };
+const orderStatuses = { '待签收': '', '待核对': 'warn', '已入池': 'good', '已冲回': 'current' };
+const demoCaps = { snack: 1000, food: 900, ka: 950, private: 1100 };
 const storageKey = 'zhuoxi-sales-organization-budget-v1';
 const yuan = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' });
 const clockFormat = new Intl.DateTimeFormat('zh-CN', {
@@ -188,9 +190,11 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, character => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[character]);
 const pct = bps => bps / 100 + '%';
+const shanghaiDay = (timestamp = Date.now()) => new Date(timestamp + 8 * 3600000).toISOString().slice(0, 10);
 const categoryOf = key => categories.find(category => category.key === key);
 const orgPath = id => {
   const org = orgById[id];
+  if (!org) return '归属待确认';
   return org.id === company.id ? company.name
     : orgs.filter(item => item.category === org.category && item.position <= org.position).map(item => item.name).join(' / ');
 };
@@ -220,29 +224,71 @@ function post(data, id, kind, ref, values, detail = '', timestamp = Date.now()) 
   data.journal.push({ id: newId(data, 'LS'), pool: id, kind, ref, detail, changes, after: { ...account }, timestamp });
 }
 
-function ruleFor(data, id, type = '') {
+function effectiveRule(versions, timestamp) {
+  const day = shanghaiDay(timestamp);
+  return (versions || []).filter(rule => rule.status === '已批准' && rule.approvedAt <= timestamp && rule.effectiveDate <= day)
+    .sort((a,b) => b.effectiveDate.localeCompare(a.effectiveDate) || b.approvedAt - a.approvedAt)[0];
+}
+
+function ruleFor(data, id, type = '', timestamp = Date.now()) {
   const org = orgById[id];
   for (let i = org.position; i >= 0; i--) {
     const scope = org.category + '-' + i;
-    const rule = data.rules[scope + ':' + type]?.at(-1) || data.rules[scope]?.at(-1);
+    const rule = effectiveRule(data.rules[scope + ':' + type], timestamp) || effectiveRule(data.rules[scope], timestamp);
     if (rule) return rule;
   }
 }
 
-function registerOrder(data, fields) {
+function submitRule(data, fields) {
+  const rates = [0, 1, 2, 3].map(index => amountInCents(fields['rate' + index], true));
+  const cap = demoCaps[orgById[fields.org].category];
+  requireThat(rates.reduce((total, rate) => total + rate, 0) <= cap, '四项费率合计超过本板块的额度上限 ' + pct(cap) + '。');
+  requireThat(fields.effectiveDate >= shanghaiDay(), '生效日期须为今天或之后。');
+  const key = fields.org + (fields.type ? ':' + fields.type : '');
+  const versions = data.rules[key] ||= [];
+  requireThat(!versions.some(item => item.effectiveDate === fields.effectiveDate && item.status !== '已驳回'), '同一适用范围和生效日已存在规则，请选择新的生效日期。');
+  const version = 'V' + (versions.length + 1);
+  versions.push({ version, rates, effectiveDate: fields.effectiveDate, status: '待财务审批', timestamp: Date.now() });
+  return key + '|' + version;
+}
+
+function decideRule(data, ref, approve, reason) {
+  const [key, version] = ref.split('|');
+  const rule = data.rules[key].find(item => item.version === version);
+  requireThat(rule.status === '待财务审批', '这条规则已完成审批。');
+  requireThat(reason.trim(), '请填写财务审批意见。');
+  if (approve) requireThat(rule.effectiveDate >= shanghaiDay(), '生效日已过，请驳回后按新的日期提交。');
+  Object.assign(rule, { status: approve ? '已批准' : '已驳回', approvalNote: reason.trim(), approvedAt: Date.now() });
+}
+
+function snapshotOrder(data, order, orgId) {
+  const rule = orgId && ruleFor(data, orgId, order.type, order.confirmedAt);
+  if (!rule) return false;
+  Object.assign(order, { org: orgId, rule: rule.version, rates: [...rule.rates], ruleDate: rule.effectiveDate });
+  return true;
+}
+
+function createOrder(data, fields) {
   const orderNo = fields.orderNo.trim();
-  const batchId = fields.batchId.trim();
   const customer = fields.customer.trim();
   const org = orgById[fields.org];
-  const amount = amountInCents(fields.amount);
-  let order = data.orders.find(item => item.id === orderNo);
-  requireThat(orderNo && batchId && customer, '请填写订单号、批次号和客户名称。');
-  if (!order) {
-    const rule = ruleFor(data, org.id, fields.type);
-    order = { id: orderNo, customer, type: fields.type, org: org.id, rule: rule.version, rates: [...rule.rates], events: [] };
-    data.orders.unshift(order);
+  requireThat(orderNo && customer, '请填写订单号和客户名称。');
+  requireThat(!data.orders.some(item => item.id === orderNo), '该订单已登记，请直接打开原订单。');
+  const order = { id: orderNo, customer, type: fields.type, requestedOrg: fields.org, org: '', confirmedAt: fields.timestamp ?? Date.now(), events: [], issues: [] };
+  if (!org || org.category !== order.type || !snapshotOrder(data, order, org.id)) {
+    const reason = !org ? '缺少销售组织' : org.category !== order.type ? '客户类型与销售板块不同' : '订单确认时找不到有效计提规则';
+    order.issues.push({ id: newId(data, 'YC'), kind: '归属核对', reason, owner: '销售运营', status: '待处理' });
   }
-  requireThat(order.org === org.id && order.customer === customer && order.type === fields.type, '该订单已有归属快照，请沿用原客户、类型和销售组织。');
+  data.orders.unshift(order);
+  return orderNo;
+}
+
+function registerOrder(data, fields) {
+  const order = data.orders.find(item => item.id === fields.orderNo);
+  const batchId = fields.batchId.trim();
+  const amount = amountInCents(fields.amount);
+  requireThat(order?.rates, '先完成订单的归属与规则核对，再登记有效签收。');
+  requireThat(batchId, '请输入签收批次号。');
   requireThat(!order.events.some(event => event.kind === '签收' && event.code === batchId), '这个签收批次已入池，可在订单详情查看原流水。');
   orderEvent(data, order, { kind: '签收', code: batchId, amount }, fields.timestamp);
 }
@@ -254,8 +300,32 @@ function refundOrder(data, id, fields) {
   const batch = order.events.find(event => event.kind === '签收' && event.code === fields.batch);
   requireThat(code, '请输入售后单号。');
   requireThat(!order.events.some(event => event.kind === '退货' && event.code === code), '该售后单已经冲回。');
-  requireThat(batch && amount <= refundable(order, batch), '冲回金额超过该批次剩余的可冲回金额。');
+  requireThat(!order.issues.some(item => item.kind === '售后匹配' && item.code === code && item.status === '待处理'), '该售后单已在待核对列表。');
+  if (!batch || amount > refundable(order, batch)) {
+    const reason = batch ? '售后金额超过原批次剩余可冲回金额' : '找不到对应的有效签收批次';
+    order.issues.push({ id: newId(data, 'YC'), kind: '售后匹配', reason, owner: '财务对账', status: '待处理', code, batch: fields.batch, amount });
+    return;
+  }
   orderEvent(data, order, { kind: '退货', code, batch: batch.code, amount: -amount });
+}
+
+function resolveOrderIssue(data, order, issueId, fields) {
+  const issue = order.issues.find(item => item.id === issueId);
+  requireThat(issue?.status === '待处理' && fields.reason.trim(), '请填写核对说明。');
+  if (issue.kind === '归属核对') {
+    requireThat(snapshotOrder(data, order, fields.org), '该组织在订单确认时点没有有效计提规则，请继续核对。');
+  } else if (fields.decision === 'post') {
+    const batch = order.events.find(event => event.kind === '签收' && event.code === fields.batch);
+    requireThat(batch && refundable(order, batch) >= issue.amount, '所选批次的可冲回金额不足，请核对原单。');
+    orderEvent(data, order, { kind: '退货', code: issue.code, batch: batch.code, amount: -issue.amount });
+  }
+  Object.assign(issue, { status: fields.decision === 'dismiss' ? '已关闭' : '已核对', note: fields.reason.trim(), resolvedAt: Date.now() });
+}
+
+function orderStatus(order) {
+  if (order.issues.some(item => item.status === '待处理')) return '待核对';
+  if (order.events.some(event => event.kind === '退货')) return '已冲回';
+  return order.events.length ? '已入池' : '待签收';
 }
 
 function refundable(order, batch) {
@@ -293,7 +363,9 @@ function regionFor(activity) {
 function activityPlan(data, activity) {
   const own = Math.min(openAmount(data, activity.org), activity.amount);
   const region = regionFor(activity);
-  const regional = orgById[activity.org].position === 2 ? Math.min(activity.regional, openAmount(data, region), activity.amount - own) : 0;
+  const provincial = orgById[activity.org].position === 2;
+  const regionalOffer = provincial ? Math.min(openAmount(data, region), activity.amount - own) : 0;
+  const regional = provincial ? Math.min(activity.regional ?? 0, regionalOffer) : 0;
   let gap = activity.amount - own - regional;
   const sources = [{ id: activity.org, amount: own }, { id: region, amount: regional }];
   for (const transfer of data.transfers.filter(item => item.activity === activity.id && item.status === '已调入')) {
@@ -301,34 +373,48 @@ function activityPlan(data, activity) {
     sources.push({ id: region, transfer: transfer.id, amount });
     gap -= amount;
   }
-  return { sources: sources.filter(source => source.amount > 0), gap, own, regional, covered: activity.amount - gap };
+  const needsRegion = provincial && activity.regional == null && gap > 0;
+  return { sources: sources.filter(source => source.amount > 0), gap, own, regional, regionalOffer, needsRegion,
+    companyGap: needsRegion ? Math.max(0, gap - regionalOffer) : gap, covered: activity.amount - gap };
 }
 
 function saveActivity(data, fields, existingId) {
   const name = fields.name.trim();
   requireThat(name, '请输入活动名称。');
   const amount = amountInCents(fields.amount);
-  const regional = amountInCents(fields.regional, true);
-  requireThat(regional <= amount, '大区自有预算不能超过活动申请金额。');
-  const values = { name, org: fields.org, amount, regional, purpose: fields.purpose };
+  const values = { name, org: fields.org, amount, purpose: fields.purpose };
   const existing = existingId && activityById(data, existingId);
   if (existing) {
     requireThat(existing.status === '草稿', '只有草稿可修改。');
     requireThat(existing.org === values.org || !data.transfers.some(item => item.activity === existingId && ['待审批', '已调入'].includes(item.status)),
       '此活动已有调拨单，请先撤回或退回专项额度再修改执行组织。');
+    if (existing.org !== values.org) Object.assign(existing, { regional: null, regionalNote: '' });
     Object.assign(existing, values);
     return existing.id;
   }
   const id = newId(data, 'HD');
-  data.activities.unshift({ ...values, id, status: '草稿', sources: [], used: 0, settlements: [] });
+  data.activities.unshift({ ...values, id, regional: null, status: '草稿', sources: [], used: 0, settlements: [] });
   return id;
+}
+
+function confirmRegional(data, activity, fields) {
+  const plan = activityPlan(data, activity);
+  requireThat(activity.status === '草稿' && plan.needsRegion, '当前活动已有确认结果，请刷新查看。');
+  const amount = amountInCents(fields.regional, true);
+  requireThat(amount <= plan.regionalOffer, '大区本次可承担上限为 ' + cash(plan.regionalOffer) + '。');
+  requireThat(amount === plan.regionalOffer || fields.reason.trim(), '请说明大区未按建议金额出资的原因。');
+  activity.regional = amount;
+  activity.regionalNote = fields.reason.trim();
+  activity.regionalAt = Date.now();
 }
 
 function requestTransfer(data, activity, rawAmount) {
   requireThat(activity.status === '草稿', '只有活动草稿可以申请补拨。');
   requireThat(orgById[activity.org].position !== 0, '公司专项拨付到大区，请选择实际执行的大区或省区后申请。');
   requireThat(!data.transfers.some(item => item.activity === activity.id && item.status === '待审批'), '这项活动已有一笔待审批调拨。');
-  const gap = activityPlan(data, activity).gap;
+  const plan = activityPlan(data, activity);
+  requireThat(!plan.needsRegion, '请先由大区确认可承担的自有预算。');
+  const gap = plan.gap;
   const amount = amountInCents(rawAmount);
   requireThat(amount <= gap, '申请金额超过活动当前预算缺口 ' + cash(gap) + '。');
   const id = newId(data, 'DB');
@@ -396,6 +482,13 @@ function settle(data, activity, fields) {
   requireThat(!amount || code, '请输入费用核销单号。');
   requireThat(!amount || !data.activities.some(item => item.settlements.some(settlement => settlement.code === code)), '该费用核销单已登记。');
   requireThat(amount <= activity.amount - activity.used, '核销额超过剩余冻结预算，请按批准额度核销。');
+  if (fields.finish) {
+    const stores = Number(fields.stores);
+    const sessions = activity.purpose === '门店试吃' ? Number(fields.sessions) : null;
+    requireThat(String(fields.stores).trim() && Number.isSafeInteger(stores) && stores >= 0, '请填写有效的门店数。');
+    requireThat(sessions === null || String(fields.sessions).trim() && Number.isSafeInteger(sessions) && sessions >= 0, '请填写有效的试吃场次。');
+    activity.result = { stores, sessions, note: fields.note.trim() };
+  }
   let outstanding = amount;
   for (const source of activity.sources) {
     const used = Math.min(source.amount - source.used, outstanding);
@@ -410,26 +503,45 @@ function settle(data, activity, fields) {
 }
 
 function seed() {
-  const data = { sequence: 1, journal: [], rules: {}, orders: [], activities: [], transfers: [], balances: {} };
+  const data = { sequence: 1, journal: [], rules: {}, orders: [], activities: [], transfers: [], balances: {}, homeOrg: 'snack-2', schema: 2 };
   for (const org of [...orgs, company]) data.balances[org.id] = { free: 0, restricted: 0, frozen: 0, used: 0 };
   for (const category of categories) {
-    data.rules[category.key + '-0'] = [{ version: 'V1', rates: [500, 200, 100, 50], timestamp: Date.parse('2026-12-07T09:00:00+08:00') }];
+    const approvedAt = Date.parse('2026-12-07T09:00:00+08:00');
+    data.rules[category.key + '-0'] = [{ version: 'V1', rates: [500, 200, 100, 50], timestamp: approvedAt,
+      status: '已批准', effectiveDate: '2026-12-07', approvedAt }];
   }
   const timestamp = Date.parse('2026-12-07T09:00:00+08:00');
-  const opening = { 'snack-0': 480000, 'snack-2': 235000, 'food-0': 125000, 'food-1': 45000, 'food-2': 126000,
+  const opening = { 'snack-0': 480000, 'snack-1': 18000, 'snack-2': 235000, 'food-0': 125000, 'food-1': 45000, 'food-2': 126000,
     'ka-0': 310000, 'ka-1': 128000, 'ka-2': 59000, 'private-0': 146000, 'private-1': 91000, 'private-2': 75000, company: 1999500 };
   for (const [id, free] of Object.entries(opening)) post(data, id, '期初额度', 'QC-2026', { free }, '演示期初余额', timestamp);
   const order = { orderNo: 'SO-20261207-001', customer: '苏州零食渠道客户', type: 'snack', org: 'snack-2' };
+  createOrder(data, { ...order, timestamp });
   registerOrder(data, { ...order, batchId: 'QS-001', amount: '600', timestamp: timestamp + 30 * 60000 });
   registerOrder(data, { ...order, batchId: 'QS-002', amount: '400', timestamp: timestamp + 64 * 60000 });
-  saveActivity(data, { name: '江苏门店周末试吃', org: 'snack-2', amount: '3000', regional: '0', purpose: '门店试吃' });
+  createOrder(data, { orderNo: 'SO-20261207-002', customer: '南京社区门店', type: 'snack', org: 'snack-2', timestamp });
+  createOrder(data, { orderNo: 'SO-20261207-003', customer: '品牌联采客户', type: 'ka', org: 'snack-2', timestamp });
+  saveActivity(data, { name: '江苏门店周末试吃', org: 'snack-2', amount: '3000', purpose: '门店试吃' });
   return data;
+}
+
+function migrate(data) {
+  if (data.schema === 2) return data;
+  for (const rule of Object.values(data.rules).flat()) Object.assign(rule, {
+    status: '已批准', effectiveDate: shanghaiDay(rule.timestamp), approvedAt: rule.timestamp
+  });
+  for (const order of data.orders) Object.assign(order, {
+    issues: [], requestedOrg: order.org, confirmedAt: order.events[0]?.timestamp, ruleDate: ''
+  });
+  for (const activity of data.activities) {
+    if (activity.status === '草稿' && !activity.regional && !data.transfers.some(item => item.activity === activity.id)) activity.regional = null;
+  }
+  return Object.assign(data, { homeOrg: 'snack-2', schema: 2 });
 }
 
 function readData() {
   try {
     const stored = localStorage.getItem(storageKey);
-    if (stored) return JSON.parse(stored);
+    if (stored) return migrate(JSON.parse(stored));
   } catch { /* The demo can run in memory when local storage is unavailable. */ }
   return seed();
 }
@@ -437,7 +549,8 @@ function readData() {
 let data = readData();
 let message = '';
 let storageUnavailable = false;
-const view = { page: 'home', category: 'snack', pool: '', includeChildren: false, orderSearch: '', orderType: '', activityStatus: '' };
+const view = { page: 'home', category: orgById[data.homeOrg].category || company.id, pool: data.homeOrg, includeChildren: false,
+  orderSearch: '', orderType: '', orderStatus: '', activityStatus: '' };
 const workspace = document.querySelector('#workspace');
 const sidebar = document.querySelector('#feature-sidebar');
 const menuToggle = document.querySelector('#menu-toggle');

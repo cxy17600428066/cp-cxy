@@ -485,7 +485,7 @@ function ledgerTable(entries, empty = '当前资金池暂无流水。') {
     const delta = entry.changes.free || entry.changes.restricted || -entry.changes.used;
     const kindClass = delta < 0 ? 'minus' : 'plus';
     return row('<td>' + pill(entry.kind, entry.kind === '订单入池' ? 'good' : '') + '</td><td>' +
-      (entry.ref.startsWith('QC-') ? esc(entry.ref) : linkButton('record', entry.ref, entry.id)) +
+      (entry.kind === '期初额度' ? esc(entry.ref) : linkButton('record', entry.ref, entry.id)) +
       '</td><td>' + esc(orgById[entry.pool].name) + '</td><td class="num amount ' + kindClass + '">' +
       (delta > 0 ? '+' : '−') + cash(Math.abs(delta)) + '</td>' + moneyCell(entry.after.free) +
       '<td>' + entryTime(entry.timestamp) + '</td>');
@@ -832,6 +832,7 @@ function ruleForm(scope) {
     field('客户类型', selectInput('type', option('', '全部客户类型', type) + categoryOptions(type), 'data-rule-scope')) +
     ['省区', '大区', '中心', '公司'].map((label, index) =>
       field(label + '费率（%）', numberInput('rate' + index, rule.rates[index] / 100, 0, 100))).join('') +
+    field('试算销售归属', selectInput('sampleOrg', sampleOrgOptions(org))) +
     field('试算成交金额（元）', numberInput('sample', 1000));
   showDialog('维护计提费率', '保存后立即生效。历史订单沿用原计提版本。',
     form(fields, '发布新版本', '<div class="notice" id="rule-preview" aria-live="polite"></div>'), fields => {
@@ -847,12 +848,18 @@ function ruleForm(scope) {
   previewRule();
 }
 
+function sampleOrgOptions(id) {
+  const scope = orgById[id];
+  const candidates = orgs.filter(org => org.category === scope.category && org.position >= scope.position);
+  return candidates.map(org => option(org.id, orgPath(org.id), candidates.at(-1).id)).join('');
+}
+
 function previewRule() {
   const node = document.querySelector('#rule-preview');
   if (!node) return;
   const fields = new FormData(node.closest('form'));
   const rates = [0, 1, 2, 3].map(index => Number(fields.get('rate' + index)));
-  const meta = orgById[fields.get('org')];
+  const meta = orgById[fields.get('sampleOrg')];
   const base = Number(fields.get('sample'));
   const applicable = rates.map((rate, index) => (index === 0 && meta.position < 2 || index === 1 && meta.position < 1) ? 0 : rate);
   const amounts = applicable.map(rate => Math.round(base * rate));
@@ -949,8 +956,10 @@ document.addEventListener('change', event => {
     const form = event.target.form;
     const rule = ruleFor(data, form.elements.org.value, form.elements.type.value);
     rule.rates.forEach((rate, index) => { form.elements['rate' + index].value = rate / 100; });
+    if (event.target.name === 'org') form.elements.sampleOrg.innerHTML = sampleOrgOptions(form.elements.org.value);
     previewRule();
   }
+  if (event.target.name === 'sampleOrg') previewRule();
 });
 dialog.addEventListener('input', event => { if (!event.target.hasAttribute('data-rule-scope')) previewRule(); });
 render();

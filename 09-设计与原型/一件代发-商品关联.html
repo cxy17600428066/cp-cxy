@@ -90,7 +90,7 @@
     .table-heading h2 { font-size: 15px; line-height: 22px; }
     .table-heading span { color: var(--muted); font-size: 12px; }
     .table-scroll { overflow-x: auto; }
-    table { width: 100%; min-width: 880px; border-collapse: collapse; text-align: left; table-layout: fixed; }
+    table { width: 100%; min-width: 920px; border-collapse: collapse; text-align: left; table-layout: fixed; }
     th { background: #f6f8fb; color: #46576f; font-size: 12px; font-weight: 700; height: 40px; border-block: 1px solid var(--line); }
     th, td { padding: 0 12px; }
     th:first-child, td:first-child { padding-left: 16px; }
@@ -214,7 +214,6 @@
     <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7M5 9v11h5v-6h4v6h5V9"/></symbol>
     <symbol id="i-list" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 9h6m-6 4h6m-6 4h4"/></symbol>
     <symbol id="i-truck" viewBox="0 0 24 24"><path d="M2.5 6h12v11h-1.7m-5.5 0H2.5zM14.5 9h4l3 4v4h-2m-5 0h.5"/><circle cx="9.5" cy="17" r="2.1"/><circle cx="17.5" cy="17" r="2.1"/></symbol>
-    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></symbol>
     <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.5a4 4 0 0 0 5.7.1l3.2-3.2a4 4 0 0 0-5.7-5.7l-1.8 1.8M14 10.5a4 4 0 0 0-5.7-.1l-3.2 3.2a4 4 0 0 0 5.7 5.7l1.8-1.8"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
@@ -273,12 +272,12 @@
             <div class="field"><label for="filter-platform">第三方平台</label><select id="filter-platform" name="platform"><option value="">全部平台</option></select></div>
             <div class="field"><label for="filter-status">状态</label><select id="filter-status" name="status"><option value="">全部状态</option><option value="on">已启用</option><option value="off">已停用</option></select></div>
             <div class="field filter-keyword"><label for="filter-keyword">SKU / 商品</label><div class="with-icon"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="filter-keyword" name="keyword" type="search" placeholder="输入 SKU、商品名称或编码"></div></div>
-            <div class="filter-actions"><button class="btn btn-query" type="submit">查询</button><button class="btn" id="reset" type="button">重置</button></div>
+            <div class="filter-actions"><button class="btn btn-query" type="submit">查询</button><button class="btn" id="reset-filters" type="button">重置</button></div>
           </form>
           <div class="table-heading"><h2 id="list-title">关联列表</h2><span id="count" role="status"></span></div>
           <div class="table-scroll" id="table-scroll" role="region" aria-label="商品关联表格" tabindex="0">
             <table>
-              <colgroup><col style="width:19%"><col style="width:23%"><col style="width:26%"><col style="width:9%"><col style="width:13%"><col style="width:10%"></colgroup>
+              <colgroup><col style="width:18%"><col style="width:22%"><col style="width:26%"><col style="width:9%"><col style="width:13%"><col style="width:12%"></colgroup>
               <thead><tr><th scope="col">平台 / 客户</th><th scope="col">第三方 SKU / 商品</th><th scope="col">系统商品</th><th scope="col">状态</th><th scope="col">更新时间</th><th scope="col">操作</th></tr></thead>
               <tbody id="rows"></tbody>
             </table>
@@ -688,7 +687,7 @@
       event.preventDefault();
       applyFilters();
     });
-    $('reset').addEventListener('click', resetFilters);
+    $('reset-filters').addEventListener('click', resetFilters);
     $('empty-action').addEventListener('click', () => {
       if (Object.values(filters).some(Boolean)) {
         resetFilters();

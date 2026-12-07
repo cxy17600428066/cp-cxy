@@ -945,8 +945,9 @@
         $('filter-customer').value = customer;
         applyFilters();
       }
+      const message = (editingRow ? '已更新 ' : '已新增 ') + saved.length + ' 条商品关联。';
       returnToList();
-      notify((editingRow ? '已更新 ' : '已新增 ') + saved.length + ' 条商品关联。');
+      notify(message);
     }
 
     function changeStatus(id, enabled) {

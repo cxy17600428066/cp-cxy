@@ -98,6 +98,7 @@
     .entry-card-head p { margin-top: 4px; color: var(--muted); font-size: 13px; line-height: 20px; }
     .entry-grid { display: grid; grid-template-columns: minmax(108px, .8fr) minmax(134px, 1.12fr) minmax(142px, 1.2fr) minmax(155px, 1.48fr) 54px; gap: 12px; align-items: start; padding-inline: 16px; }
     .entry-columns { border-block: 1px solid var(--line); background: #f6f8fb; padding-block: 11px; color: var(--text); font-size: 13px; font-weight: 600; }
+    .entry-editing .entry-columns > :last-child { visibility: hidden; }
     .entry-row { padding-block: 12px; border-bottom: 1px solid var(--line); }
     .entry-row .text-btn { justify-self: start; padding-inline: 7px; min-height: 36px; }
     .entry-row .text-btn:disabled { color: #77869b; background: transparent; }
@@ -707,6 +708,7 @@
       const sku = row.querySelector('[data-field="sku"]');
       sku.value = values.sku ?? '';
       row.querySelector('[data-field="externalName"]').value = values.externalName ?? '';
+      entryRows.append(row);
       attachProductPicker(row, values.product ?? '');
       for (const control of [platform, sku]) {
         control.addEventListener('input', () => {
@@ -721,7 +723,6 @@
         updateEntryRows();
         (next?.querySelector('[data-field="sku"]') || $('add-row')).focus();
       });
-      entryRows.append(row);
       updateEntryRows();
       if (moveFocus) (platform.value ? sku : platform).focus();
     }
@@ -751,6 +752,7 @@
       }
       $('list-tab').removeAttribute('aria-current');
       editingRow = record;
+      entryPage.classList.toggle('entry-editing', Boolean(record));
       entryRows.replaceChildren();
       mappingForm.reset();
       $('customer').value = record?.customer ?? filters.customer;
@@ -913,6 +915,19 @@
       $('pages').querySelector('[aria-current="page"]')?.focus();
     });
     $('rows').addEventListener('click', handleRowAction);
+    $('add').addEventListener('click', () => openMapping());
+    $('add-row').addEventListener('click', () => {
+      const platform = entryRows.lastElementChild.querySelector('[data-field="platform"]').value;
+      addEntryRow({ platform }, true);
+    });
+    $('back-to-list').addEventListener('click', returnToList);
+    $('close-entry').addEventListener('click', returnToList);
+    $('customer').addEventListener('input', () => {
+      setFieldError($('customer'));
+      updateCustomerSummary();
+    });
+    mappingForm.addEventListener('submit', submitMapping);
+    window.addEventListener('popstate', () => showRoute());
     $('close-status').addEventListener('click', () => statusDialog.close());
     $('cancel-status').addEventListener('click', () => statusDialog.close());
     $('confirm-status').addEventListener('click', () => changeStatus(pendingDisable, false));
@@ -920,10 +935,11 @@
       if (event.key !== storageKey && event.key !== null) return;
       mappings = readMappings();
       renderRows();
-      if (!entryPanel.hidden) updateCustomerSummary();
+      if (!entryPage.hidden) updateCustomerSummary();
     });
     populateSelects();
     renderRows();
+    showRoute(false);
   </script>
 </body>
 </html>

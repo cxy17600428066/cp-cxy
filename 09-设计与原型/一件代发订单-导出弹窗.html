@@ -95,7 +95,8 @@
     .dialog-body { padding: 16px 22px 18px; }
     .export-options { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: 8px; }
     .option { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 10px; align-items: center; min-height: 68px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 7px; cursor: pointer; }
-    .option:hover { border-color: #96bdef; }
+    .option:not(:has(input:disabled)):hover { border-color: #96bdef; }
+    .option:has(input:disabled) { cursor: default; background: #f7f9fc; color: var(--muted); }
     .option:has(input:checked) { border-color: #69a7f0; background: #f1f7ff; }
     .option:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
     .option input { width: 16px; height: 16px; margin: 0; accent-color: var(--blue); }
@@ -228,12 +229,12 @@
             <span class="option-copy"><strong id="list-label">列表导出</strong><small id="list-description">按订单列表字段导出 CSV 文件。</small></span>
           </label>
           <label class="option">
-            <input type="radio" name="format" value="squirrel" aria-labelledby="squirrel-label" aria-describedby="squirrel-description">
+            <input id="squirrel-format" type="radio" name="format" value="squirrel" aria-labelledby="squirrel-label" aria-describedby="squirrel-description">
             <span class="option-symbol"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg></span>
-            <span class="option-copy"><strong id="squirrel-label">松鼠便利模板导出</strong><small id="squirrel-description">按松鼠便利的订单模板排布字段。</small></span>
+            <span class="option-copy"><strong id="squirrel-label">松鼠便利模板导出</strong><small id="squirrel-description">仅适用于当前筛选中的松鼠便利订单。</small></span>
           </label>
         </fieldset>
-        <p class="export-scope"><strong>导出范围</strong><span id="export-scope"></span></p>
+        <p class="export-scope"><strong>导出范围</strong><span id="export-scope" role="status"></span></p>
         <p class="message" id="template-message" role="status" hidden>松鼠便利模板待配置。接入原始模板后即可导出。</p>
         <p class="message" id="export-error" role="alert" hidden></p>
       </div>
@@ -250,18 +251,24 @@
     const filters = $('filters');
     const exportForm = $('export-form');
     const exportDialog = $('export-dialog');
+    const squirrelCustomerId = 'CUS-002';
+    const customers = {
+      'CUS-001': '东航（一件代发）',
+      [squirrelCustomerId]: '松鼠便利',
+      'CUS-003': '华东优选'
+    };
     const orders = [
-      ['o202612070001', '普通订单', '待发货', 'M20261207001', '东航（一件代发）', '椒麻大杂烩 500g', 18, 2, '辽宁省 沈阳市', '示例收件人 A'],
-      ['o202612070002', '普通订单', '待发货', 'M20261207001', '东航（一件代发）', '椒麻大杂烩 500g', 18, 2, '山东省 菏泽市', '示例收件人 B'],
-      ['o202612070003', '普通订单', '待发货', 'M20261207001', '东航（一件代发）', '低味凤爪-脱骨 200g', 16, 3, '上海市 浦东新区', '示例收件人 C'],
-      ['o202612070004', '普通订单', '待发货', 'M20261207002', '东航（一件代发）', '低味凤爪-脱骨 200g', 16, 3, '陕西省 西安市', '示例收件人 D'],
-      ['o202612070005', '普通订单', '待发货', 'M20261207002', '松鼠便利', '无骨鸡爪-柠檬味 250g', 19.5, 2, '上海市 长宁区', '示例收件人 E'],
-      ['o202612070006', '普通订单', '已发货', 'M20261207002', '松鼠便利', '无骨鸡爪-香辣味 250g', 19.5, 2, '天津市 东丽区', '示例收件人 F'],
-      ['o202612070007', '普通订单', '待发货', 'M20261207003', '华东优选', '香辣鸭脖 180g', 20, 1, '北京市 大兴区', '示例收件人 G'],
-      ['o202612070008', '普通订单', '待发货', 'M20261207003', '松鼠便利', '无骨鸡爪-香辣味 250g', 19.5, 2, '上海市 闵行区', '示例收件人 H'],
-      ['o202612070009', '样品订单', '已发货', 'M20261207004', '华东优选', '麻辣鸭锁骨 220g', 0, 1, '北京市 朝阳区', '示例收件人 I']
-    ].map(([number, type, status, main, customer, product, price, quantity, area, recipient]) => ({
-      number, type, status, main, customer, product, price, quantity, total: price * quantity, area, recipient
+      ['o202612070001', '普通订单', '待发货', 'M20261207001', 'CUS-001', '椒麻大杂烩 500g', 18, 2, '辽宁省 沈阳市', '示例收件人 A'],
+      ['o202612070002', '普通订单', '待发货', 'M20261207001', 'CUS-001', '椒麻大杂烩 500g', 18, 2, '山东省 菏泽市', '示例收件人 B'],
+      ['o202612070003', '普通订单', '待发货', 'M20261207001', 'CUS-001', '低味凤爪-脱骨 200g', 16, 3, '上海市 浦东新区', '示例收件人 C'],
+      ['o202612070004', '普通订单', '待发货', 'M20261207002', 'CUS-001', '低味凤爪-脱骨 200g', 16, 3, '陕西省 西安市', '示例收件人 D'],
+      ['o202612070005', '普通订单', '待发货', 'M20261207002', squirrelCustomerId, '无骨鸡爪-柠檬味 250g', 19.5, 2, '上海市 长宁区', '示例收件人 E'],
+      ['o202612070006', '普通订单', '已发货', 'M20261207002', squirrelCustomerId, '无骨鸡爪-香辣味 250g', 19.5, 2, '天津市 东丽区', '示例收件人 F'],
+      ['o202612070007', '普通订单', '待发货', 'M20261207003', 'CUS-003', '香辣鸭脖 180g', 20, 1, '北京市 大兴区', '示例收件人 G'],
+      ['o202612070008', '普通订单', '待发货', 'M20261207003', squirrelCustomerId, '无骨鸡爪-香辣味 250g', 19.5, 2, '上海市 闵行区', '示例收件人 H'],
+      ['o202612070009', '样品订单', '已发货', 'M20261207004', 'CUS-003', '麻辣鸭锁骨 220g', 0, 1, '北京市 朝阳区', '示例收件人 I']
+    ].map(([number, type, status, main, customerId, product, price, quantity, area, recipient]) => ({
+      number, type, status, main, customerId, customer: customers[customerId], product, price, quantity, total: price * quantity, area, recipient
     }));
     const columns = [
       ['订单编号', 'number'], ['订单类型', 'type'], ['状态', 'status'], ['主单编码', 'main'],
@@ -270,6 +277,7 @@
     ];
     let visibleOrders = orders;
     let exportRows = [];
+    let squirrelRows = [];
     let toastTimer;
 
     function renderOrders() {
@@ -306,6 +314,9 @@
 
     function updateExportOption() {
       const isTemplate = new FormData(exportForm).get('format') === 'squirrel';
+      $('export-scope').textContent = isTemplate
+        ? '当前筛选中的松鼠便利订单，共 ' + squirrelRows.length + ' 条'
+        : '当前筛选结果，共 ' + exportRows.length + ' 条订单';
       $('template-message').hidden = !isTemplate;
       $('confirm-export').disabled = isTemplate;
       $('export-error').hidden = true;
@@ -313,9 +324,13 @@
 
     function openExport() {
       exportRows = [...visibleOrders];
+      squirrelRows = exportRows.filter(order => order.customerId === squirrelCustomerId);
       exportForm.reset();
+      $('squirrel-format').disabled = squirrelRows.length === 0;
+      $('squirrel-description').textContent = squirrelRows.length
+        ? '仅适用于当前筛选中的松鼠便利订单。'
+        : '当前筛选结果中没有松鼠便利订单。';
       updateExportOption();
-      $('export-scope').textContent = '当前筛选结果，共 ' + exportRows.length + ' 条订单';
       exportDialog.showModal();
     }
 

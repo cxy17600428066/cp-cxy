@@ -206,6 +206,7 @@
     }
     @media (max-width: 480px) {
       .modules { display: none; }
+      .tabbar .tab:nth-child(-n + 2) { display: none; }
       .page-heading { align-items: flex-start; }
       .page-heading p { font-size: 13px; }
       .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -589,6 +590,13 @@
       else control.removeAttribute('aria-invalid');
     }
 
+    function clearDuplicateErrors() {
+      for (const control of entryRows.querySelectorAll('[data-duplicate]')) {
+        delete control.dataset.duplicate;
+        setFieldError(control);
+      }
+    }
+
     function attachProductPicker(row, initialProduct) {
       const input = row.querySelector('[data-field="product"]');
       const menu = row.querySelector('.product-menu');
@@ -712,6 +720,7 @@
       attachProductPicker(row, values.product ?? '');
       for (const control of [platform, sku]) {
         control.addEventListener('input', () => {
+          clearDuplicateErrors();
           setFieldError(control);
           if (control === platform) setFieldError(sku);
         });
@@ -719,6 +728,7 @@
       row.querySelector('[data-remove]').addEventListener('click', () => {
         const next = row.nextElementSibling || row.previousElementSibling;
         row.remove();
+        clearDuplicateErrors();
         showError('save-error');
         updateEntryRows();
         (next?.querySelector('[data-field="sku"]') || $('add-row')).focus();
@@ -817,7 +827,9 @@
         let skuError = '';
         if (!draft.sku) skuError = '请输入 SKU 编号。';
         else if (draft.platform && existingKeys.has(key)) skuError = '该客户在此平台已绑定此 SKU。';
-        else if (draft.platform && draftCounts.get(key) > 1) skuError = '本次录入中有相同的平台和 SKU。';
+        const duplicateInForm = Boolean(draft.platform && draft.sku && !skuError && draftCounts.get(key) > 1);
+        if (duplicateInForm) skuError = '本次录入中有相同的平台和 SKU。';
+        draft.fields.sku.toggleAttribute('data-duplicate', duplicateInForm);
         const checks = [
           [draft.fields.platform, draft.platform ? '' : '请选择第三方平台。'],
           [draft.fields.sku, skuError],
@@ -924,6 +936,8 @@
     $('close-entry').addEventListener('click', returnToList);
     $('customer').addEventListener('input', () => {
       setFieldError($('customer'));
+      clearDuplicateErrors();
+      for (const control of entryRows.querySelectorAll('[data-field="sku"]')) setFieldError(control);
       updateCustomerSummary();
     });
     mappingForm.addEventListener('submit', submitMapping);

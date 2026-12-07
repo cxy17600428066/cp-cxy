@@ -171,6 +171,36 @@
     .btn-danger { background: #b1312f; color: white; border-color: #b1312f; }
     .btn-danger:hover:not(:disabled) { background: #922322; border-color: #922322; color: white; }
     .form-error { margin: 12px 0 0; padding: 9px 12px; border: 1px solid #f0c9c9; border-radius: 6px; color: var(--red); background: #fff3f2; line-height: 20px; }
+    .batch-drawer { width: 1100px; }
+    .batch-scope { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(150px, 1fr) minmax(220px, 1.2fr); gap: 16px; align-items: start; }
+    .batch-summary { padding: 8px 12px; min-height: 62px; border-radius: 6px; background: var(--blue-soft); color: #385072; line-height: 20px; font-size: 12px; }
+    .batch-summary strong { display: block; margin-bottom: 2px; color: var(--blue-dark); font-size: 14px; }
+    .batch-workspace { display: grid; grid-template-columns: minmax(255px, .47fr) minmax(0, 1fr); gap: 12px; margin-top: 12px; align-items: start; }
+    .batch-workspace .form-section { margin-top: 0; min-width: 0; }
+    .batch-tabbar { display: flex; gap: 4px; margin-bottom: 12px; padding: 4px; border-radius: 6px; background: #f0f3f8; }
+    .batch-tabbar button { flex: 1; padding: 0 4px; min-height: 34px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--text); font-size: 13px; white-space: nowrap; }
+    .batch-tabbar button[aria-pressed="true"] { background: white; border-color: var(--line); color: var(--blue-dark); font-weight: 700; }
+    .batch-options { max-height: min(390px, 46vh); margin-top: 8px; }
+    .batch-options .catalog-option { min-height: 60px; }
+    .batch-options .catalog-option input { height: 17px; width: 17px; }
+    .batch-option-status { margin-left: auto; align-self: center; }
+    .batch-options .catalog-copy { flex: 1; }
+    .batch-list-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+    .batch-list-heading h3 { margin-bottom: 0; }
+    .batch-help { margin-bottom: 12px; color: var(--muted); font-size: 12px; line-height: 20px; }
+    .batch-drafts { display: grid; gap: 8px; }
+    .batch-row { padding: 10px 12px 12px; border: 1px solid var(--line); border-radius: 6px; background: #f8faff; }
+    .batch-row:has([aria-invalid="true"]) { border-color: #e1a49e; }
+    .batch-row-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .batch-row-head > .batch-row-product { min-width: 0; flex: 1; }
+    .batch-row-head select { max-width: 100%; }
+    .batch-kind { padding: 3px 7px; border-radius: 4px; color: var(--blue-dark); background: var(--blue-soft); font-size: 12px; white-space: nowrap; }
+    .batch-row-fields { display: grid; grid-template-columns: minmax(100px, .75fr) minmax(130px, 1.2fr) minmax(110px, 1fr); gap: 8px; }
+    .batch-empty { min-height: 142px; display: grid; align-content: center; justify-items: center; gap: 4px; padding: 16px; border: 1px dashed var(--control); border-radius: 6px; color: var(--muted); text-align: center; font-size: 13px; line-height: 20px; }
+    .batch-empty .icon { margin-bottom: 4px; color: var(--blue); }
+    .batch-empty strong { color: var(--text); }
+    .batch-footer-status { margin-right: auto; align-self: center; color: var(--muted); font-size: 13px; }
+    .btn-primary:disabled { background: #e6ebf4; border-color: #e6ebf4; color: #526174; }
     .toast { position: fixed; z-index: 2; right: 24px; bottom: 24px; display: flex; gap: 8px; align-items: center; max-width: calc(100vw - 48px); padding: 11px 14px; border: 1px solid #c9e5d7; border-radius: 7px; background: white; color: var(--green); box-shadow: 0 8px 28px #192e4922; font-size: 13px; }
     .toast:empty { display: none; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
@@ -184,6 +214,8 @@
     @media (max-width: 900px) {
       .module.medium { display: none; }
       main { padding-inline: 16px; }
+      .batch-scope { grid-template-columns: 1fr 1fr; }
+      .batch-summary { grid-column: 1 / -1; }
     }
     @media (max-width: 740px) {
       .layout { grid-template-columns: minmax(0, 1fr); }
@@ -195,6 +227,8 @@
       .btn { min-height: 40px; }
       .field input, .field select, .catalog-search { height: 40px; }
       .with-icon > .icon { top: 12px; }
+      .batch-workspace { grid-template-columns: minmax(0, 1fr); }
+      .batch-options { max-height: 188px; }
     }
     @media (max-width: 480px) {
       .modules { display: none; }
@@ -205,6 +239,8 @@
       .filter-actions { grid-column: 1 / -1; }
       .page-heading .btn { padding-inline: 10px; }
       .dialog-head, .dialog-body, .dialog-footer { padding-inline: 14px; }
+      .batch-row-fields { grid-template-columns: minmax(0, 1fr); }
+      .batch-row-head { flex-wrap: wrap; }
     }
     @media (prefers-reduced-motion: reduce) { .drawer[open] { animation: none; } }
   </style>
@@ -264,7 +300,7 @@
         <nav class="breadcrumbs" aria-label="当前位置"><span>订单中心</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg><span>一件代发</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg><span aria-current="page">商品关联</span></nav>
         <div class="page-heading">
           <div><h1>商品关联</h1><p>将第三方 SKU 绑定到系统商品，解决一件代发导入时的商品名称差异。</p></div>
-          <button class="btn btn-primary" id="add" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>新增关联</button>
+          <button class="btn btn-primary" id="add" type="button"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg>批量维护关联</button>
         </div>
         <div class="note"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><div><strong>导入匹配规则</strong>按客户、第三方平台和 SKU 编号匹配启用的关联。找不到关联时，需补充或启用关联后再导入。</div></div>
         <section class="panel" aria-labelledby="list-title">
@@ -316,6 +352,37 @@
         <p id="save-error" class="form-error" role="alert" hidden></p>
       </div>
       <footer class="dialog-footer"><button class="btn" type="button" id="cancel-mapping">取消</button><button class="btn btn-primary" type="submit">保存关联</button></footer>
+    </form>
+  </dialog>
+  <dialog class="drawer batch-drawer" id="batch-dialog" aria-labelledby="batch-title">
+    <form id="batch-form" novalidate>
+      <header class="dialog-head"><div><h2 id="batch-title">批量维护商品关联</h2><p>先选择客户，再勾选要修改的关联或要新增的系统商品。</p></div><button class="icon-btn" type="button" id="close-batch" aria-label="关闭批量维护"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+      <div class="dialog-body" id="batch-body">
+        <section class="form-section batch-scope" aria-label="客户和新增平台">
+          <div class="field"><label for="batch-customer"><span class="required" aria-hidden="true">*</span>客户</label><select id="batch-customer" required><option value="">选择客户</option></select></div>
+          <div class="field"><label for="batch-platform">新增默认平台</label><select id="batch-platform" disabled aria-describedby="batch-platform-help"><option value="">选择平台</option></select><span class="field-help" id="batch-platform-help">可在每条待保存关联中更改。</span></div>
+          <div class="batch-summary" id="batch-summary" role="status"></div>
+        </section>
+        <div class="batch-workspace">
+          <section class="form-section" aria-labelledby="batch-pick-title">
+            <h3 id="batch-pick-title"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>选择要维护的商品</h3>
+            <div class="batch-tabbar" role="group" aria-label="商品来源">
+              <button type="button" id="batch-show-existing" aria-pressed="true">已关联商品</button>
+              <button type="button" id="batch-show-catalog" aria-pressed="false">选择系统商品</button>
+            </div>
+            <div class="with-icon"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input class="catalog-search" id="batch-search" type="search" aria-label="搜索要维护的商品"></div>
+            <div class="catalog-results batch-options" id="batch-options" role="group" aria-label="可勾选的商品"></div>
+          </section>
+          <section class="form-section" aria-labelledby="batch-drafts-title">
+            <div class="batch-list-heading"><h3 id="batch-drafts-title"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>待保存关联</h3></div>
+            <p class="batch-help">每个商品单独填写第三方 SKU。同一客户在同一平台的 SKU 编号只能使用一次。</p>
+            <div class="batch-empty" id="batch-empty"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg><strong>还没有待保存的关联</strong><span>勾选已有记录进行修改，或选择系统商品新增关联。</span></div>
+            <div class="batch-drafts" id="batch-drafts"></div>
+            <p id="batch-error" class="form-error" role="alert" hidden></p>
+          </section>
+        </div>
+      </div>
+      <footer class="dialog-footer"><span id="batch-count" class="batch-footer-status" role="status"></span><button class="btn" type="button" id="cancel-batch">取消</button><button class="btn btn-primary" type="submit" id="save-batch" disabled>保存关联</button></footer>
     </form>
   </dialog>
   <dialog class="confirm" id="status-dialog" aria-labelledby="status-title" aria-describedby="status-copy">

@@ -26,6 +26,8 @@
     }
     *, *::before, *::after { box-sizing: border-box; }
     body { margin: 0; min-width: 320px; background: var(--bg); color: var(--ink); }
+    a.nav-item, a.tab { text-decoration: none; }
+    a.nav-item:hover, a.tab:hover { background: var(--blue-soft); color: var(--blue-dark); }
     body:has(dialog[open]) { overflow: hidden; }
     button, input, select { font: inherit; }
     button { cursor: pointer; }
@@ -259,7 +261,7 @@
       <div class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>首页</div>
       <div class="nav-item section"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>订单中心<svg class="icon tail" aria-hidden="true"><use href="#i-up"/></svg></div>
       <div class="nav-children">
-        <div class="nav-item">订单列表</div><div class="nav-item">一件代发订单</div>
+        <div class="nav-item">订单列表</div><a class="nav-item" href="一件代发订单-导出弹窗.html">一件代发订单</a>
         <div class="nav-item active" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg>商品关联</div>
         <div class="nav-item">订单接单列表</div><div class="nav-item">预订单管理</div><div class="nav-item">样品订单</div>
       </div>
@@ -274,7 +276,7 @@
     <div class="workbench">
       <div class="tabbar" aria-label="当前工作区">
         <span class="tab"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>首页</span>
-        <span class="tab"><svg class="icon" aria-hidden="true"><use href="#i-truck"/></svg>一件代发订单</span>
+        <a class="tab" href="一件代发订单-导出弹窗.html"><svg class="icon" aria-hidden="true"><use href="#i-truck"/></svg>一件代发订单</a>
         <span class="tab" id="list-tab" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg>商品关联</span>
         <span class="tab" id="entry-tab" aria-current="page" hidden></span>
       </div>

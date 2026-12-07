@@ -223,14 +223,14 @@
         <fieldset class="export-options">
           <legend class="sr-only">导出方式</legend>
           <label class="option">
-            <input type="radio" name="format" value="list" checked autofocus aria-describedby="list-description">
+            <input type="radio" name="format" value="list" checked autofocus aria-labelledby="list-label" aria-describedby="list-description">
             <span class="option-symbol"><svg class="icon" aria-hidden="true"><use href="#i-table"/></svg></span>
-            <span class="option-copy"><strong>列表导出</strong><small id="list-description">按订单列表字段导出 CSV 文件。</small></span>
+            <span class="option-copy"><strong id="list-label">列表导出</strong><small id="list-description">按订单列表字段导出 CSV 文件。</small></span>
           </label>
           <label class="option">
-            <input type="radio" name="format" value="squirrel" aria-describedby="squirrel-description">
+            <input type="radio" name="format" value="squirrel" aria-labelledby="squirrel-label" aria-describedby="squirrel-description">
             <span class="option-symbol"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg></span>
-            <span class="option-copy"><strong>松鼠便利模板导出</strong><small id="squirrel-description">按松鼠便利的订单模板排布字段。</small></span>
+            <span class="option-copy"><strong id="squirrel-label">松鼠便利模板导出</strong><small id="squirrel-description">按松鼠便利的订单模板排布字段。</small></span>
           </label>
         </fieldset>
         <p class="export-scope"><strong>导出范围</strong><span id="export-scope"></span></p>

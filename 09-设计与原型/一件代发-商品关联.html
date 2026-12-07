@@ -294,7 +294,7 @@
       <div class="tabbar" aria-label="当前工作区">
         <span class="tab"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>首页</span>
         <span class="tab"><svg class="icon" aria-hidden="true"><use href="#i-truck"/></svg>一件代发订单</span>
-        <span class="tab" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg>商品关联</span>
+          <span class="tab" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg>商品关联</span>
       </div>
       <main>
         <nav class="breadcrumbs" aria-label="当前位置"><span>订单中心</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg><span>一件代发</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg><span aria-current="page">商品关联</span></nav>
@@ -642,21 +642,21 @@
     }
 
     function openMapping(row) {
-      editingId = row?.id ?? null;
-      selectedProduct = row?.product ?? '';
+      editingId = row.id;
+      selectedProduct = row.product;
       mappingForm.reset();
       for (const name of ['customer', 'platform', 'sku', 'product']) fieldError(name);
       showError('save-error');
-      $('mapping-title').textContent = row ? '编辑关联' : '新增关联';
-      $('customer').value = row?.customer || filters.customer;
-      $('platform').value = row?.platform || filters.platform;
-      $('sku').value = row?.sku ?? '';
-      $('external-name').value = row?.externalName ?? '';
+      $('mapping-title').textContent = '编辑关联';
+      $('customer').value = row.customer;
+      $('platform').value = row.platform;
+      $('sku').value = row.sku;
+      $('external-name').value = row.externalName;
       renderCatalog();
       updateSelection();
       mappingDialog.showModal();
       $('mapping-body').scrollTop = 0;
-      ($(row || ($('customer').value && $('platform').value) ? 'sku' : 'customer')).focus();
+      $('sku').focus();
     }
 
     function notify(message) {
@@ -694,12 +694,12 @@
     }
 
     function batchOptionMarkup(product, row) {
-      const key = escapeHtml(row ? 'edit-' + row.id : 'new-' + product.id);
+      const key = row ? 'edit-' + row.id : 'new-' + product.id;
       const detail = row ? product.id + ' · ' + platforms[row.platform].name + ' · ' + row.sku : product.id + ' · ' + product.spec;
       const status = row ? '<span class="status batch-option-status' + (row.enabled ? '' : ' off') + '">' +
         (row.enabled ? '已启用' : '已停用') + '</span>' : '';
-      return '<label class="catalog-option"><input type="checkbox" value="' + key + '"' +
-        (batchDrafts.has(row ? 'edit-' + row.id : 'new-' + product.id) ? ' checked' : '') +
+      return '<label class="catalog-option"><input type="checkbox" value="' + escapeHtml(key) + '"' +
+        (batchDrafts.has(key) ? ' checked' : '') +
         '><span class="catalog-copy">' + line(product.name, 'primary-text') + line(detail, 'secondary-text') +
         '</span>' + status + '</label>';
     }
@@ -802,6 +802,7 @@
       }
       batchCustomer = input.value;
       batchDrafts.clear();
+      $('batch-platform').value = filters.platform;
       $('batch-platform').disabled = !batchCustomer;
       setBatchSource('existing');
       renderBatchSummary();
@@ -834,7 +835,7 @@
       else control.removeAttribute('aria-invalid');
     }
 
-    function batchKey(customer, platform, sku) {
+    function mappingKey(customer, platform, sku) {
       return JSON.stringify([customer, platform, sku]);
     }
 
@@ -850,10 +851,10 @@
         return;
       }
       const editing = new Set(drafts.filter(draft => draft.original).map(draft => draft.original.id));
-      const occupied = new Set(mappings.filter(row => !editing.has(row.id)).map(row => batchKey(row.customer, row.platform, row.sku)));
+      const occupied = new Set(mappings.filter(row => !editing.has(row.id)).map(row => mappingKey(row.customer, row.platform, row.sku)));
       const keys = new Map();
       for (const draft of drafts) {
-        const key = batchKey(batchCustomer, draft.platform, draft.sku.trim());
+        const key = mappingKey(batchCustomer, draft.platform, draft.sku.trim());
         keys.set(key, (keys.get(key) ?? 0) + 1);
       }
       let firstError;
@@ -861,7 +862,7 @@
         const draft = batchDrafts.get(row.dataset.key);
         const platform = row.querySelector('[data-field="platform"]');
         const sku = row.querySelector('[data-field="sku"]');
-        const key = batchKey(batchCustomer, draft.platform, draft.sku.trim());
+        const key = mappingKey(batchCustomer, draft.platform, draft.sku.trim());
         const platformError = draft.platform ? '' : '请选择第三方平台。';
         let skuError = '';
         if (!draft.sku.trim()) skuError = '请输入第三方 SKU 编号。';
@@ -932,15 +933,15 @@
         firstError.focus();
         return;
       }
-      if (editingId && !original) {
-        showError('save-error', '该关联已在其他页面移除，请关闭表单后重新新增。');
+      if (!original) {
+        showError('save-error', '该关联已在其他页面移除，请关闭表单后重新选择关联。');
         return;
       }
       const row = {
-        id: editingId ?? 'mapping-' + crypto.randomUUID(), customer, platform, sku, externalName,
-        product: selectedProduct, enabled: original?.enabled ?? true, updated: new Date().toISOString()
+        id: editingId, customer, platform, sku, externalName,
+        product: selectedProduct, enabled: original.enabled, updated: new Date().toISOString()
       };
-      const next = original ? mappings.map(item => item.id === row.id ? row : item) : [row, ...mappings];
+      const next = mappings.map(item => item.id === row.id ? row : item);
       if (!saveMappings(next)) {
         showError('save-error', '无法保存到当前浏览器。请检查本地存储设置后重试，已填写的内容会保留。');
         return;
@@ -948,10 +949,9 @@
       mappingDialog.close();
       page = 1;
       renderRows();
-      if (original) focusRowAction(row.id, 'edit');
+      focusRowAction(row.id, 'edit');
       const isVisible = filteredMappings().some(item => item.id === row.id);
-      const message = original ? '关联已更新' : '关联已新增并启用';
-      notify(message + (isVisible ? '。' : '。清除筛选后可查看这条关联。'));
+      notify('关联已更新' + (isVisible ? '。' : '。清除筛选后可查看这条关联。'));
     }
 
     function changeStatus(id, enabled) {
@@ -1002,7 +1002,7 @@
         resetFilters();
         $('filter-keyword').focus();
       } else {
-        openMapping();
+        openBatch();
       }
     });
     $('pages').addEventListener('click', event => {
@@ -1013,7 +1013,49 @@
       $('pages').querySelector('[aria-current="page"]')?.focus();
     });
     $('rows').addEventListener('click', handleRowAction);
-    $('add').addEventListener('click', () => openMapping());
+    $('add').addEventListener('click', openBatch);
+    $('close-batch').addEventListener('click', () => batchDialog.close());
+    $('cancel-batch').addEventListener('click', () => batchDialog.close());
+    $('batch-customer').addEventListener('change', selectBatchCustomer);
+    $('batch-platform').addEventListener('change', event => {
+      const platform = event.target.value;
+      if (!platform) return;
+      for (const row of $('batch-drafts').children) {
+        const draft = batchDrafts.get(row.dataset.key);
+        if (draft.original || draft.platform) continue;
+        draft.platform = platform;
+        const control = row.querySelector('[data-field="platform"]');
+        control.value = platform;
+        batchFieldError(control);
+        batchFieldError(row.querySelector('[data-field="sku"]'));
+      }
+    });
+    $('batch-show-existing').addEventListener('click', () => setBatchSource('existing'));
+    $('batch-show-catalog').addEventListener('click', () => setBatchSource('catalog'));
+    $('batch-search').addEventListener('input', () => renderBatchOptions());
+    $('batch-search').addEventListener('keydown', event => {
+      if (event.key === 'Enter') event.preventDefault();
+    });
+    $('batch-options').addEventListener('change', selectBatchOption);
+    $('batch-drafts').addEventListener('input', event => {
+      const control = event.target;
+      const row = control.closest('[data-key]');
+      if (!control.dataset.field || !row) return;
+      batchDrafts.get(row.dataset.key)[control.dataset.field] = control.value;
+      if (control.dataset.field === 'sku' || control.dataset.field === 'platform') batchFieldError(control);
+      if (control.dataset.field === 'platform') batchFieldError(row.querySelector('[data-field="sku"]'));
+    });
+    $('batch-drafts').addEventListener('click', event => {
+      const remove = event.target.closest('[data-remove]');
+      if (!remove) return;
+      const key = remove.closest('[data-key]').dataset.key;
+      batchDrafts.delete(key);
+      renderBatchDrafts();
+      const choice = [...$('batch-options').querySelectorAll('input')].find(input => input.value === key);
+      if (choice) choice.checked = false;
+      (choice || $('batch-drafts').querySelector('[data-remove]') || $('batch-search')).focus();
+    });
+    batchForm.addEventListener('submit', submitBatch);
     $('close-mapping').addEventListener('click', () => mappingDialog.close());
     $('cancel-mapping').addEventListener('click', () => mappingDialog.close());
     $('catalog-search').addEventListener('input', renderCatalog);
@@ -1037,6 +1079,10 @@
       if (event.key !== storageKey && event.key !== null) return;
       mappings = readMappings();
       renderRows();
+      if (batchDialog.open) {
+        renderBatchSummary();
+        renderBatchOptions(false);
+      }
     });
     populateSelects();
     renderRows();

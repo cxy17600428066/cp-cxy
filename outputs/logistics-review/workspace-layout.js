@@ -347,29 +347,80 @@ function workspaceGroupQuotes(group) {
   const request = {...wizard, ...group, temp:group.temp === 'normal' ? 'normal' : 'cold'};
   const candidates = combinationCandidates(wizard, group);
   const allProducts = orderBaseQuoteProducts(request);
-  const products = allProducts.map(q => candidates.find(c => c.id === q.id) || q);
+  const products = allProducts.map(q => candidates.find(c => c.id === q.id) || q).filter(q => !q.custom || q.ready);
+  const current = buildOrderCombinations(wizard, group.orderId).find(c => c.key === wizard.selectedCombinations?.[group.orderId]);
+  const selectedId = current?.parts.find(x => x.group.key === group.key)?.quote.id;
   return `<section class="workspace-quote-group">
-    <div class="between"><h4>${esc(TEMP_NAMES[group.temp])}</h4><button onclick="openCombinationQuote('${esc(group.key)}')">${esc(TEMP_NAMES[group.temp])}报价</button></div>
+    <h4>${esc(TEMP_NAMES[group.temp])}</h4>
     <div class="tablewrap" role="region" tabindex="0" aria-label="${esc(TEMP_NAMES[group.temp])}物流报价">
-      <table class="workspace-table workspace-carrier-quotes"><thead><tr><th>物流产品</th><th>预估运费</th><th>运输时效</th><th>报价状态</th></tr></thead>
+      <table class="workspace-table workspace-carrier-quotes"><thead><tr><th>物流产品</th><th>预估运费</th><th>预计运输时长</th><th>配送结果</th><th>选择</th></tr></thead>
       <tbody>${products.map(q => {
         const unsupported = q.support === false && !q.custom;
-        const stateText = unsupported ? '不支持该配送范围' : q.ready ? (q.onTime ? '预计按时' : '有晚到风险') : '待确认';
+        const stateText = unsupported ? '无法配送' : q.ready ? (q.onTime ? '预计按时' : '有晚到风险') : '计费参数待补齐';
         const label = q.custom && q.customCarrierName ? q.customCarrierName + '（自定义）' : q.name;
         const parts = [
           ['运输',q.transport], ['配送',q.delivery], ['入仓', q.entry]
         ].filter(([, amount]) => Number.isFinite(amount) && amount > 0);
-        const amount = Number.isFinite(q.total) ? money(q.total) :
+        const amount = unsupported ? '—' : Number.isFinite(q.total) ? money(q.total) :
           parts.length ? '总价待确认' : '待报价';
-        const reference = !Number.isFinite(q.total) && parts.length ?
+        const reference = !unsupported && !Number.isFinite(q.total) && parts.length ?
           '<small>' + parts.map(([name, value]) => name + ' ' + money(value)).join(' · ') + '</small>' : '';
         const details = !q.custom && q.rows?.length ? `<details class="workspace-carrier-details"><summary>计费依据</summary>${q.rows.map(([name, value]) => `<small>${esc(name)} · ${esc(value)}</small>`).join('')}</details>` : '';
-        return `<tr><td><b>${esc(label)}</b>${details}</td><td><strong class="workspace-amount">${amount}</strong>${reference}</td>
-          <td>${q.transit ? q.transit + ' 小时' : '待确认'}</td><td>${stateText}
-          ${q.pending?.length ? `<small>${esc(q.pending.join('。'))}</small>` : ''}</td></tr>`;
+        const selected = q.ready && q.id === selectedId;
+        return `<tr class="${selected ? 'workspace-selected-quote' : ''}"><td><b>${esc(label)}</b>${unsupported ? '' : details}</td>
+          <td><strong class="workspace-amount">${amount}</strong>${reference}${!unsupported && q.demoPrice ? '<small>演示估算</small>' : ''}</td>
+          <td>${unsupported ? '—' : q.transit ? q.transit + ' 小时' + (q.demoTransit ? '<small>模拟时长</small>' : '') : '待确认'}</td>
+          <td>${stateText}${q.pending?.length ? `<small>${esc(q.pending.join('。'))}</small>` : ''}</td>
+          <td>${selected ? badge('已选','good') : q.ready ? `<button type="button" aria-label="选择${esc(TEMP_NAMES[group.temp] + label)}" onclick="selectWorkspaceCarrier('${esc(group.key)}','${esc(q.id)}')">选择</button>` : '—'}</td></tr>`;
       }).join('')}</tbody></table>
     </div>
+    <details class="workspace-custom-quote"><summary>添加自定义物流</summary>
+      <form class="row" onsubmit="addWorkspaceDemoCarrier(event,'${esc(group.key)}')">
+        <input aria-label="${esc(TEMP_NAMES[group.temp])}自定义物流公司" placeholder="输入物流公司名称" maxlength="100" required>
+        <button type="submit">估算并选择</button>
+      </form>
+    </details>
   </section>`;
+}
+
+function selectWorkspaceCarrier(key, product) {
+  const group = wizard.freightGroups.find(g => g.key === key);
+  const combos = buildOrderCombinations(wizard, group.orderId);
+  const current = combos.find(c => c.key === wizard.selectedCombinations?.[group.orderId]);
+  const choices = combos.filter(c => c.parts.some(x => x.group.key === key && x.quote.id === product && x.quote.ready));
+  const choice = choices.find(c => c.parts.every(x => x.group.key === key ||
+    current?.parts.some(y => y.group.key === x.group.key && y.quote.id === x.quote.id))) || choices[0];
+  if (!choice) return;
+  delete wizard.combinationRisk?.[group.orderId];
+  wizard.workspaceQuotesOpen ||= {};
+  wizard.workspaceQuotesOpen[group.orderId] = true;
+  const scroll = $('modalBody').scrollTop;
+  selectOrderCombination(group.orderId, choice.key);
+  $('modalBody').scrollTop = scroll;
+}
+
+function addWorkspaceDemoCarrier(event, key) {
+  event.preventDefault();
+  const input = event.currentTarget.querySelector('input');
+  const name = input.value.trim();
+  if (!name) {
+    input.setCustomValidity('请填写物流公司名称');
+    input.reportValidity();
+    input.setCustomValidity('');
+    return;
+  }
+  const group = wizard.freightGroups.find(g => g.key === key);
+  const chilled = group.temp !== 'normal';
+  const bill = Math.ceil(Math.max(group.totalGross, group.totalVolumeCm3 / (chilled ? 3000 : 8000)));
+  const entry = wizard.warehouse ? chilled ? clamp(group.totalGross * .2,100,800) : 60 : 0;
+  const fields = {
+    product:'custom', customCarrierName:name, customServiceConfirmed:true,
+    manualTotal:Math.round((Math.max(chilled ? 120 : 60, bill * (chilled ? 2.2 : 1.1)) + entry) * 100) / 100,
+    manualHours:chilled ? 48 : 36, manualSource:'原型模拟报价'
+  };
+  group.quoteOverrides = (group.quoteOverrides || []).filter(v => v.fields.product !== 'custom');
+  group.quoteOverrides.push({packageKey:comboPackageKey(wizard, group), fields});
+  selectWorkspaceCarrier(key, 'custom');
 }
 
 function workspaceCompareOrder(id) {
@@ -379,7 +430,7 @@ function workspaceCompareOrder(id) {
   const alternatives = ready.filter(c => c !== current);
   const groups = wizard.freightGroups.filter(g => g.orderId === id);
   const html = current?.priced ? combinationCard(current, id, choices.indexOf(current), choices[0]) :
-    '<p class="workspace-warning">整单报价待确认。各物流已算出的费用见下方，补齐缺项后可比较整单运费。</p>';
+    '<p class="workspace-warning">当前选择无法覆盖整单配送。请在下方查看各温层的可选物流。</p>';
   return `<section class="workspace-comparison">
     <h3>订单 ${esc(id)}</h3>${html}
     ${alternatives.length ? `<details class="workspace-disclosure" ${wizard.showAllCombinations?.[id] ? 'open' : ''}
@@ -391,8 +442,9 @@ function workspaceCompareOrder(id) {
         <td>${c.onTime ? '预计按时' : '有晚到风险'}</td><td class="workspace-amount">${money(c.total)}</td>
         <td><button onclick="selectOrderCombination('${esc(id)}','${esc(c.key)}')">选择此组合</button></td></tr>`).join('')}
       </tbody></table></div></details>` : ''}
-    <details class="workspace-disclosure" ${current?.priced ? '' : 'open'}>
-      <summary>各物流报价 <small>查看明细、补报价或自定义物流</small></summary>
+    <details class="workspace-disclosure" ${wizard.workspaceQuotesOpen?.[id] !== false || !current?.priced ? 'open' : ''}
+      ontoggle="if (wizard) { wizard.workspaceQuotesOpen ||= {}; wizard.workspaceQuotesOpen['${esc(id)}']=this.open; }">
+      <summary>各物流报价 <small>按温层直接选择</small></summary>
       ${groups.map(workspaceGroupQuotes).join('')}
     </details>
   </section>`;
@@ -473,7 +525,7 @@ showWizard = function() {
   const subtitles = [
     '勾选待计划订单后继续。',
     '核对收货信息和商品资料，按需填写配送要求。',
-    '优先推荐预计按时且总价最低的可比组合。',
+    '可直接选择物流报价。缺少的计费参数和运输时长使用演示值。',
     '核对物流组合与配送要求，确认后仓库可查看结果。'
   ];
   let body;

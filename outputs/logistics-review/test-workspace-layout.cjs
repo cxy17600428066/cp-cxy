@@ -132,7 +132,13 @@ async function main() {
     await dialog.locator('[name="district5"]').fill('1');
     await button('保存线路报价').click();
     assert.match(await dialog.locator('#rate-edit-error').innerText(), /封顶/);
-    await button('取消').click();
+    await dialog.locator('[name="district4"]').fill('231');
+    await dialog.locator('[name="district5"]').fill('550');
+    await dialog.locator('[name="district6"]').fill('850');
+    await button('保存线路报价').click();
+    assert.match(await result.innerText(), /¥231\.00/);
+    await page.locator('#rate-district').selectOption('宝山区');
+    assert.doesNotMatch(await result.innerText(), /¥231\.00/);
     await button('发货时效设置').click();
     await dialog.locator('[name="buffer"]').fill('6');
     await button('保存时效设置').click();

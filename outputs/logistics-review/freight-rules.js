@@ -92,12 +92,19 @@ function rateChangeCity(value) {
     input.setCustomValidity('请从城市列表选择收货城市');
     input.reportValidity();
     input.setCustomValidity('');
+    $('rate-result').innerHTML = '<div class="rate-no-result"><b>请选择有效的收货城市</b><span>输入城市名称后，从候选列表中选择。</span></div>';
     return;
   }
   if (!same(match, freightRulePage.city)) freightRulePage.district = '';
   freightRulePage.city = match;
-  rateChangeProduct(freightRulePage.product);
-  $('rate-city').focus({preventScroll:true});
+  $('rate-city').value = match;
+  if ($('rate-district')) $('rate-district').innerHTML = rateDistrictOptions();
+  rateUpdateResult();
+}
+
+function rateDistrictOptions() {
+  return '<option value="">请选择区县</option>' + districts(freightRulePage.city).map(d =>
+    `<option ${d === freightRulePage.district ? 'selected' : ''}>${esc(d)}</option>`).join('');
 }
 
 function rateProductList() {
@@ -109,11 +116,10 @@ function rateProductList() {
 function rateInspector() {
   const p = rateProduct();
   const terms = freightRuleFamilies[p.temp === 'normal' ? 'normal' : p.id];
-  const destinationDistricts = districts(freightRulePage.city);
   const profile = state.config.rateProducts?.[p.id];
   const updated = profile?.updatedAt ? `<small>配置更新 ${fmt(profile.updatedAt)}</small>` : '';
   const district = rateHasDistrict(p) ? `<label>收货区县<select id="rate-district" onchange="freightRulePage.district=this.value;rateUpdateResult()">
-    <option value="">请选择区县</option>${destinationDistricts.map(d => `<option ${d === freightRulePage.district ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select></label>` : '';
+    ${rateDistrictOptions()}</select></label>` : '';
   return `<div class="rate-product-head"><div><h2>${esc(p.name)}</h2><span class="muted">马鞍山市始发</span> ${updated}</div>
     <button onclick="openRateProductEditor()">维护产品参数</button></div>
     <div class="rate-contract">
@@ -143,7 +149,10 @@ function rateTrialInput(field, input) {
 }
 
 function rateUpdateResult() {
-  if ($('rate-result')) $('rate-result').innerHTML = rateTrialResult();
+  const result = $('rate-result');
+  if (!result) return;
+  result.innerHTML = same($('rate-city').value.trim(),freightRulePage.city) ? rateTrialResult() :
+    '<div class="rate-no-result"><b>请选择有效的收货城市</b><span>输入城市名称后，从候选列表中选择。</span></div>';
 }
 
 function rateTrialResult() {
@@ -168,6 +177,8 @@ function rateTrialResult() {
       <button onclick="openRateRouteEditor()">维护这条线路</button></div>
     <details class="workspace-disclosure rate-sources"><summary>计费依据</summary>
       <div>业务规则《物流计费明细.docx》<br>线路报价 ${esc(p.source)}
+        ${state.config.rateProducts?.[p.id]?.routes?.[rateRouteKey(city)]?.fields ? '<br>本地维护过该城市运价' : ''}
+        ${rateHasDistrict(p) && state.config.rateProducts?.[p.id]?.routes?.[rateRouteKey(city,district)]?.fields ? '<br>本地维护过该区县配送费' : ''}
         ${q.rows.map(([name,value]) => `<p>${esc(name)} · ${esc(value)}</p>`).join('')}</div></details>`;
 }
 

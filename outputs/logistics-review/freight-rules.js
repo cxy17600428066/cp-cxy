@@ -269,57 +269,130 @@ function rateEditableFields(p, district) {
   return p.id === 'zto' ? base : [...base,[6,'第二档速算系数（元）'],[7,'第三档速算系数（元）']];
 }
 
-function openRateRouteEditor() {
-  const p = rateProduct();
-  const {city,district} = freightRulePage;
-  const hasDistrict = rateHasDistrict(p);
-  const route = rateSavedRow(p,city);
-  const local = hasDistrict ? rateSavedRow(p,city,district) : null;
-  if (!route || (hasDistrict && !local)) return;
-  const profile = state.config.rateProducts?.[p.id];
-  const routeTarget = hasDistrict ? district : '';
-  const savedHours = profile?.routes?.[rateRouteKey(city,routeTarget)]?.hours;
-  const fields = (scope,row,d) => rateEditableFields(p,d)
-    .map(([i,title]) => rateNumberField(scope+i,title,row[i],i === 4 && !d && p.temp === 'normal' ? '' : 'required')).join('');
-  showModal('维护线路报价',p.name+' · 马鞍山市至'+city+routeTarget,
-    `<form id="rate-edit" onsubmit="saveRateRouteEditor(event)">
-      <section class="rate-edit-section"><h3>${esc(city)} · 城市运输费</h3>
-        ${hasDistrict ? '<p class="muted">城市运输费适用于该城市下的全部区县。</p>' : ''}
-        <div class="rate-edit-form">${fields('city',route,'')}</div></section>
-      ${local ? `<section class="rate-edit-section"><h3>${esc(district)} · 区县配送费</h3><div class="rate-edit-form">${fields('district',local,district)}</div></section>` : ''}
-      <div class="rate-edit-form">${rateNumberField('hours','线路运输时长（小时）',savedHours,'min="1" max="720" placeholder="留空沿用产品默认"')}</div>
-      <p id="rate-edit-error" class="err" role="alert"></p>
-    </form>`,
-    '<button onclick="closeModal()">取消</button><button class="primary" type="submit" form="rate-edit">保存线路报价</button>');
+function rateTablePanel(p) {
+  const scopes = rateHasDistrict(p) ? `<div role="group" aria-label="报价表类型" class="rate-table-switch">
+    ${[['city','城市运输费'],['district','区县配送费']].map(([key,label]) => `<button type="button" aria-pressed="${rateTable.scope === key}"
+      onclick="changeRateTableScope('${key}')">${label}</button>`).join('')}</div>` : '';
+  return `<section class="rate-table-panel" aria-label="线路报价表">
+    <div class="rate-section-title"><h3>线路报价表</h3>${scopes}</div>
+    <div class="rate-table-tools"><input id="rate-table-search" aria-label="搜索报价城市或区县" placeholder="搜索城市或区县"
+      value="${esc(rateTable.search)}" ${rateTable.edit ? 'disabled' : ''} oninput="filterRateTable(this.value)">
+      <small>${esc(p.source)} · 金额单位为元</small></div>
+    <div id="rate-table-data">${rateTableData(p)}</div>
+  </section>`;
 }
 
-function saveRateRouteEditor(event) {
+function changeRateTableScope(scope) {
+  if (rateTable.edit) return toast('请先保存或取消正在编辑的报价');
+  rateTable.scope = scope;
+  rateTable.page = 1;
+  const panel = $('rate-table-data').closest('.rate-table-panel');
+  panel.querySelectorAll('.rate-table-switch button').forEach((button,index) =>
+    button.setAttribute('aria-pressed', String(index === (scope === 'district' ? 1 : 0))));
+  refreshRateTable();
+}
+
+function refreshRateTable() {
+  const container = $('rate-table-data');
+  const scroll = container.querySelector('.tablewrap')?.scrollLeft || 0;
+  container.innerHTML = rateTableData(rateProduct());
+  container.querySelector('.tablewrap').scrollLeft = scroll;
+  $('rate-table-search').disabled = !!rateTable.edit;
+}
+
+function filterRateTable(value) {
+  rateTable.search = value;
+  rateTable.page = 1;
+  refreshRateTable();
+}
+
+function moveRateTablePage(change) {
+  if (rateTable.edit) return;
+  rateTable.page += change;
+  refreshRateTable();
+}
+
+function rateTableData(p) {
+  const local = rateTable.scope === 'district' && rateHasDistrict(p);
+  const fields = rateEditableFields(p,local);
+  const query = rateTable.search.trim();
+  const rows = rateWorkbookRows(p,local).map((row,index) => ({row,index})).filter(({row}) =>
+    [row[0],row[1],local ? row[2] : ''].some(value => String(value || '').includes(query)));
+  const pages = Math.max(1,Math.ceil(rows.length / rateTablePageSize));
+  rateTable.page = Math.min(pages,Math.max(1,rateTable.page));
+  const start = (rateTable.page - 1) * rateTablePageSize;
+  const body = rows.slice(start,start + rateTablePageSize).map(({row,index}) => rateTableRow(p,local,fields,row,index)).join('');
+  return `<form id="rate-row-form" onsubmit="saveRateTableRow(event)"><div class="tablewrap" role="region" tabindex="0" aria-label="${local ? '区县配送费表' : '城市运输费表'}">
+    <table class="workspace-table rate-data-table"><thead><tr><th>收货城市</th>${local ? '<th>区县</th>' : ''}
+      ${fields.map(([,name]) => `<th>${esc(name)}</th>`).join('')}
+      <th>时长（小时）</th>${local && p.id === 'sfPort' ? '<th>配送</th>' : ''}<th>操作</th></tr></thead>
+      <tbody>${body || `<tr><td class="empty" colspan="${fields.length + (local && p.id === 'sfPort' ? 5 : local ? 4 : 3)}">暂无匹配报价</td></tr>`}</tbody>
+    </table></div><p id="rate-edit-error" class="err" role="alert"></p></form>
+    <div class="rate-table-pagination"><small>共 ${rows.length} 条 · 第 ${rateTable.page} / ${pages} 页</small>
+      <div><button type="button" ${rateTable.page <= 1 || rateTable.edit ? 'disabled' : ''} onclick="moveRateTablePage(-1)">上一页</button>
+      <button type="button" ${rateTable.page >= pages || rateTable.edit ? 'disabled' : ''} onclick="moveRateTablePage(1)">下一页</button></div></div>`;
+}
+
+function rateTableRow(p,local,fields,source,index) {
+  const city = source[1];
+  const district = local ? source[2] : '';
+  const route = rateSavedRow(p,city,district);
+  const profile = state.config.rateProducts?.[p.id];
+  const savedHours = profile?.routes?.[rateRouteKey(city,district)]?.hours;
+  const config = rateProductConfig({city,district},p);
+  const effectiveHours = prototypeRateConfig(config).transit[p.id];
+  const editing = rateTable.edit?.index === index;
+  const cell = (key,label,value,attributes = '') => `<td>${editing ?
+    `<input name="${key}" aria-label="${esc(label)}" type="number" min="${key === 'hours' ? 1 : 0}" step="any" value="${esc(value ?? '')}" ${attributes}>` :
+    value ?? '—'}</td>`;
+  const prices = fields.map(([i,label]) =>
+    cell('field'+i,label,route[i],i === 4 && !local && p.temp === 'normal' ? '' : 'required')).join('');
+  const hours = editing ? cell('hours','线路运输时长（小时）',savedHours,`max="720" placeholder="${effectiveHours}"`) :
+    `<td>${effectiveHours}<small>${savedHours ? '线路' : config.transit[p.id] ? '继承' : '模拟'}</small></td>`;
+  return `<tr class="${editing ? 'rate-editing' : ''}"><td><b>${esc(city)}</b></td>${local ? `<td>${esc(district)}</td>` : ''}
+    ${prices}${hours}${local && p.id === 'sfPort' ? `<td>${route[7] === 'Y' ? '支持' : '无法配送'}</td>` : ''}
+    <td class="rate-row-actions">${editing ? '<button class="primary" type="submit">保存</button><button type="button" onclick="cancelRateTableEdit()">取消</button>' :
+      `<button type="button" ${rateTable.edit ? 'disabled' : ''} onclick="editRateTableRow(${index})">编辑</button>`}</td></tr>`;
+}
+
+function editRateTableRow(index) {
+  if (!planner() || rateTable.edit) return;
+  const local = rateTable.scope === 'district';
+  const row = rateWorkbookRows(rateProduct(),local)[index];
+  if (!row) return;
+  rateTable.edit = {index,city:row[1],district:local ? row[2] : ''};
+  refreshRateTable();
+  $('rate-row-form').querySelector('input')?.focus();
+}
+
+function cancelRateTableEdit() {
+  rateTable.edit = null;
+  refreshRateTable();
+}
+
+function saveRateTableRow(event) {
   event.preventDefault();
-  if (!planner()) return;
+  if (!planner() || !rateTable.edit) return;
   const p = rateProduct();
-  const {city,district} = freightRulePage;
+  const {city,district} = rateTable.edit;
   const data = new FormData(event.currentTarget);
-  const routeTarget = rateHasDistrict(p) ? district : '';
-  const profile = state.config.rateProducts?.[p.id] || {};
-  const routes = {...profile.routes};
-  const cityKey = rateRouteKey(city);
-  const targetKey = rateRouteKey(city,routeTarget);
-  const collect = (scope,d) => Object.fromEntries(rateEditableFields(p,d).map(([i]) => {
-    const value = data.get(scope+i);
+  const fields = Object.fromEntries(rateEditableFields(p,district).map(([i]) => {
+    const value = data.get('field'+i);
     return [i,value === '' ? null : Number(value)];
   }));
-  const cityFields = collect('city','');
-  if (routeTarget) {
-    const local = collect('district',routeTarget);
-    if (!(local[3] > 0) || local[5] < local[4] || (p.id === 'sfPort' && local[6] < local[5])) {
-      $('rate-edit-error').textContent = '配送单价须大于零，配送封顶须不低于最低收费，并随重量档位递增。';
-      return;
-    }
-    routes[targetKey] = {...routes[targetKey],fields:local};
+  if (district && (!(fields[3] > 0) || fields[5] < fields[4] || (p.id === 'sfPort' && fields[6] < fields[5]))) {
+    $('rate-edit-error').textContent = '配送单价须大于零，配送封顶不得低于最低收费，且高重量档封顶不得低于低重量档。';
+    return;
   }
-  routes[cityKey] = {...routes[cityKey],fields:cityFields};
-  routes[targetKey] = {...routes[targetKey],hours:Number(data.get('hours')) || null};
-  saveRateProfile(p.id,{...profile,routes},'线路报价已保存，试算已更新');
+  const profile = state.config.rateProducts?.[p.id] || {};
+  const routes = {...profile.routes};
+  const key = rateRouteKey(city,district);
+  routes[key] = {fields,hours:Number(data.get('hours')) || null};
+  rateTable.edit = null;
+  if (!same(freightRulePage.city,city)) freightRulePage.district = '';
+  freightRulePage.city = city;
+  if (district) freightRulePage.district = district;
+  saveRateProfile(p.id,{...profile,routes},'该行报价已保存，试算已更新');
 }
 
 function openRateTimingEditor() {
@@ -343,7 +416,7 @@ function saveRateTimingEditor(event) {
 }
 
 rulesView = function() {
-  return workspaceHeading('运费规则', '按物流产品查看规则、维护参数并验证报价。',
+  return workspaceHeading('运费规则', '在报价表内维护城市运价和区县配送费，保存后可试算。',
     '<button onclick="openRateTimingEditor()">发货时效设置</button>') + `
     <div class="rate-workspace">
       <section id="rate-catalog" class="panel rate-catalog" aria-label="物流产品">

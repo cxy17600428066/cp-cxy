@@ -32,6 +32,22 @@
 .rate-edit-section { margin-bottom: 16px; }
 .rate-edit-section h3 { margin-bottom: 4px; }
 .rate-edit-form p, .rate-edit-section p { margin: 4px 0 8px; font-size: .875rem; }
+.rate-table-panel { margin-top: 20px; }
+.rate-table-switch, .rate-table-pagination > div { display: flex; gap: 4px; flex-wrap: wrap; }
+.rate-table-switch button[aria-pressed="true"] { color: #174ba9; background: #eaf2fd; border-color: #cadcf5; }
+.rate-table-tools, .rate-table-pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin: 8px 0; }
+.rate-table-tools input { width: min(100%,240px); }
+#rate-row-form .tablewrap { border: 1px solid var(--line); border-radius: 8px; }
+.rate-data-table { font-variant-numeric: tabular-nums; }
+.rate-data-table th, .rate-data-table td { padding: 7px 8px; text-align: right; }
+.rate-data-table th { white-space: normal; min-width: 66px; font-size: .8125rem; }
+.rate-data-table td:first-child, .rate-data-table th:first-child { text-align: left; white-space: nowrap; }
+.rate-data-table td { font-size: .875rem; white-space: nowrap; }
+.rate-data-table tr.rate-editing { background: #edf5ff; }
+.rate-editing input { min-width: 72px; padding: 4px 6px; text-align: right; }
+.rate-row-actions button { min-height: 32px; padding: 4px 8px; }
+.rate-row-actions button + button { margin-left: 4px; }
+#rate-edit-error:empty { display: none; }
 @media (max-width: 860px) {
   .rate-workspace { grid-template-columns: 1fr; gap: 12px; }
   .rate-catalog-head { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 12px; }

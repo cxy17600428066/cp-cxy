@@ -362,7 +362,7 @@ function editRateTableRow(index) {
   if (!row) return;
   rateTable.edit = {index,city:row[1],district:local ? row[2] : ''};
   refreshRateTable();
-  $('rate-row-form').querySelector('input')?.focus();
+  $('rate-row-form').querySelector('input')?.focus({preventScroll:true});
 }
 
 function cancelRateTableEdit() {

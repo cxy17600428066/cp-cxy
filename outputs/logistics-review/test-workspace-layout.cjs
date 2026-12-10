@@ -143,6 +143,7 @@ async function main() {
     assert.ok(migrated.draft > Date.now());
     assert.equal(migrated.shipped,dates.overdue);
     assert.equal(migrated.quote,66);
+    await page.locator('#nav-rules').click();
     const changed = await page.evaluate(() => orderBaseQuoteProducts({
       city:'上海市', district:'闵行区', temp:'normal', warehouse:false, totalGross:50, totalVolumeCm3:160000
     }).find(q => q.id === 'sfNormal'));

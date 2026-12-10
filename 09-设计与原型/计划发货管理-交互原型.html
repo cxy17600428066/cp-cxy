@@ -1204,6 +1204,7 @@ render = function() {
 
 // Refresh long-expired sandbox deadlines without resetting saved plans or quotes.
 function refreshDemoArrivalDates() {
+  if (state.demoArrivalDatesRefreshed) return;
   const demoOrderIds = new Set(['SO-001','SO-002','SO-003','SO-004','SO-005']);
   const orders = new Map(state.orders.map(order => [order.id,order]));
   const isOpenDemoOrder = order => {
@@ -1228,6 +1229,7 @@ function refreshDemoArrivalDates() {
   if (!dates.length) return;
   const shift = current + 3 * 24 * H - Math.min(...dates.map(row => row.due));
   for (const row of dates) row.due += shift;
+  state.demoArrivalDatesRefreshed = true;
   save();
 }
 

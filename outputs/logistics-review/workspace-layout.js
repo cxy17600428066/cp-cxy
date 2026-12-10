@@ -20,14 +20,15 @@ function prototypeRateConfig(config) {
 }
 
 function demoKeysForQuote(w, product) {
+  const config = rateProductConfig(w, product);
   const keys = product.temp === 'normal' ? ['rounding', product.company === 'ky' ? 'kyMode' : 'sfMode'] :
     product.company === 'sf' ? ['rounding', 'coldFormula', 'discountFloor', ...(product.id === 'sfPort' ? ['sfCap'] : [])] : ['ztoCap'];
   if (w.warehouse && product.temp === 'cold') {
     keys.push('entryBasis');
     if (product.id === 'zto') keys.push('ztoEntry');
   }
-  const transit = Number(w.product === product.id && Number(w.manualHours) > 0 ? w.manualHours : state.config.transit?.[product.id]);
-  const usesDemoPrice = keys.some(k => !state.config[k] || state.config[k] === 'pending');
+  const transit = Number(w.product === product.id && Number(w.manualHours) > 0 ? w.manualHours : config.transit?.[product.id]);
+  const usesDemoPrice = keys.some(k => !config[k] || config[k] === 'pending');
   return {demoPrice:usesDemoPrice, demoTransit:!(transit > 0)};
 }
 
@@ -574,34 +575,3 @@ render = function() {
   $('app').dataset.page = page;
 };
 
-const workspacePreviousRules = rulesView;
-rulesView = function() {
-  const host = document.createElement('div');
-  host.innerHTML = workspacePreviousRules();
-  const title = host.querySelector('.title');
-  const reset = title?.querySelector('button');
-  if (title) title.outerHTML = workspaceHeading('运费规则', '查询合作物流报价，维护计费口径和运输时效。');
-  const intro = host.querySelector('.notice');
-  if (intro) intro.textContent = '以 Word 业务规则和合作报价表为基础，缺少的计费参数与运输时长使用演示值。';
-  const panels = host.querySelectorAll('.panel');
-  if (panels.length > 1) panels[0].before(panels[panels.length - 1]);
-  const form = host.querySelector('form');
-  if (form) {
-    const result = form.querySelector('#configResult');
-    if (result) result.textContent = '未配置的参数将使用演示值。';
-    for (const option of form.querySelectorAll('option[value="pending"]')) option.textContent = '使用演示默认值';
-    const settings = document.createElement('details');
-    settings.className = 'workspace-disclosure workspace-rule-settings';
-    settings.innerHTML = '<summary>维护计费口径与时效</summary>';
-    form.before(settings);
-    settings.append(form);
-  }
-  if (reset) {
-    reset.classList.add('link');
-    const actions = document.createElement('div');
-    actions.className = 'workspace-table-footer';
-    actions.append(reset);
-    host.append(actions);
-  }
-  return host.innerHTML;
-};

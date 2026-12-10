@@ -95,6 +95,7 @@ button.workspace-id { font-weight: 700; min-height: 30px; padding: 0; text-align
 .workspace-form-block { margin-bottom: 16px; }
 .workspace-form-block label { font-size: .875rem; font-weight: 600; }
 .workspace-form-block .grid { gap: 12px 16px; }
+.workspace-repair-form { margin-bottom: 16px; }
 .workspace-loads, .workspace-review-note { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 12px; }
 .workspace-load { display: inline-flex; flex-wrap: wrap; gap: 8px; font-size: .8125rem; background: #eef3f9; border-radius: 6px; padding: 6px 8px; }
 .workspace-disclosure { border: 1px solid var(--line); border-radius: 8px; margin: 8px 0; }

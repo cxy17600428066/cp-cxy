@@ -25,54 +25,42 @@ async function main() {
     await page.locator('#warehouseName').fill('样例收货仓');
     await button('下一步').click();
     const carrierQuotes = dialog.getByRole('region', {name:'常温物流报价'});
-    assert.match(await carrierQuotes.innerText(), /跨越/);
-    assert.match(await carrierQuotes.innerText(), /顺丰/);
-    assert.match(await carrierQuotes.innerText(), /待报价|总价待确认/);
-    await page.evaluate(() => {
-      Object.assign(state.config, {kyMode:'first50', sfMode:'first50', rounding:'ceil'});
-      showWizard();
-    });
-    const untimedQuote = carrierQuotes.getByRole('row').filter({hasText:'顺丰'});
-    assert.match(await untimedQuote.innerText(), /¥[0-9]/);
-    assert.match(await untimedQuote.innerText(), /待确认/);
-    await page.evaluate(() => {
-      Object.assign(state.config, {kyMode:'pending', sfMode:'pending', rounding:'pending'});
-      showWizard();
-    });
-    for (const [name, cents] of [['常温',50],['冷藏',30],['冷冻',20]]) {
-      await button(name + '报价').click();
-      await page.locator('#repair-product').selectOption('custom');
-      await button('应用报价').click();
-      assert.notEqual((await page.locator('#error').innerText()).trim(), '');
-      await page.locator('#customCarrierName').fill(name === '常温' ? '样例常温物流' : '样例冷运物流');
-      await page.locator('#manualTotal').fill(String(cents));
-      await page.locator('#manualHours').fill('12');
-      await page.locator('#manualSource').fill('演示确认报价');
-      await page.locator('#repair-service').check();
-      await button('应用报价').click();
-      if (name === '常温') {
-        assert.match(await carrierQuotes.innerText(), /样例常温物流.*¥50\.00/);
-        assert.match(await dialog.innerText(), /整单报价待确认/);
-        await button('保存草稿').click();
-        await page.reload();
-        const draft = page.locator('.workspace-plan-table tr').filter({hasText:'样例常温物流'});
-        assert.match(await draft.innerText(), /整单运费待确认/);
-        assert.match(await draft.innerText(), /¥50\.00/);
-        await draft.getByRole('button', {name:'继续完善'}).click();
-        await button('下一步').click();
-        await button('常温报价').click();
-        assert.equal(await page.locator('#manualTotal').inputValue(), '50');
-        await button('返回比价').click();
-      }
+    const land = carrierQuotes.getByRole('row').filter({hasText:'跨越 · 陆运件'});
+    assert.match(await land.innerText(), /无法配送/);
+    assert.equal(await land.getByRole('button').count(), 0);
+    for (const label of ['跨越 · 省内次日','顺丰 · 常温重货']) {
+      const quote = carrierQuotes.getByRole('row').filter({hasText:label});
+      assert.match(await quote.innerText(), /¥[0-9]/);
+      assert.match(await quote.innerText(), /模拟时长/);
     }
+    assert.equal(await page.locator('#manualTotal').count(), 0);
+    const alternative = carrierQuotes.getByRole('button', {name:/选择常温/}).first();
+    const selectedCarrier = (await alternative.getAttribute('aria-label')).slice(4);
+    await alternative.click();
+    assert.match(await carrierQuotes.locator('.workspace-selected-quote').innerText(), new RegExp(selectedCarrier));
+
+    const ambientQuoteGroup = dialog.locator('.workspace-quote-group').filter({has:carrierQuotes});
+    await ambientQuoteGroup.getByText('添加自定义物流', {exact:true}).click();
+    await ambientQuoteGroup.getByRole('textbox', {name:'常温自定义物流公司'}).fill('样例常温物流');
+    await ambientQuoteGroup.getByRole('button', {name:'估算并选择'}).click();
+    assert.match(await carrierQuotes.locator('.workspace-selected-quote').innerText(), /样例常温物流.*¥120\.00/);
+    await button('保存草稿').click();
+    await page.reload();
+    const draft = page.locator('.workspace-plan-table tr').filter({hasText:'样例常温物流'});
+    assert.match(await draft.innerText(), /草稿报价/);
+    await draft.getByRole('button', {name:'继续完善'}).click();
+    await button('下一步').click();
+    assert.match(await carrierQuotes.locator('.workspace-selected-quote').innerText(), /样例常温物流/);
+    await dialog.getByRole('checkbox', {name:'确认SO-001冷运温层'}).check();
+    const amount = await dialog.locator('.clear-quote .clear-total strong').innerText();
     await button('确认组合，下一步').click();
-    assert.match(await dialog.locator('.clear-total strong').innerText(), /100\.00/);
+    assert.equal(await dialog.locator('.clear-total strong').innerText(), amount);
     assert.match(await dialog.innerText(), /到货前联系/);
     await button('下达结果给仓库').click();
     await button('关闭弹窗').click();
     const row = page.locator('.workspace-plan-table tbody tr').filter({hasText:'样例常温物流'});
-    assert.match(await row.innerText(), /样例常温物流 ＋ 样例冷运物流/);
-    assert.match(await row.innerText(), /¥100\.00/);
+    assert.match(await row.innerText(), /样例常温物流 ＋ /);
+    assert.ok((await row.innerText()).includes(amount));
     if (process.env.WORKSPACE_QA_SCREENSHOT) await page.screenshot({path: process.env.WORKSPACE_QA_SCREENSHOT});
     await page.locator('#role').selectOption('warehouse');
     assert.equal(await button('＋ 新建发货计划').count(), 0);
@@ -85,7 +73,7 @@ async function main() {
     await button('查看结果').click();
     assert.equal(await dialog.getByText('商品资料', {exact:false}).count() > 0, true);
     await dialog.getByText('报价依据', {exact:true}).click();
-    assert.match(await dialog.locator('.workspace-quote-records').first().innerText(), /演示确认报价/);
+    assert.match(await dialog.locator('.workspace-quote-records').first().innerText(), /原型模拟报价/);
     assert.equal(await button('修改方案').count(), 0);
     await button('关闭弹窗').click();
     await page.evaluate(() => applyOmsOrderUpdates([{orderId:'SO-001', shippingStatus:'shipped', updatedAt:now()+1, source:'demo'}]));
@@ -107,7 +95,7 @@ async function main() {
     await page.setViewportSize({width:390,height:844});
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     assert.deepEqual(errors, []);
-    console.log('PASS: 可见入口选单、填写需求、补充自定义报价、下达、仓库筛选导出、批量创建草稿、移动端布局');
+    console.log('PASS: 可见入口选单、填写需求、直接选择自动报价和自定义物流、下达、仓库筛选导出、批量创建草稿、移动端布局');
   } finally {
     await browser.close();
   }

@@ -24,6 +24,10 @@ async function main() {
     assert.equal(await page.locator('#note').inputValue(), '到货前联系');
     await page.locator('#warehouseName').fill('样例收货仓');
     await button('下一步').click();
+    const carrierQuotes = dialog.getByRole('region', {name:'常温物流报价'});
+    assert.match(await carrierQuotes.innerText(), /跨越/);
+    assert.match(await carrierQuotes.innerText(), /顺丰/);
+    assert.match(await carrierQuotes.innerText(), /待报价|总价待确认/);
     for (const [name, cents] of [['常温',50],['冷藏',30],['冷冻',20]]) {
       await button(name + '报价').click();
       await page.locator('#repair-product').selectOption('custom');
@@ -35,6 +39,20 @@ async function main() {
       await page.locator('#manualSource').fill('演示确认报价');
       await page.locator('#repair-service').check();
       await button('应用报价').click();
+      if (name === '常温') {
+        assert.match(await carrierQuotes.innerText(), /样例常温物流.*¥50\.00/);
+        assert.match(await dialog.innerText(), /整单报价待确认/);
+        await button('保存草稿').click();
+        await page.reload();
+        const draft = page.locator('.workspace-plan-table tr').filter({hasText:'样例常温物流'});
+        assert.match(await draft.innerText(), /整单运费待确认/);
+        assert.match(await draft.innerText(), /¥50\.00/);
+        await draft.getByRole('button', {name:'继续完善'}).click();
+        await button('下一步').click();
+        await button('常温报价').click();
+        assert.equal(await page.locator('#manualTotal').inputValue(), '50');
+        await button('返回比价').click();
+      }
     }
     await button('确认组合，下一步').click();
     assert.match(await dialog.locator('.clear-total strong').innerText(), /100\.00/);
@@ -55,6 +73,8 @@ async function main() {
     assert.match(download.suggestedFilename(), /\.xlsx$/);
     await button('查看结果').click();
     assert.equal(await dialog.getByText('商品资料', {exact:false}).count() > 0, true);
+    await dialog.getByText('报价依据', {exact:true}).click();
+    assert.match(await dialog.locator('.workspace-quote-records').first().innerText(), /演示确认报价/);
     assert.equal(await button('修改方案').count(), 0);
     await button('关闭弹窗').click();
     await page.evaluate(() => applyOmsOrderUpdates([{orderId:'SO-001', shippingStatus:'shipped', updatedAt:now()+1, source:'demo'}]));

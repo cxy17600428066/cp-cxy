@@ -101,13 +101,51 @@ async function main() {
     assert.equal(await dialog.locator('input[oninput*="freightPackage"]').count(), 0);
     await button('关闭弹窗').click();
     await page.locator('#nav-rules').click();
-    await page.getByText('维护计费口径与时效', {exact:true}).click();
-    await button('保存已确认口径').click();
-    assert.match(await page.locator('#configResult').innerText(), /已保存/);
+    const result = page.locator('#rate-result');
+    assert.match(await result.innerText(), /¥42\.75/);
+    await button('跨越 · 陆运件 常温').click();
+    assert.match(await result.innerText(), /无法配送/);
+    await button('顺丰 · 常温重货 常温').click();
+    await button('维护产品参数').click();
+    await dialog.locator('[name="hours"]').fill('32');
+    await button('保存产品参数').click();
+    assert.match(await result.innerText(), /32 小时/);
+    await button('维护这条线路').click();
+    await dialog.locator('[name="city2"]').fill('66');
+    await dialog.locator('[name="hours"]').fill('28');
+    await button('取消').click();
+    assert.match(await result.innerText(), /¥42\.75/);
+    await button('维护这条线路').click();
+    await dialog.locator('[name="city2"]').fill('66');
+    await dialog.locator('[name="hours"]').fill('28');
+    await button('保存线路报价').click();
+    assert.match(await result.innerText(), /¥66\.00/);
+    assert.match(await result.innerText(), /28 小时/);
+    const changed = await page.evaluate(() => orderBaseQuoteProducts({
+      city:'上海市', district:'闵行区', temp:'normal', warehouse:false, totalGross:50, totalVolumeCm3:160000
+    }).find(q => q.id === 'sfNormal'));
+    assert.equal(changed.total, 66);
+    assert.equal(changed.transit, 28);
+    assert.equal(await page.evaluate(() => state.plans.find(p => p.publishedAt).estimate.quote.total), Number(amount.replace(/[^0-9.]/g,'')));
+    await button('顺丰冷运 · 大件到港 冷藏 / 冷冻').click();
+    await button('维护这条线路').click();
+    await dialog.locator('[name="district5"]').fill('1');
+    await button('保存线路报价').click();
+    assert.match(await dialog.locator('#rate-edit-error').innerText(), /封顶/);
+    await button('取消').click();
+    await button('发货时效设置').click();
+    await dialog.locator('[name="buffer"]').fill('6');
+    await button('保存时效设置').click();
+    assert.equal(await page.evaluate(() => state.config.buffer), 6);
+    await page.reload();
+    await page.locator('#nav-rules').click();
+    assert.match(await result.innerText(), /¥66\.00/);
+    assert.match(await result.innerText(), /28 小时/);
+    if (process.env.WORKSPACE_QA_SCREENSHOT) await page.screenshot({path:process.env.WORKSPACE_QA_SCREENSHOT.replace(/\.png$/, '-rules.png')});
     await page.setViewportSize({width:390,height:844});
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     assert.deepEqual(errors, []);
-    console.log('PASS: 可见入口选单、填写需求、直接选择自动报价和自定义物流、下达、仓库筛选导出、批量创建草稿、移动端布局');
+    console.log('PASS: 发货流程、仓库筛选导出、运费产品与线路维护、试算与计划共用规则、历史金额、区县校验、配置持久化、移动端布局');
   } finally {
     await browser.close();
   }

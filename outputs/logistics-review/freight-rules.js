@@ -252,7 +252,7 @@ function openRateRouteEditor() {
     .map(([i,title]) => rateNumberField(scope+i,title,row[i],i === 4 && !d && p.temp === 'normal' ? '' : 'required')).join('');
   showModal('维护线路报价',p.name+' · 马鞍山市至'+city+routeTarget,
     `<form id="rate-edit" onsubmit="saveRateRouteEditor(event)">
-      <section class="rate-edit-section"><h3>${city} · 城市运输费</h3>
+      <section class="rate-edit-section"><h3>${esc(city)} · 城市运输费</h3>
         ${hasDistrict ? '<p class="muted">城市运输费适用于该城市下的全部区县。</p>' : ''}
         <div class="rate-edit-form">${fields('city',route,'')}</div></section>
       ${local ? `<section class="rate-edit-section"><h3>${esc(district)} · 区县配送费</h3><div class="rate-edit-form">${fields('district',local,district)}</div></section>` : ''}

@@ -1202,6 +1202,37 @@ render = function() {
   $('app').dataset.page = page;
 };
 
+// Refresh long-expired sandbox deadlines without resetting saved plans or quotes.
+function refreshDemoArrivalDates() {
+  const demoOrderIds = new Set(['SO-001','SO-002','SO-003','SO-004','SO-005']);
+  const orders = new Map(state.orders.map(order => [order.id,order]));
+  const isOpenDemoOrder = order => {
+    if (!order || order.status === 'shipped') return false;
+    const ids = sourceOmsIds(order);
+    if (!ids.length || ids.some(id => !demoOrderIds.has(id))) return false;
+    return ids.every(id => {
+      const data = state.omsOrderStates?.[id] || (order.oms?.orderId === id ? order.oms : null);
+      return !data || (data.source === 'demo' &&
+        !['partial','shipped'].includes(normalOmsStatus(data.shippingStatus)) && !(Number(data.shippedQty) > 0));
+    });
+  };
+  const current = now();
+  const expired = row => Number.isFinite(row.due) && row.due < current - 7 * 24 * H;
+  const plans = state.plans.filter(plan => ['draft','published'].includes(plan.status));
+  const historicalOrders = new Set(plans.filter(p => !p.orderIds?.length || !p.orderIds.every(id => isOpenDemoOrder(orders.get(id))))
+    .flatMap(p => p.orderIds || []));
+  const dates = [
+    ...state.orders.filter(o => !historicalOrders.has(o.id) && expired(o) && isOpenDemoOrder(o)),
+    ...plans.filter(p => expired(p) && p.orderIds?.length && p.orderIds.every(id => !historicalOrders.has(id) && isOpenDemoOrder(orders.get(id))))
+  ];
+  if (!dates.length) return;
+  const shift = current + 3 * 24 * H - Math.min(...dates.map(row => row.due));
+  for (const row of dates) row.due += shift;
+  save();
+}
+
+refreshDemoArrivalDates();
+
 
 const freightRulePage = {product:'sfNormal', city:'上海市', district:'闵行区', gross:50, volume:0.16, warehouse:false, filter:'all'};
 const rateTable = {scope:'city', search:'', page:1, edit:null};

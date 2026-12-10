@@ -265,3 +265,111 @@ function workspaceReview(p, includeHistory = false) {
   if (includeHistory && p.logs?.length) html += `<details class="workspace-disclosure"><summary>计划记录</summary><div class="timeline">${p.logs.map(s => '<p>'+esc(s)+'</p>').join('')}</div></details>`;
   return html;
 }
+
+function workspaceCompareOrder(id) {
+  const choices = buildOrderCombinations(wizard, id);
+  const current = choices.find(c => c.key === wizard.selectedCombinations?.[id]);
+  const ready = choices.filter(c => c.priced);
+  const alternatives = ready.filter(c => c !== current);
+  const pending = choices.length - ready.length;
+  const groups = wizard.freightGroups.filter(g => g.orderId === id);
+  const html = current?.priced ? combinationCard(current, id, choices.indexOf(current), choices[0]) :
+    '<p class="workspace-warning">整单报价待确认。请补齐以下温层的费用或运输时长。</p>';
+  return `<section class="workspace-comparison">
+    <h3>订单 ${esc(id)}</h3>${html}
+    ${alternatives.length ? `<details class="workspace-disclosure" ${wizard.showAllCombinations?.[id] ? 'open' : ''}
+      ontoggle="if (wizard) { wizard.showAllCombinations ||= {}; wizard.showAllCombinations['${esc(id)}']=this.open; }">
+      <summary>其他可报价组合 <small>${alternatives.length} 个</small></summary>
+      <div class="tablewrap" role="region" tabindex="0" aria-label="其他物流组合"><table class="workspace-table workspace-alternatives">
+      <thead><tr><th>物流组合</th><th>到货时效</th><th>整单运费</th><th>操作</th></tr></thead><tbody>
+        ${alternatives.map(c => `<tr><td><b>${esc(clearComboName(c.parts))}</b><small>${c.parts.map(x => esc(TEMP_NAMES[x.group.temp] + ' · ' + x.quote.name)).join(' / ')}</small></td>
+        <td>${c.onTime ? '预计按时' : '有晚到风险'}</td><td class="workspace-amount">${money(c.total)}</td>
+        <td><button onclick="selectOrderCombination('${esc(id)}','${esc(c.key)}')">选择此组合</button></td></tr>`).join('')}
+      </tbody></table></div></details>` : ''}
+    <details class="workspace-disclosure" ${current?.priced ? '' : 'open'}>
+      <summary>补充报价或自定义物流 ${pending ? `<small>${pending} 个组合待确认</small>` : ''}</summary>
+      <div class="workspace-quote-links">${groups.map(g => {
+        const candidates = combinationCandidates(wizard, g);
+        const missing = !candidates.some(q => q.ready);
+        const reasons = [...new Set(candidates.flatMap(q => q.pending || []))];
+        return `<div><button onclick="openCombinationQuote('${esc(g.key)}')">${TEMP_NAMES[g.temp]}报价</button>
+          ${missing ? `<small>${esc(reasons[0] || '待确认承运范围和报价')}</small>` : ''}</div>`;
+      }).join('')}</div>
+    </details>
+  </section>`;
+}
+
+const workspaceLegacyWizard = showWizard;
+showWizard = function() {
+  if (!planner() || wizard?.mode !== 'plan') return;
+  if (wizard.comboRepairKey) {
+    workspaceLegacyWizard();
+    $('modal').classList.add('workspace-dialog');
+    $('modal').classList.remove('workspace-wizard');
+    return;
+  }
+  const step = wizard.step;
+  if (step > 1) syncFreightGroups();
+  if (step >= 3) syncCombinationSelection();
+  const headings = ['选择订单','核对发货需求','选择物流组合','确认下达'];
+  const subtitles = [
+    '勾选待计划订单后继续。',
+    '核对收货信息和商品资料，按需填写配送要求。',
+    '优先推荐预计按时且总价最低的可比组合。',
+    '核对物流组合与配送要求，确认后仓库可查看结果。'
+  ];
+  let body;
+  if (step === 1) body = workspaceWizardPick();
+  if (step === 2) body = workspaceWizardDemand();
+  if (step === 3) body = wizard.orderIds.map(workspaceCompareOrder).join('');
+  if (step === 4) body = workspaceReview(wizard);
+  const primary = ['下一步','下一步','确认组合，下一步','下达结果给仓库'][step - 1];
+  const inactive = step === 1 && !wizard.orderIds.length;
+  const draft = step > 1 && !wizard.editingPublished ? '<button onclick="saveDraft()">保存草稿</button>' : '';
+  showModal(headings[step - 1], subtitles[step - 1],
+    workspaceSteps(step) + body + '<p id="error" class="err" role="alert"></p>',
+    `<button onclick="${step === 1 ? 'closeModal()' : 'previousStep()'}">${step === 1 ? '取消' : '上一步'}</button>
+      <div class="row">${draft}<button class="primary" ${inactive ? 'disabled' : ''} onclick="${step === 4 ? 'publishPlan()' : 'nextStep()'}">${primary}</button></div>`);
+  $('modal').classList.add('workspace-wizard');
+  if (step === 1) filterWorkspaceWizardOrders(wizardOrderSearch);
+};
+
+const workspacePreviousModal = showModal;
+showModal = function(title, subtitle, body, footer) {
+  workspacePreviousModal(title, subtitle, body, footer);
+  $('modal').classList.remove('workspace-wizard');
+  $('modal').classList.add('workspace-dialog');
+};
+
+detail = function(id) {
+  const p = state.plans.find(p => p.id === id);
+  if (!p || (warehouse() && !p.publishedAt)) return;
+  if (warehouse() && p.status === 'published' && p.viewedVersion !== p.version) {
+    p.viewedVersion = p.version;
+    p.viewedAt = now();
+    p.logs.push(fmt(now()) + ' · 仓库查看结果 V' + p.version);
+    save();
+    render();
+  }
+  const editable = planner() && p.status !== 'cancelled' && !hasShipped(p);
+  const canEdit = editable ? `<button class="primary" onclick="editPlan('${esc(id)}')">${p.status === 'draft' ? '继续完善' : '修改方案'}</button>` : '';
+  const cancel = editable ? `<button class="link danger" onclick="cancelAsk('${esc(id)}')">取消计划</button>` : '<span></span>';
+  const subtitle = [workspacePlanStates[p.status], p.publishedAt ? '下达 ' + fmt(p.publishedAt) : '', p.createdBy].filter(Boolean).join(' · ');
+  showModal('发货计划 ' + id, subtitle, workspaceReview(p, true),
+    `${cancel}<div class="row"><button onclick="closeModal()">关闭</button>${canEdit}</div>`);
+};
+
+const workspacePreviousRender = render;
+render = function() {
+  workspacePreviousRender();
+  const targets = {plans:'发货计划', orders:'订单准备', rules:'运费规则'};
+  const nav = $('nav-' + page);
+  for (const [key, label] of Object.entries(targets)) {
+    const button = $('nav-' + key);
+    button.textContent = label;
+    if (button === nav) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  }
+  $('crumb').textContent = targets[page];
+  $('app').dataset.page = page;
+};

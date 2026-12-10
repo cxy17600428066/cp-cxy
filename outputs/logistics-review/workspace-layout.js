@@ -437,30 +437,48 @@ function addWorkspaceDemoCarrier(event, key) {
   selectWorkspaceCarrier(key, 'custom');
 }
 
+function workspaceCurrentLogistics(id, current, recommended) {
+  const parts = current?.parts || [];
+  const cold = parts.filter(({group}) => group.temp !== 'normal');
+  const coldConfirmed = cold.every(({group, quote}) => group.temperatureSupport?.[quote.id]);
+  const priced = current?.priced;
+  const onTime = current?.onTime;
+  const name = priced ? clearComboName(parts) : '无法覆盖整单配送';
+  const status = !priced ? '请查看各温层的配送范围' : !onTime ? '有晚到风险' :
+    current === recommended ? '预计按时 · 推荐最低价' : '预计按时';
+  const breakdown = priced && parts.length > 1 ? `<ul class="workspace-selected-parts">
+    ${parts.map(({group, quote}) => `<li>${esc(TEMP_NAMES[group.temp])} <b>${esc(clearCarrierName(quote))}</b> ${money(quote.total)}</li>`).join('')}
+  </ul>` : '';
+  const confirmations = priced ? [
+    cold.length ? `<label class="check"><input type="checkbox" aria-label="确认${esc(id)}冷运温层" ${coldConfirmed ? 'checked' : ''} onchange="confirmCombinationTemperature('${esc(id)}',this.checked)">已确认冷运支持所选温层</label>` : '',
+    !onTime ? `<label class="check"><input type="checkbox" ${wizard.combinationRisk?.[id] ? 'checked' : ''} onchange="wizard.combinationRisk||={};wizard.combinationRisk['${esc(id)}']=this.checked">已与客户确认晚到风险并安排跟进</label>` : ''
+  ].filter(Boolean) : [];
+  return `<div class="workspace-current-logistics">
+    <div class="workspace-current-heading">
+      <div><small>订单 ${esc(id)} · 当前方案</small><h3>${esc(name)}</h3><span class="${!onTime ? 'workspace-quote-caution' : 'muted'}">${status}</span></div>
+      <div class="clear-total"><span>整单预估运费</span><strong>${priced ? money(current.total) : '—'}</strong></div>
+    </div>
+    ${breakdown}
+    ${confirmations.length ? `<div class="workspace-logistics-checks">${confirmations.join('')}</div>` : ''}
+  </div>`;
+}
+
 function workspaceCompareOrder(id) {
   const choices = buildOrderCombinations(wizard, id);
   const current = choices.find(c => c.key === wizard.selectedCombinations?.[id]);
-  const ready = choices.filter(c => c.priced);
-  const alternatives = ready.filter(c => c !== current);
-  const groups = wizard.freightGroups.filter(g => g.orderId === id);
-  const html = current?.priced ? combinationCard(current, id, choices.indexOf(current), choices[0]) :
-    '<p class="workspace-warning">当前选择无法覆盖整单配送。请在下方查看各温层的可选物流。</p>';
-  return `<section class="workspace-comparison">
-    <h3>订单 ${esc(id)}</h3>${html}
-    ${alternatives.length ? `<details class="workspace-disclosure" ${wizard.showAllCombinations?.[id] ? 'open' : ''}
-      ontoggle="if (wizard) { wizard.showAllCombinations ||= {}; wizard.showAllCombinations['${esc(id)}']=this.open; }">
-      <summary>其他可报价组合 <small>${alternatives.length} 个</small></summary>
-      <div class="tablewrap" role="region" tabindex="0" aria-label="其他物流组合"><table class="workspace-table workspace-alternatives">
-      <thead><tr><th>物流组合</th><th>到货时效</th><th>整单运费</th><th>操作</th></tr></thead><tbody>
-        ${alternatives.map(c => `<tr><td><b>${esc(clearComboName(c.parts))}</b><small>${c.parts.map(x => esc(TEMP_NAMES[x.group.temp] + ' · ' + x.quote.name)).join(' / ')}</small></td>
-        <td>${c.onTime ? '预计按时' : '有晚到风险'}</td><td class="workspace-amount">${money(c.total)}</td>
-        <td><button onclick="selectOrderCombination('${esc(id)}','${esc(c.key)}')">选择此组合</button></td></tr>`).join('')}
-      </tbody></table></div></details>` : ''}
-    <details class="workspace-disclosure" ${wizard.workspaceQuotesOpen?.[id] !== false || !current?.priced ? 'open' : ''}
-      ontoggle="if (wizard) { wizard.workspaceQuotesOpen ||= {}; wizard.workspaceQuotesOpen['${esc(id)}']=this.open; }">
-      <summary>各物流报价 <small>按温层直接选择</small></summary>
-      ${groups.map(workspaceGroupQuotes).join('')}
-    </details>
+  const groups = wizard.freightGroups.filter(g => g.orderId === id)
+    .sort((a,b) => ['normal','chilled','frozen'].indexOf(a.temp) - ['normal','chilled','frozen'].indexOf(b.temp));
+  const storedIndex = wizard.workspaceQuoteGroups?.[id] ?? 0;
+  const active = Math.min(storedIndex, groups.length - 1);
+  return `<section class="workspace-comparison" data-quote-order="${esc(id)}">
+    ${workspaceCurrentLogistics(id, current, choices[0])}
+    <div class="workspace-quote-heading">
+      <h3>物流报价</h3>
+      ${groups.length > 1 ? `<div class="workspace-quote-switch" role="group" aria-label="报价温层">
+        ${groups.map((g,index) => `<button type="button" data-quote-switch="${index}" aria-pressed="${index === active}" onclick="showWorkspaceQuoteGroup(this,'${esc(id)}',${index})">${esc(TEMP_NAMES[g.temp])}</button>`).join('')}
+      </div>` : `<span class="muted">${groups.length ? esc(TEMP_NAMES[groups[0].temp]) : ''}</span>`}
+    </div>
+    ${groups.map((g, index) => workspaceGroupQuotes(g, current, active === index, index)).join('')}
   </section>`;
 }
 
@@ -497,7 +515,7 @@ showWizard = function() {
   const subtitles = [
     '勾选待计划订单后继续。',
     '核对收货信息和商品资料，按需填写配送要求。',
-    '可直接选择物流报价。缺少的计费参数和运输时长使用演示值。',
+    '按温层选择物流，整单运费自动更新。',
     '核对物流组合与配送要求，确认后仓库可查看结果。'
   ];
   let body;

@@ -344,17 +344,17 @@ function workspaceQuoteRecords(title, entries) {
     </section>`).join('')}</details>`;
 }
 
-function workspaceGroupQuotes(group) {
+function workspaceGroupQuotes(group, current, active, index) {
   const request = {...wizard, ...group, temp:group.temp === 'normal' ? 'normal' : 'cold'};
   const candidates = combinationCandidates(wizard, group);
   const allProducts = orderBaseQuoteProducts(request);
-  const products = allProducts.map(q => candidates.find(c => c.id === q.id) || q).filter(q => !q.custom || q.ready);
-  const current = buildOrderCombinations(wizard, group.orderId).find(c => c.key === wizard.selectedCombinations?.[group.orderId]);
+  const products = allProducts.map(q => candidates.find(c => c.id === q.id) || q)
+    .filter(q => !q.custom || q.ready)
+    .sort((a, b) => Number(b.ready) - Number(a.ready) || (a.total ?? Infinity) - (b.total ?? Infinity));
   const selectedId = current?.parts.find(x => x.group.key === group.key)?.quote.id;
-  return `<section class="workspace-quote-group">
-    <h4>${esc(TEMP_NAMES[group.temp])}</h4>
+  return `<div class="workspace-quote-group" data-quote-group="${index}" ${active ? '' : 'hidden'}>
     <div class="tablewrap" role="region" tabindex="0" aria-label="${esc(TEMP_NAMES[group.temp])}物流报价">
-      <table class="workspace-table workspace-carrier-quotes"><thead><tr><th>物流产品</th><th>预估运费</th><th>预计运输时长</th><th>配送结果</th><th>选择</th></tr></thead>
+      <table class="workspace-table workspace-carrier-quotes"><thead><tr><th>物流产品</th><th>预估运费</th><th>送达情况</th><th>选择</th></tr></thead>
       <tbody>${products.map(q => {
         const unsupported = q.support === false && !q.custom;
         const stateText = unsupported ? '无法配送' : q.ready ? (q.onTime ? '预计按时' : '有晚到风险') : '计费参数待补齐';
@@ -368,10 +368,11 @@ function workspaceGroupQuotes(group) {
           '<small>' + parts.map(([name, value]) => name + ' ' + money(value)).join(' · ') + '</small>' : '';
         const details = !q.custom && q.rows?.length ? `<details class="workspace-carrier-details"><summary>计费依据</summary>${q.rows.map(([name, value]) => `<small>${esc(name)} · ${esc(value)}</small>`).join('')}</details>` : '';
         const selected = q.ready && q.id === selectedId;
-        return `<tr class="${selected ? 'workspace-selected-quote' : ''}"><td><b>${esc(label)}</b>${unsupported ? '' : details}</td>
+        return `<tr class="${selected ? 'workspace-selected-quote' : ''}" data-quote-product="${esc(q.id)}" tabindex="-1"><td><b>${esc(label)}</b>${unsupported ? '' : details}</td>
           <td><strong class="workspace-amount">${amount}</strong>${reference}${!unsupported && (q.demoPrice || q.source?.includes('原型模拟报价')) ? '<small>演示估算</small>' : ''}</td>
-          <td>${unsupported ? '—' : q.transit ? q.transit + ' 小时' + (q.demoTransit || q.source?.includes('原型模拟报价') ? '<small>模拟时长</small>' : '') : '待确认'}</td>
-          <td>${stateText}${q.pending?.length ? `<small>${esc(q.pending.join('。'))}</small>` : ''}</td>
+          <td><span class="${unsupported || (q.ready && !q.onTime) ? 'workspace-quote-caution' : ''}">${stateText}</span>
+          ${!unsupported && q.transit ? `<small>${q.transit} 小时${q.demoTransit || q.source?.includes('原型模拟报价') ? ' · 模拟时长' : ''}</small>` : ''}
+          ${q.pending?.length ? `<small>${esc(q.pending.join('。'))}</small>` : ''}</td>
           <td>${selected ? badge('已选','good') : q.ready ? `<button type="button" aria-label="选择${esc(TEMP_NAMES[group.temp] + label)}" onclick="selectWorkspaceCarrier('${esc(group.key)}','${esc(q.id)}')">选择</button>` : '—'}</td></tr>`;
       }).join('')}</tbody></table>
     </div>
@@ -381,7 +382,19 @@ function workspaceGroupQuotes(group) {
         <button type="submit">估算并选择</button>
       </form>
     </details>
-  </section>`;
+  </div>`;
+}
+
+function showWorkspaceQuoteGroup(button, id, index) {
+  wizard.workspaceQuoteGroups ||= {};
+  wizard.workspaceQuoteGroups[id] = index;
+  const section = button.closest('.workspace-comparison');
+  for (const tab of section.querySelectorAll('[data-quote-switch]')) {
+    tab.setAttribute('aria-pressed', String(Number(tab.dataset.quoteSwitch) === index));
+  }
+  for (const group of section.querySelectorAll('[data-quote-group]')) {
+    group.hidden = Number(group.dataset.quoteGroup) !== index;
+  }
 }
 
 function selectWorkspaceCarrier(key, product) {
@@ -393,11 +406,11 @@ function selectWorkspaceCarrier(key, product) {
     current?.parts.some(y => y.group.key === x.group.key && y.quote.id === x.quote.id))) || choices[0];
   if (!choice) return;
   delete wizard.combinationRisk?.[group.orderId];
-  wizard.workspaceQuotesOpen ||= {};
-  wizard.workspaceQuotesOpen[group.orderId] = true;
   const scroll = $('modalBody').scrollTop;
   selectOrderCombination(group.orderId, choice.key);
   $('modalBody').scrollTop = scroll;
+  const section = [...$('modalBody').querySelectorAll('.workspace-comparison')].find(el => el.dataset.quoteOrder === group.orderId);
+  section?.querySelector(`[data-quote-group]:not([hidden]) [data-quote-product="${product}"]`)?.focus({preventScroll:true});
 }
 
 function addWorkspaceDemoCarrier(event, key) {

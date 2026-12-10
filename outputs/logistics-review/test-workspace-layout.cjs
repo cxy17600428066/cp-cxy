@@ -25,6 +25,11 @@ async function main() {
     await page.locator('#warehouseName').fill('样例收货仓');
     await button('下一步').click();
     const carrierQuotes = dialog.getByRole('region', {name:'常温物流报价'});
+    assert.equal(await dialog.getByRole('table').count(), 1);
+    await dialog.getByRole('button', {name:'冷藏',exact:true}).click();
+    assert.equal(await dialog.getByRole('table').count(), 1);
+    assert.equal(await dialog.getByRole('region', {name:'冷藏物流报价'}).isVisible(), true);
+    await dialog.getByRole('button', {name:'常温',exact:true}).click();
     const land = carrierQuotes.getByRole('row').filter({hasText:'跨越 · 陆运件'});
     assert.match(await land.innerText(), /无法配送/);
     assert.equal(await land.getByRole('button').count(), 0);
@@ -59,7 +64,8 @@ async function main() {
     await button('下一步').click();
     assert.match(await carrierQuotes.locator('.workspace-selected-quote').innerText(), /样例常温物流/);
     await dialog.getByRole('checkbox', {name:'确认SO-001冷运温层'}).check();
-    const amount = await dialog.locator('.clear-quote .clear-total strong').innerText();
+    const amount = await dialog.locator('.workspace-current-logistics .clear-total strong').innerText();
+    if (process.env.WORKSPACE_QA_SCREENSHOT) await page.screenshot({path: process.env.WORKSPACE_QA_SCREENSHOT});
     await button('确认组合，下一步').click();
     assert.equal(await dialog.locator('.clear-total strong').innerText(), amount);
     assert.match(await dialog.innerText(), /到货前联系/);
@@ -68,7 +74,6 @@ async function main() {
     const row = page.locator('.workspace-plan-table tbody tr').filter({hasText:'样例常温物流'});
     assert.match(await row.innerText(), /样例常温物流 ＋ /);
     assert.ok((await row.innerText()).includes(amount));
-    if (process.env.WORKSPACE_QA_SCREENSHOT) await page.screenshot({path: process.env.WORKSPACE_QA_SCREENSHOT});
     await page.locator('#role').selectOption('warehouse');
     assert.equal(await button('＋ 新建发货计划').count(), 0);
     assert.match(await row.locator('.workspace-shipping').innerText(), /未发货/);

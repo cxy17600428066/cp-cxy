@@ -1,4 +1,6 @@
 const freightRulePage = {product:'sfNormal', city:'上海市', district:'闵行区', gross:50, volume:0.16, warehouse:false, filter:'all'};
+const rateTable = {scope:'city', search:'', page:1, edit:null};
+const rateTablePageSize = 8;
 const freightRuleFamilies = {
   normal:{formula:'首重费 + 超出首重的重量 × 对应重量段单价', entry:'60 元 / 票 / 地址'},
   sfCold:{formula:'标快运输费 × 0.62', entry:'0.2 元/kg，最低 100 元、最高 800 元'},
@@ -33,8 +35,13 @@ function rateProductConfig(w, product) {
 }
 
 function rateWorkbookRow(product, city, district) {
-  const table = district ? (product.id === 'sfPort' ? 'sfDelivery' : 'ztoDelivery') : product.id === 'zto' ? 'ztoPort' : product.id;
-  return RATE_DB[table].find(r => same(r[1],city) && (!district || r[2] === district));
+  return rateWorkbookRows(product, !!district).find(r => same(r[1],city) && (!district || r[2] === district));
+}
+
+function rateWorkbookRows(product, local) {
+  const key = local ? (product.id === 'sfPort' ? 'sfDelivery' : 'ztoDelivery') :
+    product.id === 'zto' ? 'ztoPort' : product.id;
+  return RATE_DB[key];
 }
 
 function rateSavedRow(product, city, district) {
@@ -70,6 +77,14 @@ function rateDestinationCities() {
 }
 
 function rateChangeProduct(id) {
+  if (rateTable.edit) {
+    toast('请先保存或取消正在编辑的报价');
+    return;
+  }
+  if (id !== freightRulePage.product) {
+    rateTable.page = 1;
+    if (!rateHasDistrict(PRODUCTS.find(p => p.id === id))) rateTable.scope = 'city';
+  }
   freightRulePage.product = id;
   const region = $('rate-inspector');
   region.innerHTML = rateInspector();
@@ -79,6 +94,11 @@ function rateChangeProduct(id) {
 }
 
 function rateChangeFilter(value) {
+  if (rateTable.edit) {
+    $('rate-catalog').querySelector('select').value = freightRulePage.filter;
+    toast('请先保存或取消正在编辑的报价');
+    return;
+  }
   freightRulePage.filter = value;
   const list = rateVisibleProducts();
   if (!list.some(p => p.id === freightRulePage.product)) rateChangeProduct(list[0].id);
@@ -127,6 +147,7 @@ function rateInspector() {
       <div><small>体积重</small><b>体积（cm³）÷ ${p.divisor}</b></div>
       <div><small>入仓费</small><b>${terms.entry}</b></div>
     </div>
+    ${rateTablePanel(p)}
     <section class="rate-trial" aria-label="线路试算">
       <div class="rate-section-title"><h3>线路试算</h3><small>计费重取实际重和体积重的较大值</small></div>
       <form class="rate-trial-fields" onsubmit="event.preventDefault();rateChangeCity(this.querySelector('#rate-city').value)">
@@ -173,8 +194,7 @@ function rateTrialResult() {
       <div class="rate-result-parts">${parts.map(([name,value]) => `<div><small>${name}</small><b>${money(value)}</b></div>`).join('')}
       <div><small>预计运输</small><b>${q.transit} 小时${q.demoTransit ? ' <small>模拟</small>' : ''}</b></div></div>
     </div>
-    <div class="rate-result-foot"><span>体积重 ${formatWeight(q.vol)} kg · 计费重 ${formatWeight(q.bill)} kg</span>
-      <button onclick="openRateRouteEditor()">维护这条线路</button></div>
+    <div class="rate-result-foot"><span>体积重 ${formatWeight(q.vol)} kg · 计费重 ${formatWeight(q.bill)} kg</span></div>
     <details class="workspace-disclosure rate-sources"><summary>计费依据</summary>
       <div>业务规则《物流计费明细.docx》<br>线路报价 ${esc(p.source)}
         ${state.config.rateProducts?.[p.id]?.routes?.[rateRouteKey(city)]?.fields ? '<br>本地维护过该城市运价' : ''}

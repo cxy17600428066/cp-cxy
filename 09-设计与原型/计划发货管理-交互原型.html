@@ -622,21 +622,22 @@ function workspaceSavedQuote(p) {
 function workspaceFreight(p) {
   const quote = workspaceSavedQuote(p);
   const parts = p.orderIds.flatMap(id => clearFreightParts(p, id));
-  if (!Number.isFinite(quote?.total)) {
+  const total = Number.isFinite(quote?.total) ? quote.total : p.status === 'draft' ? clearPartsTotal(parts) : null;
+  if (!Number.isFinite(total)) {
     const saved = parts.filter(x => Number.isFinite(x.quote.total));
     if (!saved.length) return '<span class="muted">方案待完善</span>';
     return `<b>整单运费待确认</b><small>${saved.map(({group, quote}) =>
       `${esc(TEMP_NAMES[group.temp])} ${esc(clearCarrierName(quote))} ${money(quote.total)}`).join(' · ')}</small>`;
   }
   const names = parts.length ? clearComboName(parts) : clearCarrierName(quote);
-  let breakdown = quote.name;
+  let breakdown = quote?.name;
   if (parts.length) {
     breakdown = ['normal','cold'].map(key => {
       const group = parts.filter(x => (x.group.temp === 'normal' ? 'normal' : 'cold') === key);
       return group.length ? `${key === 'normal' ? '常温' : '冷运'} ${clearComboName(group)} ${money(clearPartsTotal(group))}` : '';
     }).filter(Boolean).join(' · ');
   }
-  return `<div class="workspace-price-line"><b>${esc(names)}</b><strong>${money(quote.total)}</strong></div>
+  return `<div class="workspace-price-line"><b>${esc(names)}</b><strong>${money(total)}</strong></div>
     <small>${p.status === 'draft' ? '草稿报价 · ' : ''}${esc(breakdown)}</small>`;
 }
 

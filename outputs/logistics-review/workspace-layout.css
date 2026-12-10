@@ -124,6 +124,9 @@ button.workspace-id { font-weight: 700; min-height: 30px; padding: 0; text-align
 .workspace-dialog .clear-freight { min-width: 0; }
 .workspace-dialog .clear-freight-lane b { overflow-wrap: anywhere; }
 .workspace-dialog .err:empty { margin: 0; }
+#app[data-page="rules"] .panel { margin-bottom: 16px; }
+.workspace-rule-settings { background: white; }
+.workspace-rule-settings form { padding: 0 16px 8px; }
 
 @media (max-width: 680px) {
   .workspace-heading { align-items: flex-start; flex-wrap: wrap; margin: 0 0 16px; }

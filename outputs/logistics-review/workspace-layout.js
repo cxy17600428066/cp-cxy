@@ -326,7 +326,7 @@ validStep = function() {
 
 function workspaceRepairQuote() {
   const group = wizard.freightGroups.find(g => g.key === wizard.comboRepairKey);
-  const options = quoteProducts(wizard);
+  const options = quoteProducts({...wizard, totalGross:group.totalGross, totalVolumeCm3:group.totalVolumeCm3});
   const custom = wizard.product === 'custom';
   const selectedQuote = options.find(q => q.id === wizard.product);
   const pending = selectedQuote?.pending || [];
@@ -338,7 +338,7 @@ function workspaceRepairQuote() {
       <div class="field"><label for="manualHours">确认运输时长（小时）</label><input id="manualHours" type="number" min="0.01" step="any" value="${esc(wizard.manualHours)}" oninput="wizard.manualHours=this.value"></div>
       <div class="field"><label for="manualSource">报价依据</label><input id="manualSource" value="${esc(wizard.manualSource)}" placeholder="报价单号或联系人" oninput="wizard.manualSource=this.value"></div>` : ''}
   </div>`;
-  const confirmation = custom || (wizard.product && group.temp !== 'normal') ?
+  const confirmation = custom || (selectedQuote && group.temp !== 'normal') ?
     `<label class="check"><input id="repair-service" type="checkbox" ${(custom ? wizard.customServiceConfirmed : wizard.temperatureConfirmed) ? 'checked' : ''}
     onchange="wizard.temperatureConfirmed=this.checked;wizard.customServiceConfirmed=this.checked">已确认支持收货地址、${esc(TEMP_NAMES[group.temp])}温层及配送要求</label>` : '';
   showModal('补充物流报价', group.orderId + ' · ' + TEMP_NAMES[group.temp],
@@ -354,7 +354,8 @@ function returnToWorkspaceComparison() {
 }
 
 function applyWorkspaceQuote() {
-  const quote = quoteProducts(wizard).find(q => q.id === wizard.product);
+  const group = wizard.freightGroups.find(g => g.key === wizard.comboRepairKey);
+  const quote = quoteProducts({...wizard, totalGross:group.totalGross, totalVolumeCm3:group.totalVolumeCm3}).find(q => q.id === wizard.product);
   if (!quote?.ready) {
     $('error').textContent = quote?.pending?.join('。') || '请选择支持此配送范围的物流并补齐报价资料。';
     return;
@@ -432,4 +433,25 @@ render = function() {
   }
   $('crumb').textContent = targets[page];
   $('app').dataset.page = page;
+};
+
+const workspacePreviousRules = rulesView;
+rulesView = function() {
+  const host = document.createElement('div');
+  host.innerHTML = workspacePreviousRules();
+  const title = host.querySelector('.title');
+  if (title) title.outerHTML = workspaceHeading('运费规则', '查询合作物流报价，维护计费口径和运输时效。');
+  const intro = host.querySelector('.notice');
+  if (intro) intro.textContent = '计费以 Word 的业务规则为准，线路单价取自合作报价表。';
+  const panels = host.querySelectorAll('.panel');
+  if (panels.length > 1) panels[0].before(panels[panels.length - 1]);
+  const form = host.querySelector('form');
+  if (form) {
+    const settings = document.createElement('details');
+    settings.className = 'workspace-disclosure workspace-rule-settings';
+    settings.innerHTML = '<summary>维护计费口径与时效</summary>';
+    form.before(settings);
+    settings.append(form);
+  }
+  return host.innerHTML;
 };

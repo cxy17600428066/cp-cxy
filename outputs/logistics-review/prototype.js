@@ -325,7 +325,13 @@ plansView=function(){let host=document.createElement('div');host.innerHTML=combi
 // 统一展示：组合与整单总价优先，温层费用辅助，详细依据折叠。
 const freightDisplay='both';
 function clearCarrierName(q){if(!q)return '待匹配物流';if(q.custom)return q.customCarrierName||q.name||'自定义物流';if(q.company==='ky')return '跨越';if(q.company==='sf')return q.temp==='cold'?'顺丰冷运':'顺丰常温';if(q.company==='zto')return '中通冷链';return (q.name||'待匹配物流').split(' · ')[0]}
-function clearFreightParts(p,id){let groups=p.freightGroups||p.estimate?.orderTemperatureQuotes||[];return groups.filter(g=>g.orderId===id).map(g=>({group:g,quote:g.quote||freightQuote(p,g)||{name:'待匹配物流',total:null}}))}
+function clearFreightParts(p,id){
+ const groups=p.freightGroups||p.estimate?.orderTemperatureQuotes||[];
+ return groups.filter(g=>g.orderId===id).map(group=>{
+  const quote=p.freightGroups ? freightQuote(p,group) : group.quote;
+  return {group,quote:quote||{name:'待匹配物流',total:null}};
+ });
+}
 function clearPartsTotal(parts){return parts.length&&parts.every(x=>Number.isFinite(x.quote.total)&&x.quote.ready!==false)?Math.round(parts.reduce((n,x)=>n+x.quote.total,0)*100)/100:null}
 function clearComboName(parts){return [...new Set(parts.map(x=>clearCarrierName(x.quote)))].join(' ＋ ')||'待匹配物流组合'}
 function clearFreightLanes(parts){let buckets=[['normal','常温',parts.filter(x=>x.group.temp==='normal')],['cold','冷运',parts.filter(x=>x.group.temp!=='normal')]].filter(x=>x[2].length);return `<div class="clear-freight-lanes">${buckets.map(([key,label,rows])=>`<div class="clear-freight-lane ${key}"><div class="clear-lane-top"><span class="clear-temp">${label}</span><strong>${money(clearPartsTotal(rows))}</strong></div><b>${esc([...new Set(rows.map(x=>clearCarrierName(x.quote)))].join(' ＋ '))}</b><small>${key==='cold'?[...new Set(rows.map(x=>TEMP_NAMES[x.group.temp]||'温层待确认'))].join(' / '):'常温商品'}</small></div>`).join('<span class="clear-lane-plus" aria-hidden="true">＋</span>')}</div>`}

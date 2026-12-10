@@ -28,6 +28,17 @@ async function main() {
     assert.match(await carrierQuotes.innerText(), /跨越/);
     assert.match(await carrierQuotes.innerText(), /顺丰/);
     assert.match(await carrierQuotes.innerText(), /待报价|总价待确认/);
+    await page.evaluate(() => {
+      Object.assign(state.config, {kyMode:'first50', sfMode:'first50', rounding:'ceil'});
+      showWizard();
+    });
+    const untimedQuote = carrierQuotes.getByRole('row').filter({hasText:'顺丰'});
+    assert.match(await untimedQuote.innerText(), /¥[0-9]/);
+    assert.match(await untimedQuote.innerText(), /待确认/);
+    await page.evaluate(() => {
+      Object.assign(state.config, {kyMode:'pending', sfMode:'pending', rounding:'pending'});
+      showWizard();
+    });
     for (const [name, cents] of [['常温',50],['冷藏',30],['冷冻',20]]) {
       await button(name + '报价').click();
       await page.locator('#repair-product').selectOption('custom');

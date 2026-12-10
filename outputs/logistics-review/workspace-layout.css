@@ -119,8 +119,6 @@ button.workspace-id { font-weight: 700; min-height: 30px; padding: 0; text-align
 .workspace-comparison .clear-extra summary { min-height: 32px; }
 .workspace-alternatives { min-width: 530px; }
 .workspace-alternatives td:last-child { white-space: nowrap; }
-.workspace-quote-links { display: flex; flex-wrap: wrap; gap: 8px 12px; padding: 0 12px 12px; }
-.workspace-quote-links small { display: block; max-width: 200px; }
 .workspace-quote-group { padding: 8px 12px 12px; }
 .workspace-quote-group + .workspace-quote-group { border-top: 1px solid var(--line); }
 .workspace-quote-group h4 { margin: 0; font-size: .875rem; }

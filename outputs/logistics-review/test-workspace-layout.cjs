@@ -28,11 +28,18 @@ async function main() {
     const land = carrierQuotes.getByRole('row').filter({hasText:'跨越 · 陆运件'});
     assert.match(await land.innerText(), /无法配送/);
     assert.equal(await land.getByRole('button').count(), 0);
-    for (const label of ['跨越 · 省内次日','顺丰 · 常温重货']) {
+    for (const [label, amount] of [['跨越 · 省内次日','¥117.00'],['顺丰 · 常温重货','¥102.75']]) {
       const quote = carrierQuotes.getByRole('row').filter({hasText:label});
-      assert.match(await quote.innerText(), /¥[0-9]/);
+      assert.ok((await quote.innerText()).includes(amount));
       assert.match(await quote.innerText(), /模拟时长/);
     }
+    const outsideDistrict = await page.evaluate(() => {
+      const group = wizard.freightGroups.find(g => g.temp === 'chilled');
+      return orderBaseQuoteProducts({...wizard,...group,temp:'cold',district:'未覆盖区县'})
+        .filter(q => ['sfPort','zto'].includes(q.id))
+        .every(q => !q.support && !q.ready && q.total === null);
+    });
+    assert.equal(outsideDistrict, true);
     assert.equal(await page.locator('#manualTotal').count(), 0);
     const alternative = carrierQuotes.getByRole('button', {name:/选择常温/}).first();
     const selectedCarrier = (await alternative.getAttribute('aria-label')).slice(4);

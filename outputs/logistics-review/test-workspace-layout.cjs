@@ -39,7 +39,7 @@ async function main() {
     await alternative.click();
     assert.match(await carrierQuotes.locator('.workspace-selected-quote').innerText(), new RegExp(selectedCarrier));
 
-    const ambientQuoteGroup = dialog.locator('.workspace-quote-group').filter({has:carrierQuotes});
+    const ambientQuoteGroup = dialog.locator('.workspace-quote-group').filter({has:page.getByRole('region', {name:'常温物流报价'})});
     await ambientQuoteGroup.getByText('添加自定义物流', {exact:true}).click();
     await ambientQuoteGroup.getByRole('textbox', {name:'常温自定义物流公司'}).fill('样例常温物流');
     await ambientQuoteGroup.getByRole('button', {name:'估算并选择'}).click();

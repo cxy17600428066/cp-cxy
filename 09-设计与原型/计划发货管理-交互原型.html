@@ -121,6 +121,7 @@ button.workspace-id { font-weight: 700; min-height: 30px; padding: 0; text-align
 .workspace-comparison .clear-freight-lane { padding: 8px 12px; }
 .workspace-comparison .clear-lane-top { margin-bottom: 4px; }
 .workspace-comparison .clear-confirm { margin-top: 8px; padding-top: 8px; }
+.workspace-comparison .clear-quote-bottom { margin-top: 8px; }
 .workspace-comparison .clear-extra { margin-top: 4px !important; }
 .workspace-comparison .clear-extra summary { min-height: 32px; }
 .workspace-alternatives { min-width: 530px; }
@@ -580,9 +581,10 @@ function workspacePlanRow(p) {
   return `<tr>
     <td><button class="link workspace-id" onclick="detail('${id}')">${id}</button><small>${stage}</small></td>
     <td><b>${esc(p.customer)}</b><small>${p.orderIds.length} 单 · ${esc(p.city + p.district)}</small></td>
-    <td class="workspace-date"><b>${fmt(p.due)}</b>${due.c === 'bad' && p.status !== 'cancelled' ? `<small class="err">${esc(due.t)}</small>` : ''}</td>
+    <td class="workspace-date"><b>${fmt(p.due)}</b>
+      ${!status.full && p.status !== 'cancelled' ? `<small class="${due.c === 'bad' ? 'err' : ''}">${esc(countdown(p.due))}</small>` : ''}</td>
     <td class="workspace-freight-cell">${workspaceFreight(p)}</td>
-    <td>${shipping}${p.status !== 'draft' && status.updatedAt ? `<small>更新 ${fmt(status.updatedAt)}</small>` : ''}</td>
+    <td class="workspace-shipping">${shipping}${p.status !== 'draft' && status.updatedAt ? `<small>更新 ${fmt(status.updatedAt)}</small>` : ''}</td>
     <td class="workspace-row-action">${action}</td>
   </tr>`;
 }
@@ -735,7 +737,11 @@ function chooseWorkspaceOrder(id, checked) {
   const ids = new Set(wizard.orderIds);
   checked ? ids.add(id) : ids.delete(id);
   wizard.orderIds = [...ids];
+  const scroll = $('modalBody').scrollTop;
   showWizard();
+  const input = [...$('modalBody').querySelectorAll('[data-order-search] input')].find(el => el.getAttribute('aria-label') === '选择 ' + id);
+  input?.focus({preventScroll:true});
+  $('modalBody').scrollTop = scroll;
 }
 
 function workspaceSelectWizardVisible(checked) {
@@ -746,6 +752,7 @@ function workspaceSelectWizardVisible(checked) {
   });
   wizard.orderIds = [...ids];
   showWizard();
+  $('workspace-pick-all').focus({preventScroll:true});
 }
 
 function workspaceDeliveryFacts(p) {
@@ -821,6 +828,18 @@ function workspaceCompareOrder(id) {
     </details>
   </section>`;
 }
+
+const workspaceValidate = validStep;
+validStep = function() {
+  if (wizard?.mode === 'plan' && wizard.step === 1 && !compatible(chosen())) {
+    $('error').textContent = '选择同一客户、同一收货地址的订单，或使用批量建计划按地址分组。';
+    $('error').scrollIntoView({block:'nearest'});
+    return false;
+  }
+  const valid = workspaceValidate();
+  if (!valid) $('error')?.scrollIntoView({block:'nearest'});
+  return valid;
+};
 
 const workspaceLegacyWizard = showWizard;
 showWizard = function() {

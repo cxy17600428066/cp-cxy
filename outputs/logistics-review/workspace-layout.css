@@ -112,6 +112,7 @@ button.workspace-id { font-weight: 700; min-height: 30px; padding: 0; text-align
 .workspace-comparison .clear-freight-lane { padding: 8px 12px; }
 .workspace-comparison .clear-lane-top { margin-bottom: 4px; }
 .workspace-comparison .clear-confirm { margin-top: 8px; padding-top: 8px; }
+.workspace-comparison .clear-quote-bottom { margin-top: 8px; }
 .workspace-comparison .clear-extra { margin-top: 4px !important; }
 .workspace-comparison .clear-extra summary { min-height: 32px; }
 .workspace-alternatives { min-width: 530px; }

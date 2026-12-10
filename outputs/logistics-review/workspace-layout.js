@@ -32,10 +32,22 @@ displayedPlans = function() {
   return page === 'plans' ? workspaceFilteredPlans() : [];
 };
 
+function workspaceSavedQuote(p) {
+  const active = activeQuote(p);
+  if (active) return active;
+  if (p.status === 'draft' && p.estimate?.planVersion === p.version) return p.estimate.quote;
+  return null;
+}
+
 function workspaceFreight(p) {
-  const quote = activeQuote(p);
-  if (!quote) return '<span class="muted">方案待完善</span>';
+  const quote = workspaceSavedQuote(p);
   const parts = p.orderIds.flatMap(id => clearFreightParts(p, id));
+  if (!Number.isFinite(quote?.total)) {
+    const saved = parts.filter(x => Number.isFinite(x.quote.total));
+    if (!saved.length) return '<span class="muted">方案待完善</span>';
+    return `<b>整单运费待确认</b><small>${saved.map(({group, quote}) =>
+      `${esc(TEMP_NAMES[group.temp])} ${esc(clearCarrierName(quote))} ${money(quote.total)}`).join(' · ')}</small>`;
+  }
   const names = parts.length ? clearComboName(parts) : clearCarrierName(quote);
   let breakdown = quote.name;
   if (parts.length) {
@@ -45,7 +57,7 @@ function workspaceFreight(p) {
     }).filter(Boolean).join(' · ');
   }
   return `<div class="workspace-price-line"><b>${esc(names)}</b><strong>${money(quote.total)}</strong></div>
-    <small>${esc(breakdown)}</small>`;
+    <small>${p.status === 'draft' ? '草稿报价 · ' : ''}${esc(breakdown)}</small>`;
 }
 
 function workspacePlanRow(p) {
@@ -268,6 +280,18 @@ function workspaceReview(p, includeHistory = false) {
   const q = activeQuote(p);
   const freight = p.freightGroups || p.estimate?.orderTemperatureQuotes;
   let html = freight ? orderFreightHtml(p) : `<div class="workspace-review-freight">${workspaceFreight(p)}</div>`;
+  if (includeHistory) {
+    const entries = freight?.map(g => ({label: g.orderId + ' · ' + TEMP_NAMES[g.temp], quote:g.quote})) ||
+      [{label:'整单报价', quote:workspaceSavedQuote(p)}];
+    const old = (p.estimateHistory || []).filter(e => Number.isFinite(e.quote?.total));
+    const legacy = p.legacyQuote;
+    const history = [
+      ...old.map(e => ({label:'版本 ' + e.planVersion, quote:e.quote})),
+      ...(Number.isFinite(legacy?.total) ? [{label:'旧版报价', quote:legacy}] : [])
+    ];
+    html += workspaceQuoteRecords('报价依据', entries);
+    html += workspaceQuoteRecords('历史报价', history);
+  }
   html += workspaceDeliveryFacts(p);
   html += `<div class="workspace-review-note"><b>${p.warehouse ? '入仓配送' : '普通配送'}</b>
     ${p.warehouse ? `<span>${esc(p.warehouseName)} · ${esc(p.payer || '公司承担')}</span>` : ''}
@@ -279,15 +303,46 @@ function workspaceReview(p, includeHistory = false) {
   return html;
 }
 
+function workspaceQuoteRecords(title, entries) {
+  const quotes = entries.filter(({quote}) => !!quote);
+  if (!quotes.length) return '';
+  return `<details class="workspace-disclosure workspace-quote-records"><summary>${title}</summary>
+    ${quotes.map(({label, quote}) => `<section class="workspace-quote-record">
+      <div class="workspace-price-line"><b>${esc(label)} · ${esc(quote.name)}</b><strong>${money(quote.total)}</strong></div>
+      ${quote.source ? `<small>${esc(quote.source)}</small>` : ''}
+      <dl>${(quote.rows || []).map(([name, value]) => `<div><dt>${esc(name)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>
+    </section>`).join('')}</details>`;
+}
+
+function workspaceGroupQuotes(group) {
+  const request = {...wizard, ...group, temp:group.temp === 'normal' ? 'normal' : 'cold'};
+  const candidates = combinationCandidates(wizard, group);
+  const allProducts = orderBaseQuoteProducts(request);
+  const products = allProducts.map(q => candidates.find(c => c.id === q.id) || q);
+  return `<section class="workspace-quote-group">
+    <div class="between"><h4>${esc(TEMP_NAMES[group.temp])}</h4><button onclick="openCombinationQuote('${esc(group.key)}')">${esc(TEMP_NAMES[group.temp])}报价</button></div>
+    <div class="tablewrap" role="region" tabindex="0" aria-label="${esc(TEMP_NAMES[group.temp])}物流报价">
+      <table class="workspace-table workspace-carrier-quotes"><thead><tr><th>物流产品</th><th>预估运费</th><th>运输时效</th><th>报价状态</th></tr></thead>
+      <tbody>${products.map(q => {
+        const unsupported = q.support === false && !q.custom;
+        const stateText = unsupported ? '不支持该配送范围' : q.ready ? (q.onTime ? '预计按时' : '有晚到风险') : '待确认';
+        const label = q.custom && q.customCarrierName ? q.customCarrierName + '（自定义）' : q.name;
+        return `<tr><td><b>${esc(label)}</b></td><td class="workspace-amount">${money(q.total)}</td>
+          <td>${q.transit ? q.transit + ' 小时' : '待确认'}</td><td>${stateText}
+          ${q.pending?.length ? `<small>${esc(q.pending.join('。'))}</small>` : ''}</td></tr>`;
+      }).join('')}</tbody></table>
+    </div>
+  </section>`;
+}
+
 function workspaceCompareOrder(id) {
   const choices = buildOrderCombinations(wizard, id);
   const current = choices.find(c => c.key === wizard.selectedCombinations?.[id]);
   const ready = choices.filter(c => c.priced);
   const alternatives = ready.filter(c => c !== current);
-  const pending = choices.length - ready.length;
   const groups = wizard.freightGroups.filter(g => g.orderId === id);
   const html = current?.priced ? combinationCard(current, id, choices.indexOf(current), choices[0]) :
-    '<p class="workspace-warning">整单报价待确认。请补齐以下温层的费用或运输时长。</p>';
+    '<p class="workspace-warning">整单报价待确认。各物流已算出的费用见下方，补齐缺项后可比较整单运费。</p>';
   return `<section class="workspace-comparison">
     <h3>订单 ${esc(id)}</h3>${html}
     ${alternatives.length ? `<details class="workspace-disclosure" ${wizard.showAllCombinations?.[id] ? 'open' : ''}
@@ -300,14 +355,8 @@ function workspaceCompareOrder(id) {
         <td><button onclick="selectOrderCombination('${esc(id)}','${esc(c.key)}')">选择此组合</button></td></tr>`).join('')}
       </tbody></table></div></details>` : ''}
     <details class="workspace-disclosure" ${current?.priced ? '' : 'open'}>
-      <summary>补充报价或自定义物流 ${pending ? `<small>${pending} 个组合待确认</small>` : ''}</summary>
-      <div class="workspace-quote-links">${groups.map(g => {
-        const candidates = combinationCandidates(wizard, g);
-        const missing = !candidates.some(q => q.ready);
-        const reasons = [...new Set(candidates.flatMap(q => q.pending || []))];
-        return `<div><button onclick="openCombinationQuote('${esc(g.key)}')">${TEMP_NAMES[g.temp]}报价</button>
-          ${missing ? `<small>${esc(reasons[0] || '待确认承运范围和报价')}</small>` : ''}</div>`;
-      }).join('')}</div>
+      <summary>各物流报价 <small>查看明细、补报价或自定义物流</small></summary>
+      ${groups.map(workspaceGroupQuotes).join('')}
     </details>
   </section>`;
 }

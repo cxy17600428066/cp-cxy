@@ -1,0 +1,267 @@
+// The workbench shares the existing order, rating, and OMS state.
+const workspacePlanStates = {draft:'草稿', published:'已下达', cancelled:'已取消'};
+const workspaceShippingStates = {unshipped:'未发货', partial:'部分发货', shipped:'已发货', unknown:'状态待更新'};
+
+function workspaceSelect(label, current, choices, action) {
+  return `<select aria-label="${label}" onchange="${action}">${choices.map(([value, name]) =>
+    `<option value="${value}" ${current === value ? 'selected' : ''}>${name}</option>`).join('')}</select>`;
+}
+
+function workspaceHeading(title, description, action = '') {
+  return `<div class="workspace-heading"><div><h1>${title}</h1><p>${description}</p></div>${action}</div>`;
+}
+
+function workspaceVisiblePlans() {
+  return state.plans.filter(p => planner() || p.publishedAt);
+}
+
+function workspaceFilteredPlans() {
+  const query = searchText.trim().toLowerCase();
+  return workspaceVisiblePlans().filter(p => {
+    const words = [p.id, p.customer, ...p.orderIds.flatMap(id => [id, state.orders.find(o => o.id === id)?.source])];
+    if (query && !words.join(' ').toLowerCase().includes(query)) return false;
+    if (filter === 'urgent' && (p.status !== 'published' || warning(p).c !== 'bad')) return false;
+    if (filter === 'done' && (p.status !== 'published' || !activeQuote(p))) return false;
+    if (filter === 'pending' && (p.status !== 'published' || activeQuote(p))) return false;
+    if (workspacePlanStates[filter] && p.status !== filter) return false;
+    return shippingFilter === 'all' || (p.status !== 'draft' && omsMatchFilter(p));
+  }).sort((a, b) => (b.created || 0) - (a.created || 0));
+}
+
+displayedPlans = function() {
+  return page === 'plans' ? workspaceFilteredPlans() : [];
+};
+
+function workspaceFreight(p) {
+  const quote = activeQuote(p);
+  if (!quote) return '<span class="muted">方案待完善</span>';
+  const parts = p.orderIds.flatMap(id => clearFreightParts(p, id));
+  const names = parts.length ? clearComboName(parts) : clearCarrierName(quote);
+  let breakdown = quote.name;
+  if (parts.length) breakdown = comboCostLines(parts);
+  return `<div class="workspace-price-line"><b>${esc(names)}</b><strong>${money(quote.total)}</strong></div>
+    <small>${esc(breakdown)}</small>`;
+}
+
+function workspacePlanRow(p) {
+  const id = esc(p.id);
+  const editable = planner() && p.status !== 'cancelled' && !hasShipped(p);
+  const status = omsShipping(p);
+  const stage = badge(workspacePlanStates[p.status], p.status === 'published' ? 'good' : '');
+  const shipping = p.status === 'draft' ? '<span class="muted">—</span>' :
+    badge(status.label, status.full ? 'good' : ['partial','unknown'].includes(status.status) ? 'warn' : '');
+  const due = warning(p);
+  const action = p.status === 'draft' && editable ?
+    `<button onclick="editPlan('${id}')">继续完善</button>` :
+    `<button onclick="detail('${id}')">${warehouse() ? '查看结果' : '查看详情'}</button>`;
+  return `<tr>
+    <td><button class="link workspace-id" onclick="detail('${id}')">${id}</button><small>${stage}</small></td>
+    <td><b>${esc(p.customer)}</b><small>${p.orderIds.length} 单 · ${esc(p.city + p.district)}</small></td>
+    <td class="workspace-date"><b>${fmt(p.due)}</b>${due.c === 'bad' && p.status !== 'cancelled' ? `<small class="err">${esc(due.t)}</small>` : ''}</td>
+    <td class="workspace-freight-cell">${workspaceFreight(p)}</td>
+    <td>${shipping}${p.status !== 'draft' && status.updatedAt ? `<small>更新 ${fmt(status.updatedAt)}</small>` : ''}</td>
+    <td class="workspace-row-action">${action}</td>
+  </tr>`;
+}
+
+plansView = function() {
+  const rows = workspaceFilteredPlans();
+  const filters = filter !== 'all' || shippingFilter !== 'all' || !!searchText.trim();
+  const stages = [['all','全部计划'], ...Object.entries(workspacePlanStates).filter(([key]) => planner() || key !== 'draft'), ['urgent','时效已超时']];
+  return workspaceHeading(
+    planner() ? '发货计划' : '发货计划 · 仓库',
+    planner() ? '建立计划、比较运费，确认后下达给仓库。' : '查看已下达的物流方案、预估运费和发货进度。',
+    planner() ? '<button class="primary" onclick="startPlan()">＋ 新建发货计划</button>' : ''
+  ) + `<section class="panel workspace-panel" aria-label="发货计划列表">
+    <div class="workspace-toolbar">
+      <div class="row filters">
+        <input aria-label="搜索计划" placeholder="搜索计划号、订单号或客户" value="${esc(searchText)}" oninput="setSearch(this.value)">
+        ${workspaceSelect('筛选计划', filter, stages, 'setFilter(this.value)')}
+        ${workspaceSelect('筛选发货状态', shippingFilter, [['all','全部发货状态'], ...Object.entries(workspaceShippingStates)], 'setShippingFilter(this.value)')}
+        ${filters ? '<button class="link" onclick="clearShipmentFilters()">清除筛选</button>' : ''}
+      </div>
+      <button onclick="exportPlans()" ${rows.length ? '' : 'disabled'}>导出 Excel</button>
+    </div>
+    <div class="tablewrap" role="region" aria-label="计划列表" tabindex="0"><table class="workspace-table workspace-plan-table">
+      <thead><tr><th>计划 / 状态</th><th>客户 / 订单</th><th>要求到货</th><th>物流组合 / 整单运费</th><th>发货状态</th><th>操作</th></tr></thead>
+      <tbody>${rows.length ? rows.map(workspacePlanRow).join('') :
+        `<tr><td colspan="6" class="empty"><b>${filters ? '没有符合条件的计划' : '暂无发货计划'}</b><small>${filters ? '可以缩小搜索范围或清除筛选。' : planner() ? '选择待计划订单，创建第一条发货计划。' : '计划部下达后，方案会显示在这里。'}</small></td></tr>`}</tbody>
+    </table></div>
+    <div class="workspace-table-footer"><span>共 ${rows.length} 个计划</span><span>发货状态来自 OMS 订单 · 原型演示数据</span></div>
+  </section>`;
+};
+
+function workspaceOrderTemps(order) {
+  return [...new Set(order.items.map((_, index) => itemTemp(order, index)))];
+}
+
+function workspaceOrderRow(o, selection) {
+  const id = esc(o.id);
+  const status = {ready:'待计划', occupied:'已占用', processed:'已拆合', shipped:'已发货'}[o.status];
+  const terms = workspaceOrderTemps(o).map(t => TEMP_NAMES[t] || '温层待确认').join(' / ');
+  const items = o.items.reduce((n, i) => n + i.qty, 0);
+  return `<tr data-order-search="${esc([o.id, o.source, o.customer, o.address].join(' ').toLowerCase())}">
+    <td><input type="checkbox" aria-label="选择 ${id}" ${selection.checked ? 'checked' : ''} ${selection.disabled ? 'disabled' : ''} onchange="${selection.onchange}"></td>
+    <td><b class="workspace-id">${id}</b>${o.source !== o.id ? `<small>来源 ${esc(o.source)}</small>` : ''}</td>
+    <td><b>${esc(o.customer)}</b><small>${esc(o.city + o.district + o.address)}</small></td>
+    <td>${esc(terms)}<small>${o.items.length} 种 · ${items} 件</small></td>
+    <td class="workspace-date">${fmt(o.due)}<small>下单 ${fmt(o.created)}</small></td>
+    ${status && selection.showStatus ? `<td>${badge(status, o.status === 'ready' ? 'good' : '')}</td>` : ''}
+  </tr>`;
+}
+
+filteredBatchOrders = function() {
+  const from = orderDateFrom ? new Date(orderDateFrom + 'T00:00:00').getTime() : -Infinity;
+  const to = orderDateTo ? new Date(orderDateTo + 'T00:00:00').getTime() + 24 * H : Infinity;
+  const query = searchText.trim().toLowerCase();
+  return state.orders.filter(o =>
+    [o.id,o.source,o.customer,o.city,o.district,o.address].join(' ').toLowerCase().includes(query) &&
+    (orderStatusFilter === 'all' || o.status === orderStatusFilter) &&
+    (orderTempFilter === 'all' || workspaceOrderTemps(o).includes(orderTempFilter)) &&
+    o.created >= from && o.created < to && (!onlySelectedOrders || selected.has(o.id))
+  ).sort((a,b) => a.due - b.due || a.id.localeCompare(b.id));
+};
+
+ordersView = function() {
+  const all = filteredBatchOrders();
+  const rows = batchOrderPageRows();
+  const eligible = eligibleSelection();
+  const ready = all.filter(o => o.status === 'ready');
+  const canMerge = eligible.length > 1 && compatible(eligible);
+  const canSingle = eligible.length > 0 && compatible(eligible);
+  const pages = Math.max(1, Math.ceil(all.length / orderPageSize));
+  const advanced = !!(orderDateFrom || orderDateTo || onlySelectedOrders || orderTempFilter !== 'all');
+  return workspaceHeading('订单准备', '筛选订单、拆单或合单，再将待计划订单加入发货计划。') +
+    `<section class="panel workspace-panel" aria-label="订单列表">
+      <div class="workspace-toolbar"><div class="row filters">
+        <input aria-label="搜索订单" placeholder="搜索订单、客户或收货地址" value="${esc(searchText)}" oninput="setBatchSearch(this.value)">
+        ${workspaceSelect('订单状态筛选', orderStatusFilter, [['ready','待计划'],['all','全部状态'],['occupied','已占用'],['processed','已拆合'],['shipped','已发货']], "setBatchOrderFilter('status',this.value)")}
+        <details class="workspace-advanced" ${advanced ? 'open' : ''}><summary>更多筛选</summary><div class="row">
+          ${workspaceSelect('订单温层筛选', orderTempFilter, [['all','全部温层'], ...Object.entries(TEMP_NAMES)], "setBatchOrderFilter('temp',this.value)")}
+          <label>下单开始<input id="orderDateFrom" type="date" value="${orderDateFrom}" onchange="setBatchOrderFilter('from',this.value)"></label>
+          <label>下单结束<input aria-label="下单结束日期" type="date" value="${orderDateTo}" onchange="setBatchOrderFilter('to',this.value)"></label>
+          <label class="check"><input type="checkbox" ${onlySelectedOrders ? 'checked' : ''} onchange="setBatchOrderFilter('selected',this.checked)">仅看已选</label>
+          <button class="link" onclick="clearBatchOrderFilters()">清除筛选</button>
+        </div></details>
+      </div></div>
+      <div class="workspace-tablewrap tablewrap" role="region" tabindex="0" aria-label="可选订单">
+        <table class="workspace-table"><thead><tr>
+          <th><input id="selectOrderPage" type="checkbox" aria-label="全选本页待计划订单" onchange="selectOrderPage(this.checked)" ${rows.some(o => o.status === 'ready') ? '' : 'disabled'}></th>
+          <th>订单</th><th>客户 / 收货地址</th><th>商品温层</th><th>要求到货</th><th>状态</th>
+        </tr></thead><tbody>${rows.length ? rows.map(o => workspaceOrderRow(o, {checked:selected.has(o.id), disabled:o.status !== 'ready', onchange:`pick('${esc(o.id)}',this.checked)`, showStatus:true})).join('') :
+          '<tr><td colspan="6" class="empty">没有符合筛选条件的订单。<br><button class="link" onclick="clearBatchOrderFilters()">清除筛选</button></td></tr>'}</tbody></table>
+      </div>
+      <div class="workspace-table-footer workspace-pagination"><span>共 ${all.length} 单 · 第 ${orderPage} / ${pages} 页</span><div class="row">
+        ${workspaceSelect('每页订单数', orderPageSize, [20,50,100].map(n => [n,n+' 单 / 页']), 'orderPageSize=Number(this.value);orderPage=1;render()')}
+        <button ${orderPage === 1 ? 'disabled' : ''} onclick="orderPage--;render()">上一页</button><button ${orderPage === pages ? 'disabled' : ''} onclick="orderPage++;render()">下一页</button>
+      </div></div>
+      <div class="workspace-selection"><div class="row"><b>已选 ${eligible.length} 单</b>
+        <button class="link" ${ready.some(o => !selected.has(o.id)) ? '' : 'disabled'} onclick="selectAllFilteredOrders()">选择全部筛选结果（${ready.length}单）</button>
+        ${eligible.length ? '<button class="link" onclick="clearBatchSelection()">清空已选</button>' : ''}
+      </div><div class="row">
+        <button ${eligible.length === 1 ? '' : 'disabled'} onclick="splitOrder()">拆分订单</button>
+        <button ${canMerge ? '' : 'disabled'} onclick="mergeOrders()">合并订单</button>
+        ${eligible.length > 1 && canSingle ? '<button onclick="startPlan()">建为一个计划</button>' : ''}
+        ${eligible.length > 1 ? `<button class="primary" onclick="previewBatchPlans([...selected])">批量创建计划（${eligible.length}）</button>` :
+          `<button class="primary" ${canSingle ? '' : 'disabled'} onclick="startPlan()">创建发货计划</button>`}
+      </div></div>
+    </section>`;
+};
+
+// Order picking and the delivery form share one wizard and one action bar.
+const workspaceWizardSteps = ['选订单', '核对需求', '选物流', '确认下达'];
+
+function workspaceSteps(step) {
+  return `<ol class="workspace-steps" aria-label="建计划进度">${workspaceWizardSteps.map((name, i) =>
+    `<li class="${i < step - 1 ? 'is-done' : ''}" ${i === step - 1 ? 'aria-current="step"' : ''}><span>${i + 1}</span>${name}</li>`).join('')}</ol>`;
+}
+
+function workspaceWizardPick() {
+  const orders = state.orders.filter(o => o.status === 'ready' || wizard.orderIds.includes(o.id));
+  const allowBatch = !wizard.editId && wizard.orderIds.length > 1;
+  return `<div class="workspace-pickbar">
+    <input id="wizardOrderQuery" aria-label="筛选可选订单" value="${esc(wizardOrderSearch)}" placeholder="搜索订单号、客户或地址" oninput="filterWorkspaceWizardOrders(this.value)">
+    <strong>${wizard.orderIds.length ? '已选 ' + wizard.orderIds.length + ' 单' : '请选择订单'}</strong>
+  </div>
+  <div class="tablewrap" role="region" tabindex="0" aria-label="待计划订单"><table class="workspace-table workspace-pick-table">
+    <thead><tr><th><input id="workspace-pick-all" type="checkbox" aria-label="全选搜索结果" onchange="workspaceSelectWizardVisible(this.checked)"></th><th>订单</th><th>客户 / 收货地址</th><th>商品温层</th><th>要求到货</th></tr></thead>
+    <tbody>${orders.map(o => workspaceOrderRow(o,{checked:wizard.orderIds.includes(o.id), onchange:`chooseWorkspaceOrder('${esc(o.id)}',this.checked)`})).join('')}
+    <tr id="workspace-pick-empty" hidden><td colspan="5" class="empty">${orders.length ? '没有匹配的订单。' : '暂无可选的待计划订单。'}</td></tr></tbody>
+  </table></div>
+  <div class="workspace-pick-actions"><small>${allowBatch ? '不同收货地址的订单可分组创建草稿。' : '同一客户、同一收货地址的订单可建为一个计划。'}</small>
+    ${allowBatch ? '<button onclick="previewBatchPlans(wizard.orderIds)">批量建计划</button>' : ''}</div>`;
+}
+
+function filterWorkspaceWizardOrders(value) {
+  wizardOrderSearch = value;
+  const query = value.trim().toLowerCase();
+  const rows = [...$('modalBody').querySelectorAll('[data-order-search]')];
+  const visible = rows.filter(row => {
+    row.hidden = !row.dataset.orderSearch.includes(query);
+    return !row.hidden;
+  });
+  const checked = visible.filter(row => row.querySelector('input').checked).length;
+  const all = $('workspace-pick-all');
+  all.checked = !!visible.length && checked === visible.length;
+  all.indeterminate = checked > 0 && checked < visible.length;
+  all.disabled = !visible.length;
+  $('workspace-pick-empty').hidden = !!visible.length;
+}
+
+function chooseWorkspaceOrder(id, checked) {
+  const ids = new Set(wizard.orderIds);
+  checked ? ids.add(id) : ids.delete(id);
+  wizard.orderIds = [...ids];
+  showWizard();
+}
+
+function workspaceSelectWizardVisible(checked) {
+  const ids = new Set(wizard.orderIds);
+  $('modalBody').querySelectorAll('[data-order-search]:not([hidden]) input').forEach(input => {
+    const id = input.getAttribute('aria-label').slice(3);
+    checked ? ids.add(id) : ids.delete(id);
+  });
+  wizard.orderIds = [...ids];
+  showWizard();
+}
+
+function workspaceDeliveryFacts(p) {
+  const address = [p.city,p.district,p.address].filter(Boolean).join('');
+  return `<div class="workspace-delivery"><div><small>收货方</small><b>${esc(p.customer)}</b><span>${esc(address)}</span></div><div><small>客户要求到货</small><b>${fmt(p.due)}</b><span>${countdown(p.due)}</span></div></div>`;
+}
+
+function workspaceProductDetails(p, defaultOpen = false) {
+  return `<details class="workspace-disclosure workspace-products" ${defaultOpen ? 'open' : ''}><summary>商品资料 <small>模拟后台数据 · 只读</small></summary>
+    <div>${p.orderIds.map(id => backendProductTable(p, id)).join('')}</div></details>`;
+}
+
+function workspaceWizardDemand() {
+  const summaries = wizard.freightGroups.map(g =>
+    `<span class="workspace-load"><b>${esc(TEMP_NAMES[g.temp] || '待补齐')}</b>${wizard.orderIds.length > 1 ? esc(g.orderId) + ' · ' : ''}${g.boxes} 件 · ${Number.isFinite(g.totalGross) ? g.totalGross + ' kg' : '毛重待补齐'} · ${volumeText(g.totalVolumeCm3)}</span>`).join('');
+  const missing = wizard.freightGroups.some(g => !g.productDataValid);
+  return workspaceDeliveryFacts(wizard) + `<section class="workspace-form-block"><h3>配送要求</h3><div class="grid">
+    <div class="field"><label for="warehouse">是否要求入仓</label>
+      <select id="warehouse" onchange="wizard.warehouse=this.value==='yes';showWizard()"><option value="no" ${wizard.warehouse ? '' : 'selected'}>普通配送</option><option value="yes" ${wizard.warehouse ? 'selected' : ''}>配送到指定仓库</option></select></div>
+    <div class="field"><label for="plannedShip">期望发货时间（选填）</label><input id="plannedShip" type="datetime-local" value="${esc(wizard.plannedShip || '')}" oninput="wizard.plannedShip=this.value"></div>
+    ${wizard.warehouse ? `<div class="field"><label for="warehouseName">入仓仓库名称 *</label><input id="warehouseName" value="${esc(wizard.warehouseName || '')}" oninput="wizard.warehouseName=this.value"></div><div class="field"><label for="payer">费用承担方</label><select id="payer" onchange="wizard.payer=this.value">${['公司承担','客户承担'].map(p => `<option ${wizard.payer === p ? 'selected' : ''}>${p}</option>`).join('')}</select></div>` : ''}
+    <div class="field full"><label for="note">配送备注（选填）</label><textarea id="note" rows="2" placeholder="预约、卸货或收货时段" oninput="wizard.note=this.value">${esc(wizard.note || '')}</textarea></div>
+  </div></section>
+  <div class="workspace-loads">${summaries}</div>
+  ${missing ? '<p class="workspace-warning">部分商品规格缺失，请补齐商品资料再计算运费。</p>' : ''}
+  ${workspaceProductDetails(wizard, true)}`;
+}
+
+function workspaceReview(p, includeHistory = false) {
+  const q = activeQuote(p);
+  const freight = p.freightGroups || p.estimate?.orderTemperatureQuotes;
+  let html = freight ? orderFreightHtml(p) : `<div class="workspace-review-freight">${workspaceFreight(p)}</div>`;
+  html += workspaceDeliveryFacts(p);
+  html += `<div class="workspace-review-note"><b>${p.warehouse ? '入仓配送' : '普通配送'}</b>
+    ${p.warehouse ? `<span>${esc(p.warehouseName)} · ${esc(p.payer || '公司承担')}</span>` : ''}
+    ${p.plannedShip ? `<span>期望发货 ${fmt(new Date(p.plannedShip).getTime())}</span>` : ''}
+    ${q?.transit ? `<span>预计运输 ${q.transit} 小时 · 最迟发货 ${fmt(cutoff(p))}</span>` : ''}
+    ${p.note ? `<span>备注 ${esc(p.note)}</span>` : ''}</div>`;
+  html += workspaceProductDetails(p);
+  if (includeHistory && p.logs?.length) html += `<details class="workspace-disclosure"><summary>计划记录</summary><div class="timeline">${p.logs.map(s => '<p>'+esc(s)+'</p>').join('')}</div></details>`;
+  return html;
+}

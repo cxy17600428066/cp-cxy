@@ -2,6 +2,35 @@
 const workspacePlanStates = {draft:'草稿', published:'已下达', cancelled:'已取消'};
 const workspaceShippingStates = {unshipped:'未发货', partial:'部分发货', shipped:'已发货', unknown:'状态待更新'};
 
+const demoRateDefaults = {
+  kyMode:'first50', sfMode:'first50', rounding:'ceil', coldFormula:'progressive',
+  discountFloor:'before', entryBasis:'actual', ztoEntry:'proportional', sfCap:'ranges', ztoCap:'uncapped'
+};
+const demoTransitHours = {kyLand:48, kyNext:24, sfNormal:36, sfCold:36, sfPort:48, zto:54};
+
+function prototypeRateConfig(config) {
+  const values = {...config, transit:{...demoTransitHours}};
+  for (const [product, hours] of Object.entries(config.transit || {})) {
+    if (Number(hours) > 0) values.transit[product] = Number(hours);
+  }
+  for (const [key, value] of Object.entries(demoRateDefaults)) {
+    if (!config[key] || config[key] === 'pending') values[key] = value;
+  }
+  return values;
+}
+
+function demoKeysForQuote(w, product) {
+  const keys = product.temp === 'normal' ? ['rounding', product.company === 'ky' ? 'kyMode' : 'sfMode'] :
+    product.company === 'sf' ? ['rounding', 'coldFormula', 'discountFloor', ...(product.id === 'sfPort' ? ['sfCap'] : [])] : ['ztoCap'];
+  if (w.warehouse && product.temp === 'cold') {
+    keys.push('entryBasis');
+    if (product.id === 'zto') keys.push('ztoEntry');
+  }
+  const transit = Number(w.product === product.id && Number(w.manualHours) > 0 ? w.manualHours : state.config.transit?.[product.id]);
+  const usesDemoPrice = keys.some(k => !state.config[k] || state.config[k] === 'pending');
+  return {demoPrice:usesDemoPrice, demoTransit:!(transit > 0)};
+}
+
 function workspaceSelect(label, current, choices, action) {
   return `<select aria-label="${label}" onchange="${action}">${choices.map(([value, name]) =>
     `<option value="${value}" ${current === value ? 'selected' : ''}>${name}</option>`).join('')}</select>`;

@@ -38,7 +38,12 @@ function workspaceFreight(p) {
   const parts = p.orderIds.flatMap(id => clearFreightParts(p, id));
   const names = parts.length ? clearComboName(parts) : clearCarrierName(quote);
   let breakdown = quote.name;
-  if (parts.length) breakdown = comboCostLines(parts);
+  if (parts.length) {
+    breakdown = ['normal','cold'].map(key => {
+      const group = parts.filter(x => (x.group.temp === 'normal' ? 'normal' : 'cold') === key);
+      return group.length ? `${key === 'normal' ? '常温' : '冷运'} ${clearComboName(group)} ${money(clearPartsTotal(group))}` : '';
+    }).filter(Boolean).join(' · ');
+  }
   return `<div class="workspace-price-line"><b>${esc(names)}</b><strong>${money(quote.total)}</strong></div>
     <small>${esc(breakdown)}</small>`;
 }
@@ -55,10 +60,12 @@ function workspacePlanRow(p) {
     `<button onclick="editPlan('${id}')">继续完善</button>` :
     `<button onclick="detail('${id}')">${warehouse() ? '查看结果' : '查看详情'}</button>`;
   return `<tr>
-    <td><button class="link workspace-id" onclick="detail('${id}')">${id}</button><small>${stage}</small></td>
+    <td><button class="link workspace-id" onclick="detail('${id}')">${id}</button><small>${stage}</small>
+      ${planner() && p.status === 'published' ? `<small>仓库${esc(readLabel(p))}</small>` : ''}</td>
     <td><b>${esc(p.customer)}</b><small>${p.orderIds.length} 单 · ${esc(p.city + p.district)}</small></td>
     <td class="workspace-date"><b>${fmt(p.due)}</b>
-      ${!status.full && p.status !== 'cancelled' ? `<small class="${due.c === 'bad' ? 'err' : ''}">${esc(countdown(p.due))}</small>` : ''}</td>
+      ${!status.full && p.status !== 'cancelled' ? `<small class="${due.c === 'bad' ? 'err' : ''}">${esc(countdown(p.due))}</small>` : ''}
+      ${p.status === 'published' && p.due >= now() && (due.c === 'bad' || due.t === '临近发货截止') ? `<small class="err">${esc(due.t)}</small>` : ''}</td>
     <td class="workspace-freight-cell">${workspaceFreight(p)}</td>
     <td class="workspace-shipping">${shipping}${p.status !== 'draft' && status.updatedAt ? `<small>更新 ${fmt(status.updatedAt)}</small>` : ''}</td>
     <td class="workspace-row-action">${action}</td>

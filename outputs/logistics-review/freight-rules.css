@@ -41,6 +41,7 @@
 .rate-data-table { font-variant-numeric: tabular-nums; }
 .rate-data-table th, .rate-data-table td { padding: 7px 8px; text-align: right; }
 .rate-data-table th { white-space: normal; min-width: 66px; font-size: .8125rem; }
+.rate-data-table th small { display: block; font-size: .75rem; font-weight: 400; }
 .rate-data-table td:first-child, .rate-data-table th:first-child { text-align: left; white-space: nowrap; }
 .rate-data-table td { font-size: .875rem; white-space: nowrap; }
 .rate-data-table tr.rate-editing { background: #edf5ff; }

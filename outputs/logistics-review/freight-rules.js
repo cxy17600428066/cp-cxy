@@ -171,6 +171,146 @@ function rateTrialResult() {
         ${q.rows.map(([name,value]) => `<p>${esc(name)} · ${esc(value)}</p>`).join('')}</div></details>`;
 }
 
+function rateNumberField(key, label, value, attributes = '') {
+  return `<label>${label}<input name="${key}" type="number" min="0" step="any" value="${esc(value ?? '')}" ${attributes}></label>`;
+}
+
+function rateOptionKeys(product) {
+  if (product.temp === 'normal') return [product.company === 'ky' ? 'kyMode' : 'sfMode','rounding'];
+  return product.company === 'sf' ? ['rounding','discountFloor','entryBasis'] : ['entryBasis','ztoEntry'];
+}
+
+function saveRateProfile(productId, profile, message) {
+  state.config.rateProducts ||= {};
+  state.config.rateProducts[productId] = {...profile, updatedAt:now()};
+  save();
+  closeModal();
+  rateChangeProduct(productId);
+  toast(message);
+}
+
+function openRateProductEditor() {
+  const p = rateProduct();
+  const profile = state.config.rateProducts?.[p.id] || {};
+  const keys = rateOptionKeys(p);
+  const fields = keys.map(key => {
+    const [label, choices] = freightRuleOptions[key];
+    const inherited = choices[prototypeRateConfig(state.config)[key]];
+    const current = profile.options?.[key] || '';
+    return `<label>${label}<select name="${key}">
+      <option value="">沿用当前默认 · ${esc(inherited)}</option>
+      ${Object.entries(choices).map(([v,text]) => `<option value="${v}" ${v === current ? 'selected' : ''}>${text}</option>`).join('')}
+    </select></label>`;
+  }).join('');
+  showModal('维护产品参数',p.name,
+    `<form id="rate-edit" class="rate-edit-form" onsubmit="saveRateProductEditor(event,'${p.id}')">
+      ${fields}${rateNumberField('hours','默认运输时长（小时）',profile.hours,
+        `min="1" max="720" placeholder="${state.config.transit?.[p.id] || demoTransitHours[p.id]} 小时"`)}
+      <p class="muted full">单独维护的线路时长优先。留空时沿用现有产品时长或演示值。</p>
+    </form>`,
+    '<button onclick="closeModal()">取消</button><button class="primary" type="submit" form="rate-edit">保存产品参数</button>');
+}
+
+function saveRateProductEditor(event,id) {
+  event.preventDefault();
+  if (!planner()) return;
+  const p = PRODUCTS.find(p => p.id === id);
+  const data = new FormData(event.currentTarget);
+  const options = {...state.config.rateProducts?.[id]?.options};
+  for (const key of rateOptionKeys(p)) {
+    const value = data.get(key);
+    if (value) options[key] = value;
+    else delete options[key];
+  }
+  const hours = Number(data.get('hours')) || null;
+  saveRateProfile(id,{...state.config.rateProducts?.[id],options,hours},'产品参数已保存，试算已更新');
+}
+
+function rateEditableFields(p, district) {
+  if (district) {
+    const base = [[3,'配送单价（元/kg）'],[4,'配送最低收费（元）'],[5,'2 吨内配送封顶（元）']];
+    return p.id === 'sfPort' ? [...base,[6,'6 吨内配送封顶（元）']] : base;
+  }
+  if (p.temp === 'normal') return [[2,'首重价格（元）'],[3,'起重（kg）'],[4,'最低运费（元）'],
+    ...['100 kg 及以下','100–300 kg','300–500 kg','500–1000 kg','1000 kg 以上'].map((name,i) => [i+5,name+'（元/kg）'])];
+  const bands = p.id === 'sfCold' ? ['200 kg 及以下','200–500 kg','500 kg 以上'] : ['1 吨及以下','1–3 吨','3 吨以上'];
+  const base = [[2,'最低运费（元）'], ...bands.map((name,i) => [i+3,name+'（元/kg）'])];
+  return p.id === 'zto' ? base : [...base,[6,'第二档速算系数（元）'],[7,'第三档速算系数（元）']];
+}
+
+function openRateRouteEditor() {
+  const p = rateProduct();
+  const {city,district} = freightRulePage;
+  const hasDistrict = rateHasDistrict(p);
+  const route = rateSavedRow(p,city);
+  const local = hasDistrict ? rateSavedRow(p,city,district) : null;
+  if (!route || (hasDistrict && !local)) return;
+  const profile = state.config.rateProducts?.[p.id];
+  const routeTarget = hasDistrict ? district : '';
+  const savedHours = profile?.routes?.[rateRouteKey(city,routeTarget)]?.hours;
+  const fields = (scope,row,d) => rateEditableFields(p,d)
+    .map(([i,title]) => rateNumberField(scope+i,title,row[i],i === 4 && !d && p.temp === 'normal' ? '' : 'required')).join('');
+  showModal('维护线路报价',p.name+' · 马鞍山市至'+city+routeTarget,
+    `<form id="rate-edit" onsubmit="saveRateRouteEditor(event)">
+      <section class="rate-edit-section"><h3>${city} · 城市运输费</h3>
+        ${hasDistrict ? '<p class="muted">城市运输费适用于该城市下的全部区县。</p>' : ''}
+        <div class="rate-edit-form">${fields('city',route,'')}</div></section>
+      ${local ? `<section class="rate-edit-section"><h3>${esc(district)} · 区县配送费</h3><div class="rate-edit-form">${fields('district',local,district)}</div></section>` : ''}
+      <div class="rate-edit-form">${rateNumberField('hours','线路运输时长（小时）',savedHours,'min="1" max="720" placeholder="留空沿用产品默认"')}</div>
+      <p id="rate-edit-error" class="err" role="alert"></p>
+    </form>`,
+    '<button onclick="closeModal()">取消</button><button class="primary" type="submit" form="rate-edit">保存线路报价</button>');
+}
+
+function saveRateRouteEditor(event) {
+  event.preventDefault();
+  if (!planner()) return;
+  const p = rateProduct();
+  const {city,district} = freightRulePage;
+  const data = new FormData(event.currentTarget);
+  const routeTarget = rateHasDistrict(p) ? district : '';
+  const profile = state.config.rateProducts?.[p.id] || {};
+  const routes = {...profile.routes};
+  const cityKey = rateRouteKey(city);
+  const targetKey = rateRouteKey(city,routeTarget);
+  const collect = (scope,d) => Object.fromEntries(rateEditableFields(p,d).map(([i]) => {
+    const value = data.get(scope+i);
+    return [i,value === '' ? null : Number(value)];
+  }));
+  const cityFields = collect('city','');
+  if (routeTarget) {
+    const local = collect('district',routeTarget);
+    if (!(local[3] > 0) || local[5] < local[4] || (p.id === 'sfPort' && local[6] < local[5])) {
+      $('rate-edit-error').textContent = '配送单价须大于零，配送封顶须不低于最低收费，并随重量档位递增。';
+      return;
+    }
+    routes[targetKey] = {...routes[targetKey],fields:local};
+  }
+  routes[cityKey] = {...routes[cityKey],fields:cityFields};
+  routes[targetKey] = {...routes[targetKey],hours:Number(data.get('hours')) || null};
+  saveRateProfile(p.id,{...profile,routes},'线路报价已保存，试算已更新');
+}
+
+function openRateTimingEditor() {
+  const timing = [['process','仓库处理时间（小时）'],['buffer','到货安全缓冲（小时）'],['warn','提前预警时间（小时）']];
+  showModal('发货时效设置','适用于所有物流产品',
+    `<form id="rate-edit" class="rate-edit-form" onsubmit="saveRateTimingEditor(event)">
+      ${timing.map(([key,label]) => rateNumberField(key,label,state.config[key],'max="720" required')).join('')}
+      <p class="muted full">最晚发货时间按客户到货时间减去运输时长和安全缓冲计算。</p>
+    </form>`,
+    '<button onclick="closeModal()">取消</button><button class="primary" type="submit" form="rate-edit">保存时效设置</button>');
+}
+
+function saveRateTimingEditor(event) {
+  event.preventDefault();
+  if (!planner()) return;
+  const data = new FormData(event.currentTarget);
+  for (const key of ['process','buffer','warn']) state.config[key] = Number(data.get(key));
+  save();
+  closeModal();
+  toast('发货时效设置已保存');
+}
+
 rulesView = function() {
   return workspaceHeading('运费规则', '按物流产品查看规则、维护参数并验证报价。',
     '<button onclick="openRateTimingEditor()">发货时效设置</button>') + `

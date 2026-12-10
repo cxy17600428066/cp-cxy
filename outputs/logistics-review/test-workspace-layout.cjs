@@ -57,6 +57,9 @@ async function main() {
     assert.equal(await dialog.getByText('商品资料', {exact:false}).count() > 0, true);
     assert.equal(await button('修改方案').count(), 0);
     await button('关闭弹窗').click();
+    await page.evaluate(() => applyOmsOrderUpdates([{orderId:'SO-001', shippingStatus:'shipped', updatedAt:now()+1, source:'demo'}]));
+    await page.locator('select[aria-label="筛选发货状态"]').selectOption('shipped');
+    assert.match(await row.locator('.workspace-shipping').innerText(), /^已发货/);
     await page.locator('#role').selectOption('planner');
     await page.locator('#nav-orders').click();
     await page.getByRole('checkbox', {name:'全选本页待计划订单'}).check();

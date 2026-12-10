@@ -28,7 +28,8 @@ aside { background: #14243a; }
 .workspace-toolbar, .workspace-table-footer, .workspace-selection {
   display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px;
 }
-.workspace-toolbar .filters { gap: 8px; }
+.workspace-toolbar .filters { flex: 1 1 540px; min-width: 0; gap: 8px; }
+.workspace-toolbar > button { flex: none; }
 .workspace-toolbar .filters input:not([type]) { width: min(270px, 100%); }
 .workspace-toolbar select { width: auto; max-width: 100%; }
 .workspace-table { font-size: .875rem; }
@@ -134,6 +135,7 @@ button.workspace-id { font-weight: 700; min-height: 30px; padding: 0; text-align
   .shell > header > .row { flex-wrap: nowrap; gap: 8px; }
   .shell > header .pill { display: none; }
   .workspace-advanced > .row { position: static; width: 100%; box-shadow: none; }
+  .workspace-toolbar .filters { flex-basis: 100%; }
   .workspace-selection { position: static; }
   .workspace-dialog .modalhead, .workspace-dialog .modalfoot, .workspace-dialog .modalbody { padding: 12px; }
   .workspace-dialog .modalfoot { gap: 8px; }

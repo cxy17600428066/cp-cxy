@@ -440,6 +440,7 @@ rulesView = function() {
   const host = document.createElement('div');
   host.innerHTML = workspacePreviousRules();
   const title = host.querySelector('.title');
+  const reset = title?.querySelector('button');
   if (title) title.outerHTML = workspaceHeading('运费规则', '查询合作物流报价，维护计费口径和运输时效。');
   const intro = host.querySelector('.notice');
   if (intro) intro.textContent = '计费以 Word 的业务规则为准，线路单价取自合作报价表。';
@@ -452,6 +453,13 @@ rulesView = function() {
     settings.innerHTML = '<summary>维护计费口径与时效</summary>';
     form.before(settings);
     settings.append(form);
+  }
+  if (reset) {
+    reset.classList.add('link');
+    const actions = document.createElement('div');
+    actions.className = 'workspace-table-footer';
+    actions.append(reset);
+    host.append(actions);
   }
   return host.innerHTML;
 };

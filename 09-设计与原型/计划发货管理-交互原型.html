@@ -37,7 +37,8 @@ aside { background: #14243a; }
 .workspace-toolbar, .workspace-table-footer, .workspace-selection {
   display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px;
 }
-.workspace-toolbar .filters { gap: 8px; }
+.workspace-toolbar .filters { flex: 1 1 540px; min-width: 0; gap: 8px; }
+.workspace-toolbar > button { flex: none; }
 .workspace-toolbar .filters input:not([type]) { width: min(270px, 100%); }
 .workspace-toolbar select { width: auto; max-width: 100%; }
 .workspace-table { font-size: .875rem; }
@@ -143,6 +144,7 @@ button.workspace-id { font-weight: 700; min-height: 30px; padding: 0; text-align
   .shell > header > .row { flex-wrap: nowrap; gap: 8px; }
   .shell > header .pill { display: none; }
   .workspace-advanced > .row { position: static; width: 100%; box-shadow: none; }
+  .workspace-toolbar .filters { flex-basis: 100%; }
   .workspace-selection { position: static; }
   .workspace-dialog .modalhead, .workspace-dialog .modalfoot, .workspace-dialog .modalbody { padding: 12px; }
   .workspace-dialog .modalfoot { gap: 8px; }
@@ -968,6 +970,7 @@ rulesView = function() {
   const host = document.createElement('div');
   host.innerHTML = workspacePreviousRules();
   const title = host.querySelector('.title');
+  const reset = title?.querySelector('button');
   if (title) title.outerHTML = workspaceHeading('运费规则', '查询合作物流报价，维护计费口径和运输时效。');
   const intro = host.querySelector('.notice');
   if (intro) intro.textContent = '计费以 Word 的业务规则为准，线路单价取自合作报价表。';
@@ -980,6 +983,13 @@ rulesView = function() {
     settings.innerHTML = '<summary>维护计费口径与时效</summary>';
     form.before(settings);
     settings.append(form);
+  }
+  if (reset) {
+    reset.classList.add('link');
+    const actions = document.createElement('div');
+    actions.className = 'workspace-table-footer';
+    actions.append(reset);
+    host.append(actions);
   }
   return host.innerHTML;
 };

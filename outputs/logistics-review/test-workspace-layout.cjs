@@ -125,6 +125,24 @@ async function main() {
     assert.equal(await shanghai.getByRole('cell',{name:'66',exact:true}).count(), 1);
     assert.match(await result.innerText(), /¥66\.00/);
     assert.match(await result.innerText(), /28 小时/);
+    const dates = await page.evaluate(() => {
+      const overdue = now() - 55 * 24 * H;
+      const draft = state.plans.find(p => p.status === 'draft');
+      const shipped = state.plans.find(p => p.publishedAt);
+      draft.due = overdue;
+      shipped.due = overdue;
+      save();
+      return {draft:draft.id,shipped:shipped.id,overdue};
+    });
+    await page.reload();
+    const migrated = await page.evaluate(ids => ({
+      draft:state.plans.find(p => p.id === ids.draft).due,
+      shipped:state.plans.find(p => p.id === ids.shipped).due,
+      quote:state.config.rateProducts.sfNormal.routes[rateRouteKey('上海市')].fields[2]
+    }),dates);
+    assert.ok(migrated.draft > Date.now());
+    assert.equal(migrated.shipped,dates.overdue);
+    assert.equal(migrated.quote,66);
     const changed = await page.evaluate(() => orderBaseQuoteProducts({
       city:'上海市', district:'闵行区', temp:'normal', warehouse:false, totalGross:50, totalVolumeCm3:160000
     }).find(q => q.id === 'sfNormal'));

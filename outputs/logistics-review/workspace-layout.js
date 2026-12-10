@@ -450,17 +450,6 @@ function workspaceCompareOrder(id) {
   </section>`;
 }
 
-function selectWorkspaceQuoteProduct(id) {
-  selectProduct(id);
-  const group = wizard.freightGroups.find(g => g.key === wizard.comboRepairKey);
-  const stored = group.quoteOverrides?.find(v => v.fields.product === id && v.packageKey === comboPackageKey(wizard, group));
-  if (!stored) return;
-  const {manualTotal, manualHours, manualSource, customCarrierName, customServiceConfirmed} = stored.fields;
-  Object.assign(wizard, {manualTotal, manualHours, manualSource, customCarrierName, customServiceConfirmed});
-  wizard.temperatureConfirmed = !!group.temperatureSupport?.[id];
-  showWizard();
-}
-
 const workspaceValidate = validStep;
 validStep = function() {
   if (wizard?.mode === 'plan' && wizard.step === 1 && !compatible(chosen())) {
@@ -473,51 +462,9 @@ validStep = function() {
   return valid;
 };
 
-function workspaceRepairQuote() {
-  const group = wizard.freightGroups.find(g => g.key === wizard.comboRepairKey);
-  const options = quoteProducts({...wizard, totalGross:group.totalGross, totalVolumeCm3:group.totalVolumeCm3});
-  const custom = wizard.product === 'custom';
-  const selectedQuote = options.find(q => q.id === wizard.product);
-  const pending = selectedQuote?.pending || [];
-  const fields = `<div class="grid workspace-repair-form">
-    <div class="field"><label for="repair-product">承运产品</label><select id="repair-product" onchange="selectWorkspaceQuoteProduct(this.value)">
-      <option value="">请选择物流</option>${options.map(q => `<option value="${esc(q.id)}" ${q.id === wizard.product ? 'selected' : ''}>${esc(q.custom ? '其他物流（自定义）' : q.name)}</option>`).join('')}</select></div>
-    ${custom ? '<div class="field"><label for="customCarrierName">物流公司名称 *</label><input id="customCarrierName" maxlength="100" value="'+esc(wizard.customCarrierName || '')+'" oninput="wizard.customCarrierName=this.value"></div>' : ''}
-    ${wizard.product ? `<div class="field"><label for="manualTotal">确认总价（元）</label><input id="manualTotal" type="number" min="0.01" step="0.01" value="${esc(wizard.manualTotal)}" oninput="wizard.manualTotal=this.value"><small>包含该温层的运输、配送及所需入仓费用。</small></div>
-      <div class="field"><label for="manualHours">确认运输时长（小时）</label><input id="manualHours" type="number" min="0.01" step="any" value="${esc(wizard.manualHours)}" oninput="wizard.manualHours=this.value"></div>
-      <div class="field"><label for="manualSource">报价依据</label><input id="manualSource" value="${esc(wizard.manualSource)}" placeholder="报价单号或联系人" oninput="wizard.manualSource=this.value"></div>` : ''}
-  </div>`;
-  const confirmation = custom || (selectedQuote && group.temp !== 'normal') ?
-    `<label class="check"><input id="repair-service" type="checkbox" ${(custom ? wizard.customServiceConfirmed : wizard.temperatureConfirmed) ? 'checked' : ''}
-    onchange="wizard.temperatureConfirmed=this.checked;wizard.customServiceConfirmed=this.checked">已确认支持收货地址、${esc(TEMP_NAMES[group.temp])}温层及配送要求</label>` : '';
-  showModal('补充物流报价', group.orderId + ' · ' + TEMP_NAMES[group.temp],
-    fields + (pending.length ? `<p class="workspace-warning">${esc(pending.join('。'))}</p>` : '') + confirmation +
-    '<p id="error" class="err" role="alert"></p>',
-    '<button onclick="returnToWorkspaceComparison()">返回比价</button><button class="primary" onclick="applyWorkspaceQuote()">应用报价</button>');
-}
-
-function returnToWorkspaceComparison() {
-  wizard.comboRepairKey = null;
-  wizard.activeFreightKey = null;
-  showWizard();
-}
-
-function applyWorkspaceQuote() {
-  const group = wizard.freightGroups.find(g => g.key === wizard.comboRepairKey);
-  const quote = quoteProducts({...wizard, totalGross:group.totalGross, totalVolumeCm3:group.totalVolumeCm3}).find(q => q.id === wizard.product);
-  if (!quote?.ready) {
-    $('error').textContent = quote?.pending?.join('。') || '请选择支持此配送范围的物流并补齐报价资料。';
-    return;
-  }
-  closeCombinationQuote();
-}
-
 showWizard = function() {
   if (!planner() || wizard?.mode !== 'plan') return;
-  if (wizard.comboRepairKey) {
-    workspaceRepairQuote();
-    return;
-  }
+
   const step = wizard.step;
   if (step > 1) syncFreightGroups();
   if (step >= 3) syncCombinationSelection();

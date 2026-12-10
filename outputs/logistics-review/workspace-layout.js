@@ -327,7 +327,15 @@ function workspaceGroupQuotes(group) {
         const unsupported = q.support === false && !q.custom;
         const stateText = unsupported ? '不支持该配送范围' : q.ready ? (q.onTime ? '预计按时' : '有晚到风险') : '待确认';
         const label = q.custom && q.customCarrierName ? q.customCarrierName + '（自定义）' : q.name;
-        return `<tr><td><b>${esc(label)}</b></td><td class="workspace-amount">${money(q.total)}</td>
+        const parts = [
+          ['运输',q.transport], ['配送',q.delivery], ['入仓', q.entry]
+        ].filter(([, amount]) => Number.isFinite(amount) && amount > 0);
+        const amount = Number.isFinite(q.total) ? money(q.total) :
+          parts.length ? '总价待确认' : '待报价';
+        const reference = !Number.isFinite(q.total) && parts.length ?
+          '<small>' + parts.map(([name, value]) => name + ' ' + money(value)).join(' · ') + '</small>' : '';
+        const details = !q.custom && q.rows?.length ? `<details class="workspace-carrier-details"><summary>计费依据</summary>${q.rows.map(([name, value]) => `<small>${esc(name)} · ${esc(value)}</small>`).join('')}</details>` : '';
+        return `<tr><td><b>${esc(label)}</b>${details}</td><td><strong class="workspace-amount">${amount}</strong>${reference}</td>
           <td>${q.transit ? q.transit + ' 小时' : '待确认'}</td><td>${stateText}
           ${q.pending?.length ? `<small>${esc(q.pending.join('。'))}</small>` : ''}</td></tr>`;
       }).join('')}</tbody></table>
@@ -361,6 +369,17 @@ function workspaceCompareOrder(id) {
   </section>`;
 }
 
+function selectWorkspaceQuoteProduct(id) {
+  selectProduct(id);
+  const group = wizard.freightGroups.find(g => g.key === wizard.comboRepairKey);
+  const stored = group.quoteOverrides?.find(v => v.fields.product === id && v.packageKey === comboPackageKey(wizard, group));
+  if (!stored) return;
+  const {manualTotal, manualHours, manualSource, customCarrierName, customServiceConfirmed} = stored.fields;
+  Object.assign(wizard, {manualTotal, manualHours, manualSource, customCarrierName, customServiceConfirmed});
+  wizard.temperatureConfirmed = !!group.temperatureSupport?.[id];
+  showWizard();
+}
+
 const workspaceValidate = validStep;
 validStep = function() {
   if (wizard?.mode === 'plan' && wizard.step === 1 && !compatible(chosen())) {
@@ -380,7 +399,7 @@ function workspaceRepairQuote() {
   const selectedQuote = options.find(q => q.id === wizard.product);
   const pending = selectedQuote?.pending || [];
   const fields = `<div class="grid workspace-repair-form">
-    <div class="field"><label for="repair-product">承运产品</label><select id="repair-product" onchange="selectProduct(this.value)">
+    <div class="field"><label for="repair-product">承运产品</label><select id="repair-product" onchange="selectWorkspaceQuoteProduct(this.value)">
       <option value="">请选择物流</option>${options.map(q => `<option value="${esc(q.id)}" ${q.id === wizard.product ? 'selected' : ''}>${esc(q.custom ? '其他物流（自定义）' : q.name)}</option>`).join('')}</select></div>
     ${custom ? '<div class="field"><label for="customCarrierName">物流公司名称 *</label><input id="customCarrierName" maxlength="100" value="'+esc(wizard.customCarrierName || '')+'" oninput="wizard.customCarrierName=this.value"></div>' : ''}
     ${wizard.product ? `<div class="field"><label for="manualTotal">确认总价（元）</label><input id="manualTotal" type="number" min="0.01" step="0.01" value="${esc(wizard.manualTotal)}" oninput="wizard.manualTotal=this.value"><small>包含该温层的运输、配送及所需入仓费用。</small></div>

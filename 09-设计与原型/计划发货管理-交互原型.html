@@ -105,7 +105,6 @@ button.workspace-id { font-weight: 700; min-height: 30px; padding: 0; text-align
 .workspace-form-block { margin-bottom: 16px; }
 .workspace-form-block label { font-size: .875rem; font-weight: 600; }
 .workspace-form-block .grid { gap: 12px 16px; }
-.workspace-repair-form { margin-bottom: 16px; }
 .workspace-loads, .workspace-review-note { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 12px; }
 .workspace-load { display: inline-flex; flex-wrap: wrap; gap: 8px; font-size: .8125rem; background: #eef3f9; border-radius: 6px; padding: 6px 8px; }
 .workspace-disclosure { border: 1px solid var(--line); border-radius: 8px; margin: 8px 0; }
@@ -136,6 +135,11 @@ button.workspace-id { font-weight: 700; min-height: 30px; padding: 0; text-align
 .workspace-carrier-quotes td { vertical-align: top; }
 .workspace-carrier-quotes td:nth-child(2), .workspace-carrier-quotes td:nth-child(3) { min-width: 100px; }
 .workspace-carrier-quotes .workspace-amount { font-size: .875rem; }
+.workspace-selected-quote { background: #f0f7ff; }
+.workspace-custom-quote { margin-top: 8px; font-size: .875rem; }
+.workspace-custom-quote summary { padding: 4px 0; }
+.workspace-custom-quote form { margin-top: 8px; }
+.workspace-custom-quote input { max-width: 280px; }
 .workspace-carrier-details summary { font-size: .8125rem; }
 .workspace-quote-record { padding: 8px 12px; border-top: 1px solid var(--line); }
 .workspace-quote-record dl { margin: 8px 0; font-size: .875rem; }
@@ -186,13 +190,13 @@ function confirmSplit(id){if(!planner())return;let o=state.orders.find(o=>o.id==
 const same=(a,b)=>String(a).replace(/市$/,'')===String(b).replace(/市$/,'');
 function cities(){return [...new Set([...RATE_DB.sfCold,...RATE_DB.kyLand].map(r=>r[1]))].sort((a,b)=>a.localeCompare(b,'zh'))}function districts(city){return [...new Set([...RATE_DB.sfDelivery,...RATE_DB.ztoDelivery].filter(r=>same(r[1],city)).map(r=>r[2]))].sort((a,b)=>a.localeCompare(b,'zh'))}
 function roundWeight(w){return state.config.rounding==='ceil'?Math.ceil(w):w}function clamp(v,min,max){return Math.min(Math.max(v,min),max)}
-function quoteProducts(w){let gross=Number.isFinite(w.totalGross)?w.totalGross:w.weight*w.boxes,volume=Number.isFinite(w.totalVolumeCm3)?w.totalVolumeCm3:w.length*w.width*w.height*w.boxes,config=state.config;return PRODUCTS.filter(p=>p.temp===w.temp).map(p=>{let vol=volume/p.divisor,bill=p.id==='zto'?Math.ceil(Math.max(gross,vol)):roundWeight(Math.max(gross,vol)),pending=[],rows=[],transport=null,delivery=0,entry=w.warehouse&&p.temp==='normal'?60:0,rate=null,transit=Number(config.transit[p.id])||null,support=true;let route=(RATE_DB[p.id==='zto'?'ztoPort':p.id]||[]).find(r=>same(r[1],w.city));
-if(!route){pending.push('未找到该目的城市的合作报价，请人工询价')}else if(p.temp==='normal'){let mode=p.company==='ky'?config.kyMode:config.sfMode;if(mode==='pending')pending.push('起重与首重适用方式待确认');if(config.rounding==='pending')pending.push('重量进位方式待确认');let charge=mode==='first50'?Math.max(bill,50):Math.max(bill,route[3]||50),first=mode==='first50'?50:1;rate=route[5+(charge<=100?0:charge<=300?1:charge<=500?2:charge<=1000?3:4)];let ref=route[2]+Math.max(0,charge-first)*rate;if(route[4]!=null)ref=Math.max(ref,route[4]);if(mode!=='pending'&&config.rounding!=='pending'){bill=charge;transport=ref}rows.push(['运输算法',`首重${route[2]}元 ＋（计费重－首重重量）×${rate}元/kg`],['报价表起重',route[3]+'kg'+(route[4]!=null?'；最低运费'+route[4]+'元':'')]);if(w.warehouse)entry=60;
+function quoteProducts(w){let gross=Number.isFinite(w.totalGross)?w.totalGross:w.weight*w.boxes,volume=Number.isFinite(w.totalVolumeCm3)?w.totalVolumeCm3:w.length*w.width*w.height*w.boxes,config=prototypeRateConfig(state.config);return PRODUCTS.filter(p=>p.temp===w.temp).map(p=>{let vol=volume/p.divisor,bill=p.id==='zto'?Math.ceil(Math.max(gross,vol)):(config.rounding==='ceil'?Math.ceil(Math.max(gross,vol)):Math.max(gross,vol)),pending=[],rows=[],transport=null,delivery=0,entry=w.warehouse&&p.temp==='normal'?60:0,rate=null,transit=Number(config.transit[p.id])||null,support=true;let route=(RATE_DB[p.id==='zto'?'ztoPort':p.id]||[]).find(r=>same(r[1],w.city));
+if(!route){support=false;pending.push('目的城市不在该产品的合作配送范围内')}else if(p.temp==='normal'){let mode=p.company==='ky'?config.kyMode:config.sfMode;if(mode==='pending')pending.push('起重与首重适用方式待确认');if(config.rounding==='pending')pending.push('重量进位方式待确认');let charge=mode==='first50'?Math.max(bill,50):Math.max(bill,route[3]||50),first=mode==='first50'?50:1;rate=route[5+(charge<=100?0:charge<=300?1:charge<=500?2:charge<=1000?3:4)];let ref=route[2]+Math.max(0,charge-first)*rate;if(route[4]!=null)ref=Math.max(ref,route[4]);if(mode!=='pending'&&config.rounding!=='pending'){bill=charge;transport=ref}rows.push(['运输算法',`首重${route[2]}元 ＋（计费重－首重重量）×${rate}元/kg`],['报价表起重',route[3]+'kg'+(route[4]!=null?'；最低运费'+route[4]+'元':'')]);if(w.warehouse)entry=60;
 }else if(p.company==='sf'){let cuts=p.id==='sfCold'?[200,500]:[1000,3000],i=bill<=cuts[0]?0:bill<=cuts[1]?1:2;rate=route[3+i];let coeff=i===0?0:route[i===1?6:7],raw=bill*rate+coeff;rows.push(['阶梯运输参考',`${bill.toFixed(2)}×${rate}＋${Number(coeff.toFixed(6))}；最低收费${route[2]}元`],['协议折扣','仅运输费×0.62，配送费不打折；不计提货费']);if(config.coldFormula==='pending')pending.push('Word首重通式与Excel阶梯累计的适用口径待确认');if(config.discountFloor==='pending')pending.push('0.62折扣与最低收费先后顺序待确认');if(config.rounding==='pending')pending.push('重量进位方式待确认');if(config.coldFormula==='progressive'&&config.discountFloor!=='pending'&&config.rounding!=='pending')transport=config.discountFloor==='before'?Math.max(route[2],raw)*.62:Math.max(route[2],raw*.62);
-if(p.id==='sfPort'){let r=RATE_DB.sfDelivery.find(r=>same(r[1],w.city)&&r[2]===w.district);if(!r){delivery=null;pending.push('未匹配到收货区县配送费')}else if(r[7]!=='Y'){support=false;delivery=null;pending.push('该区县配送标记为不支持，需人工确认承运')}else if(bill>6000){delivery=null;pending.push('6吨以上配送封顶规则待确认')}else if(config.sfCap==='pending'){delivery=null;pending.push('配送封顶重量区间待确认')}else delivery=clamp(bill*r[3],r[4],bill<=2000?r[5]:r[6]);rows.push(['到港配送规则',r?`${r[3]}元/kg；最低${r[4]}元；2T封顶${r[5]}元，6T封顶${r[6]}元`:'区县未匹配'])}
+if(p.id==='sfPort'){let r=RATE_DB.sfDelivery.find(r=>same(r[1],w.city)&&r[2]===w.district);if(!r){support=false;delivery=null;pending.push('合作配送表未覆盖该区县')}else if(r[7]!=='Y'){support=false;delivery=null;pending.push('合作配送表标记该区县不支持配送')}else if(bill>6000){delivery=Math.max(bill*r[3],r[4]);rows.push(['配送费估算','6吨以上按单价及最低收费估算'])}else if(config.sfCap==='pending'){delivery=null;pending.push('配送封顶重量区间待确认')}else delivery=clamp(bill*r[3],r[4],bill<=2000?r[5]:r[6]);rows.push(['到港配送规则',r?`${r[3]}元/kg；最低${r[4]}元；2T封顶${r[5]}元，6T封顶${r[6]}元`:'区县未匹配'])}
 if(w.warehouse){if(config.entryBasis==='pending'){entry=null;pending.push('入仓费采用实际重或计费重待确认')}else entry=clamp(.2*(config.entryBasis==='actual'?gross:bill),100,800)}
-}else{let i=bill<=1000?0:bill<=3000?1:2;rate=route[3+i];transport=Math.round(Math.max(route[2],bill*rate));rows.push(['港到港',`${bill}kg×${rate}元/kg，最低${route[2]}元；金额四舍五入`]);let r=RATE_DB.ztoDelivery.find(r=>same(r[1],w.city)&&r[2]===w.district);if(!r){delivery=null;pending.push('未匹配到收货区县配送费')}else if(r[3]===0||r[4]>r[5]){delivery=null;pending.push('区县配送报价异常，需人工核价')}else if(bill>2000&&config.ztoCap==='pending'){delivery=null;pending.push('超过2吨的配送封顶规则待确认')}else delivery=bill<=2000?clamp(bill*r[3],r[4],r[5]):Math.max(bill*r[3],r[4]);rows.push(['港到门',r?`${r[3]}元/kg；最低${r[4]}元；2T封顶${r[5]}元`:'区县未匹配']);if(w.warehouse){if(config.entryBasis==='pending'||config.ztoEntry==='pending'){entry=null;pending.push('中通入仓重量口径及不足一吨计费待确认')}else{let wt=config.entryBasis==='actual'?gross:bill;entry=(config.ztoEntry==='proportional'?wt/1000:Math.ceil(wt/1000))*100}}}
-if(!transit)pending.push('合作资料未给出线路时效，需人工确认');let total=[transport,delivery,entry].every(Number.isFinite)&&!pending.some(s=>!s.includes('时效'))?transport+delivery+entry:null;let manual=w.product===p.id&&Number(w.manualTotal)>0&&w.manualSource?.trim();if(manual){total=Number(w.manualTotal);if(Number(w.manualHours)>0)transit=Number(w.manualHours);pending=pending.filter(s=>s.includes('时效'));if(transit)pending=[];rows.push(['人工确认',w.manualSource]);}let arrive=transit?Math.max(now()+config.process*H,w.plannedShip?new Date(w.plannedShip).getTime():0)+(transit+config.buffer)*H:null,onTime=arrive!=null&&arrive<=w.due;rows.push(['运输费',money(transport)],['配送费',delivery===0?'不另计':money(delivery)],['入仓费',!w.warehouse?'不入仓':money(entry)]);return {...p,product:p.id,vol,gross,bill,transport,delivery,entry,rate,rows,pending,total,transit,arrive,onTime,support,manual:!!manual,source:p.source,ready:support&&Number.isFinite(total)&&!!transit,onTimeText:arrive?(onTime?'预计满足到货要求':'预计晚到 '+duration(arrive-w.due)):'预计到货待确认'}}).sort((a,b)=>(a.total??Infinity)-(b.total??Infinity))}
+}else{let i=bill<=1000?0:bill<=3000?1:2;rate=route[3+i];transport=Math.round(Math.max(route[2],bill*rate));rows.push(['港到港',`${bill}kg×${rate}元/kg，最低${route[2]}元；金额四舍五入`]);let r=RATE_DB.ztoDelivery.find(r=>same(r[1],w.city)&&r[2]===w.district);if(!r){support=false;delivery=null;pending.push('合作配送表未覆盖该区县')}else if(r[3]===0||r[4]>r[5]){delivery=clamp(bill*.3,150,400);rows.push(['配送费估算','该区县报价异常，演示使用0.30元/kg，最低150元，最高400元'])}else if(bill>2000&&config.ztoCap==='pending'){delivery=null;pending.push('超过2吨的配送封顶规则待确认')}else delivery=bill<=2000?clamp(bill*r[3],r[4],r[5]):Math.max(bill*r[3],r[4]);rows.push(['港到门',r?`${r[3]}元/kg；最低${r[4]}元；2T封顶${r[5]}元`:'区县未匹配']);if(w.warehouse){if(config.entryBasis==='pending'||config.ztoEntry==='pending'){entry=null;pending.push('中通入仓重量口径及不足一吨计费待确认')}else{let wt=config.entryBasis==='actual'?gross:bill;entry=(config.ztoEntry==='proportional'?wt/1000:Math.ceil(wt/1000))*100}}}
+if(!transit)pending.push('运输时长待确认');let total=[transport,delivery,entry].every(Number.isFinite)&&!pending.some(s=>!s.includes('时效'))?transport+delivery+entry:null;let manual=w.product===p.id&&Number(w.manualTotal)>0&&w.manualSource?.trim();if(manual&&support){total=Number(w.manualTotal);if(Number(w.manualHours)>0)transit=Number(w.manualHours);pending=pending.filter(s=>s.includes('时效'));if(transit)pending=[];rows.push(['人工确认',w.manualSource]);}let arrive=transit?Math.max(now()+config.process*H,w.plannedShip?new Date(w.plannedShip).getTime():0)+(transit+config.buffer)*H:null,onTime=arrive!=null&&arrive<=w.due;const demo=demoKeysForQuote(w,p);if(rows.some(([label])=>label==='配送费估算'))demo.demoPrice=true;if(manual&&support)demo.demoPrice=false;if(!support)total=null;if(support&&(demo.demoPrice||demo.demoTransit))rows.push(['演示估算', [demo.demoPrice?'缺省计费参数使用演示值':'',demo.demoTransit?'运输时长使用演示值':''].filter(Boolean).join('，')]);rows.push(['运输费',money(transport)],['配送费',delivery===0?'不另计':money(delivery)],['入仓费',!w.warehouse?'不入仓':money(entry)]);return {...p,...demo,product:p.id,vol,gross,bill,transport,delivery,entry,rate,rows,pending,total,transit,arrive,onTime,support,manual:!!manual,source:p.source,ready:support&&Number.isFinite(total)&&!!transit,onTimeText:arrive?(onTime?'预计满足到货要求':'预计晚到 '+duration(arrive-w.due)):'预计到货待确认'}}).sort((a,b)=>(a.total??Infinity)-(b.total??Infinity))}
 function optionField(key,label,choices){return `<div class="field"><label for="cfg-${key}">${label}</label><select id="cfg-${key}">${choices.map(([v,t])=>`<option value="${v}" ${state.config[key]===v?'selected':''}>${t}</option>`).join('')}</select></div>`}
 function rulesView(){return `<div class="between title"><div><h1>物流计费规则</h1><div class="muted">业务规则以 Word 为准，线路与区县单价取 Excel；保留待确认条件。</div></div><button onclick="resetAsk()">重置演示数据</button></div><div class="notice"><b>规则优先级已锁定：Word ＞ Excel冲突条款。</b><br>跨越入仓统一60元/票/地址，不使用Excel的100元；中通入仓不套用Excel中与Word未统一的500元封顶。未选择的待确认口径不会自动生效。</div><div class="panel section"><div class="panelhead"><h2>合作物流与业务规则</h2><small>来源：《物流计费明细.docx》；当前线路均按所提供的马鞍山始发报价使用</small></div><div class="tablewrap"><table class="rules"><thead><tr><th>温层 / 合作物流</th><th>物流产品</th><th>体积重系数</th><th>运输与配送</th><th>入仓费</th></tr></thead><tbody><tr><td>常温 · 跨越</td><td>陆运件 / 省内次日</td><td>8000</td><td>按线路及重量段匹配</td><td>60元/票/地址</td></tr><tr><td>常温 · 顺丰</td><td>重货</td><td>8000</td><td>按线路及重量段匹配</td><td>60元/票/地址</td></tr><tr><td>冷运 · 顺丰</td><td>大件标快</td><td>3000</td><td>运输费×0.62<br>不计配送费、提货费</td><td rowspan="2">0.2元/kg<br>最低100元、最高800元</td></tr><tr><td>冷运 · 顺丰</td><td>大件到港</td><td>3000</td><td>运输费×0.62＋配送费<br>不计提货费</td></tr><tr><td>冷运 · 中通</td><td>冷链</td><td>3300</td><td>港到港＋港到门</td><td>100元/吨<br>不足一吨及重量口径待确认</td></tr></tbody></table></div><div class="footer">体积重 = 长×宽×高（cm）÷系数；实际重和体积重取大计费。一个计划对应一个收货地址、一票。</div></div><form onsubmit="saveConfig(event)"><div class="grid section"><div class="card full"><h2>待确认计费口径</h2><p class="muted">以下项目Word没有明确完整参数。由计划部确认后再选择；更改仅用于新的报价，历史计划保留快照。</p><div class="grid">${optionField('kyMode','跨越起重 / 首重适用方式',[['pending','待确认，不自动计算总价'],['first1','已确认：首重1kg，起重作为最低计费重量'],['first50','已确认：起重50kg作为首重重量']])}${optionField('sfMode','顺丰常温起重 / 首重适用方式',[['pending','待确认，不自动计算总价'],['first50','已确认：50kg首重，超出后按区间单价'],['first1','已确认：首重1kg，起重作为最低计费重量']])}${optionField('rounding','顺丰 / 跨越重量进位',[['pending','待确认'],['ceil','已确认：向上进位至1kg'],['exact','已确认：按原始重量计算']])}${optionField('coldFormula','顺丰冷运运输算法',[['pending','待确认：Word首重通式与Excel阶梯参数'],['progressive','已确认：使用Excel阶梯累计及速算系数，不另加首重']])}${optionField('discountFloor','顺丰冷运最低收费与0.62折扣',[['pending','待确认'],['before','已确认：先执行最低收费，再乘0.62'],['after','已确认：折后仍执行原最低收费']])}${optionField('entryBasis','顺丰冷运 / 中通入仓费用重量',[['pending','待确认'],['actual','已确认：实际重量'],['bill','已确认：该物流计费重量']])}${optionField('ztoEntry','中通不足一吨的入仓费',[['pending','待确认'],['proportional','已确认：按实际吨数比例收费'],['ceil','已确认：不足一吨按一吨收费']])}${optionField('sfCap','顺丰到港区县配送封顶',[['pending','待确认'],['ranges','已确认：≤2T用2T封顶，2–6T用6T封顶；>6T待确认']])}${optionField('ztoCap','中通超过2吨的配送封顶',[['pending','待确认'],['uncapped','已确认：2吨以上按单价及最低收费，不应用2T封顶']])}</div></div><div class="card"><h2>时效与预警</h2><div class="grid">${[['process','仓库处理（小时）'],['buffer','安全缓冲（小时）'],['warn','截止前预警（小时）']].map(([k,t])=>`<div class="field"><label for="cfg-${k}">${t}</label><input id="cfg-${k}" type="number" min="0" max="720" required value="${state.config[k]}"></div>`).join('')}</div><p class="source">最晚发货＝客户到货要求－运输时长－安全缓冲。最晚备货再减仓库处理时长。</p></div><div class="card"><h2>合作线路时效补充</h2><p class="muted">资料未提供完整时效。以下为人工确认参数，仅用于本原型；正式应用应按线路配置。</p><div class="grid">${PRODUCTS.map(p=>`<div class="field"><label for="hours-${p.id}">${p.name}（小时）</label><input id="hours-${p.id}" type="number" min="1" max="720" value="${state.config.transit[p.id]||''}" placeholder="待确认"></div>`).join('')}</div></div></div><div class="row section"><button class="primary" type="submit">保存已确认口径</button><span id="configResult" role="status" class="muted">保留“待确认”即可暂不启用对应计算。</span></div></form><div class="panel"><div class="between panelhead"><h2 style="margin:0">合作线路价格查询</h2><button onclick="routePreview()">选择城市与产品查询</button></div><div class="footer">已内置提供的城市干线与区县配送数据，不引用外部价格。跨越报价表执行日期为2025-05-24，继续使用前请核实有效性。</div></div>`}
 function saveConfig(e){e.preventDefault();if(!planner())return;let keys=['kyMode','sfMode','rounding','coldFormula','discountFloor','entryBasis','ztoEntry','sfCap','ztoCap'];keys.forEach(k=>state.config[k]=$('cfg-'+k).value);for(let k of ['process','buffer','warn'])state.config[k]=Number($('cfg-'+k).value);for(let p of PRODUCTS)state.config.transit[p.id]=Number($('hours-'+p.id).value)||null;save();$('configResult').textContent='已保存。新的物流比价将使用这些口径；历史费用不变。';toast('计费口径与时效配置已保存')}
@@ -440,7 +444,7 @@ function comboPackageKey(p,g){return JSON.stringify([g.weight,g.boxes,g.length,g
 function combinationCandidates(p,g){
  const w={...p,...g,temp:g.temp==='normal'?'normal':'cold'};
  let qs=orderBaseQuoteProducts(w).filter(q=>q.support!==false&&(!q.custom||g.product==='custom'&&g.customCarrierName));
- for(let v of g.quoteOverrides||[]){if(v.packageKey!==comboPackageKey(p,g))continue;let q=orderBaseQuoteProducts({...w,...v.fields}).find(q=>q.id===v.fields.product);if(q){let i=qs.findIndex(x=>x.id===q.id);if(i<0)qs.push(q);else qs[i]=q}}
+ for(let v of g.quoteOverrides||[]){if(v.packageKey!==comboPackageKey(p,g))continue;let q=orderBaseQuoteProducts({...w,...v.fields}).find(q=>q.id===v.fields.product);if(q&&q.support!==false){let i=qs.findIndex(x=>x.id===q.id);if(i<0)qs.push(q);else qs[i]=q}}
  return qs.sort((a,b)=>(a.total??Infinity)-(b.total??Infinity));
 }
 function comboKey(parts){return parts.map(x=>x.group.key+':'+x.quote.id).join('|')}
@@ -480,7 +484,7 @@ freightQuote=function(p,g){return g.comboQuote||combinationPreviousFreightQuote(
 const combinationPreviousAggregate=freightAggregate;
 freightAggregate=function(p){let q=combinationPreviousAggregate(p);if(Number.isFinite(q.total))q.total=Math.round(q.total*100)/100;return q};
 const combinationPreviousValidStep=validStep;
-validStep=function(){if(wizard?.mode!=='plan'||wizard.step<3)return combinationPreviousValidStep();if(wizard.comboRepairKey){$('error').textContent='请先应用报价，返回整单组合比价。';return false}for(let id of wizard.orderIds){let combos=buildOrderCombinations(wizard,id),selected=combos.find(c=>c.key===wizard.selectedCombinations?.[id]);let err='';if(!selected?.priced)err='报价或时效不完整，请补充后重新比价。';else if(selected.parts.some(x=>x.group.temp!=='normal'&&!x.group.temperatureSupport?.[x.quote.id]))err='请确认所选组合的冷运产品支持对应温层。';else if(!selected.onTime&&!wizard.combinationRisk?.[id])err='请先确认晚到风险或选择符合时效的组合。';else if(selected.key!==combos[0]?.key&&!wizard.combinationReasons?.[id]?.trim())err='请填写选择较高价组合的原因。';if(err){$('error').textContent=id+'：'+err;return false}chooseCombination(id,selected.key)}return true};
+validStep=function(){if(wizard?.mode!=='plan'||wizard.step<3)return combinationPreviousValidStep();if(wizard.comboRepairKey){$('error').textContent='请先应用报价，返回整单组合比价。';return false}for(let id of wizard.orderIds){let combos=buildOrderCombinations(wizard,id),selected=combos.find(c=>c.key===wizard.selectedCombinations?.[id]);let err='';if(!selected?.priced)err='报价或时效不完整，请补充后重新比价。';else if(selected.parts.some(x=>x.group.temp!=='normal'&&!x.group.temperatureSupport?.[x.quote.id]))err='请确认所选组合的冷运产品支持对应温层。';else if(!selected.onTime&&!wizard.combinationRisk?.[id])err='请先确认晚到风险或选择符合时效的组合。';if(err){$('error').textContent=id+'：'+err;return false}chooseCombination(id,selected.key)}return true};
 const combinationPreviousPackage=freightPackage;
 freightPackage=function(key,field,value){combinationPreviousPackage(key,field,value);const g=wizard.freightGroups.find(g=>g.key===key);delete g.comboQuote;g.quoteOverrides=[];g.temperatureSupport={};wizard.selectedCombinations={}};
 const combinationPreviousItemTemperature=changeItemTemperature;
@@ -505,7 +509,7 @@ function clearComboName(parts){return [...new Set(parts.map(x=>clearCarrierName(
 function clearFreightLanes(parts){let buckets=[['normal','常温',parts.filter(x=>x.group.temp==='normal')],['cold','冷运',parts.filter(x=>x.group.temp!=='normal')]].filter(x=>x[2].length);return `<div class="clear-freight-lanes">${buckets.map(([key,label,rows])=>`<div class="clear-freight-lane ${key}"><div class="clear-lane-top"><span class="clear-temp">${label}</span><strong>${money(clearPartsTotal(rows))}</strong></div><b>${esc([...new Set(rows.map(x=>clearCarrierName(x.quote)))].join(' ＋ '))}</b><small>${key==='cold'?[...new Set(rows.map(x=>TEMP_NAMES[x.group.temp]||'温层待确认'))].join(' / '):'常温商品'}</small></div>`).join('<span class="clear-lane-plus" aria-hidden="true">＋</span>')}</div>`}
 function clearFreightDetails(parts){return `<div class="clear-freight-details">${parts.map(x=>`<div class="clear-freight-detail"><span>${badge(TEMP_NAMES[x.group.temp]||'温层待确认')}<b>${esc(x.quote.name||'待匹配物流')}</b><small>${(x.group.items||[]).map(i=>esc(i.name)+' × '+i.qty).join('；')}</small></span><strong>${money(Number.isFinite(x.quote.total)&&x.quote.ready!==false?x.quote.total:null)}</strong></div>`).join('')}</div>`}
 orderFreightHtml=function(p){let grand=0,complete=true;const cards=(p.orderIds||[]).map(id=>{let parts=clearFreightParts(p,id),total=clearPartsTotal(parts);if(total===null)complete=false;else grand+=total;return `<section class="clear-freight-result"><div class="clear-freight-order">订单 ${esc(id)}</div><div class="clear-combo-heading"><div><span class="clear-caption">物流组合</span><h3>${esc(clearComboName(parts))}</h3></div><div class="clear-total"><span>整单预估运费</span><strong>${total===null?'待确认':money(total)}</strong></div></div>${freightDisplay==='total'?`<p class="clear-cost-equation">${esc(comboCostLines(parts))}</p>`:freightDisplay==='items'?clearFreightDetails(parts):clearFreightLanes(parts)}${freightDisplay==='both'?`<details class="clear-extra"><summary>商品、物流产品与分项费用</summary>${clearFreightDetails(parts)}</details>`:''}</section>`}).join('');return `<div class="temperature-freight clear-freight">${cards}${p.orderIds.length>1?`<div class="clear-plan-total"><span>计划运费合计</span><strong>${complete?money(Math.round(grand*100)/100):'待确认'}</strong></div>`:''}</div>`};
-combinationCard=function(c,id,index,first){let selected=wizard.selectedCombinations?.[id]===c.key,cold=c.parts.filter(x=>x.group.temp!=='normal'),confirmed=cold.every(x=>x.group.temperatureSupport?.[x.quote.id]);return `<article class="quote clear-quote ${selected?'selected':''}"><div class="clear-quote-status">${index===0&&c.onTime?'<span class="clear-recommend">推荐 · 最低可比总价</span>':'<span class="muted">备选组合 '+(index+1)+'</span>'}${selected?'<span class="clear-picked">✓ 已选择</span>':''}</div><div class="clear-combo-heading"><h3>${esc(clearComboName(c.parts))}</h3><div class="clear-total"><span>整单预估运费</span><strong>${c.priced?money(c.total):'待确认'}</strong></div></div>${freightDisplay==='total'?`<p class="clear-cost-equation">${esc(comboCostLines(c.parts))}</p>`:freightDisplay==='items'?clearFreightDetails(c.parts):clearFreightLanes(c.parts)}<div class="clear-quote-bottom"><span>${c.priced?c.onTime?'预计满足到货要求':'存在晚到风险':'报价或时效不完整'}${c.priced&&first?.onTime&&c.total>first.total?' · 比推荐贵 '+money(c.total-first.total):''}</span>${!selected?`<button onclick="selectOrderCombination('${id}','${esc(c.key)}')">选择此组合</button>`:''}</div><details class="breakdown clear-extra"><summary>查看商品与计费依据</summary>${clearFreightDetails(c.parts)}${c.parts.map(x=>'<p>'+esc(TEMP_NAMES[x.group.temp])+'：'+esc(x.quote.source||'报价来源待确认')+(x.quote.pending?.length?' · '+x.quote.pending.map(esc).join('；'):'')+'</p>').join('')}</details>${selected&&cold.length?`<label class="check clear-confirm"><input type="checkbox" aria-label="确认${id}冷运温层" ${confirmed?'checked':''} onchange="confirmCombinationTemperature('${id}',this.checked)">已确认冷运支持本订单${[...new Set(cold.map(x=>TEMP_NAMES[x.group.temp]))].join('、')}商品及温度要求</label>`:''}${selected&&!c.onTime&&c.priced?`<label class="check clear-confirm"><input type="checkbox" ${wizard.combinationRisk?.[id]?'checked':''} onchange="wizard.combinationRisk||={};wizard.combinationRisk['${id}']=this.checked">已与客户确认晚到风险并安排跟进</label>`:''}${selected&&c.key!==first?.key?`<label>选择较高价组合的原因<input aria-label="${id}选择说明" value="${esc(wizard.combinationReasons?.[id]||'')}" oninput="wizard.combinationReasons||={};wizard.combinationReasons['${id}']=this.value"></label>`:''}</article>`};
+combinationCard=function(c,id,index,first){let selected=wizard.selectedCombinations?.[id]===c.key,cold=c.parts.filter(x=>x.group.temp!=='normal'),confirmed=cold.every(x=>x.group.temperatureSupport?.[x.quote.id]);return `<article class="quote clear-quote ${selected?'selected':''}"><div class="clear-quote-status">${index===0&&c.onTime?'<span class="clear-recommend">推荐 · 最低可比总价</span>':'<span class="muted">备选组合 '+(index+1)+'</span>'}${selected?'<span class="clear-picked">✓ 已选择</span>':''}</div><div class="clear-combo-heading"><h3>${esc(clearComboName(c.parts))}</h3><div class="clear-total"><span>整单预估运费</span><strong>${c.priced?money(c.total):'待确认'}</strong></div></div>${freightDisplay==='total'?`<p class="clear-cost-equation">${esc(comboCostLines(c.parts))}</p>`:freightDisplay==='items'?clearFreightDetails(c.parts):clearFreightLanes(c.parts)}<div class="clear-quote-bottom"><span>${c.priced?c.onTime?'预计满足到货要求':'存在晚到风险':'报价或时效不完整'}${c.priced&&first?.onTime&&c.total>first.total?' · 比推荐贵 '+money(c.total-first.total):''}</span>${!selected?`<button onclick="selectOrderCombination('${id}','${esc(c.key)}')">选择此组合</button>`:''}</div><details class="breakdown clear-extra"><summary>查看商品与计费依据</summary>${clearFreightDetails(c.parts)}${c.parts.map(x=>'<p>'+esc(TEMP_NAMES[x.group.temp])+'：'+esc(x.quote.source||'报价来源待确认')+(x.quote.pending?.length?' · '+x.quote.pending.map(esc).join('；'):'')+'</p>').join('')}</details>${selected&&cold.length?`<label class="check clear-confirm"><input type="checkbox" aria-label="确认${id}冷运温层" ${confirmed?'checked':''} onchange="confirmCombinationTemperature('${id}',this.checked)">已确认冷运支持本订单${[...new Set(cold.map(x=>TEMP_NAMES[x.group.temp]))].join('、')}商品及温度要求</label>`:''}${selected&&!c.onTime&&c.priced?`<label class="check clear-confirm"><input type="checkbox" ${wizard.combinationRisk?.[id]?'checked':''} onchange="wizard.combinationRisk||={};wizard.combinationRisk['${id}']=this.checked">已与客户确认晚到风险并安排跟进</label>`:''}</article>`};
 const clearLayoutWizard=showWizard;
 showWizard=function(){clearLayoutWizard();if(wizard?.step!==3||wizard?.comboRepairKey||!$('modal').open)return;let notice=$('modalBody').querySelector('.notice');if(notice)notice.innerHTML='<b>选组合，看整单总价</b><br>常温与冷运分别算价后相加，优先展示满足时效的最低可比组合。';$('modalBody').querySelectorAll('.clear-quote details.breakdown').forEach(d=>d.open=false)};
 const clearLayoutPlansView=plansView;
@@ -548,6 +552,35 @@ initializeMockProducts(state);save();
 // The workbench shares the existing order, rating, and OMS state.
 const workspacePlanStates = {draft:'草稿', published:'已下达', cancelled:'已取消'};
 const workspaceShippingStates = {unshipped:'未发货', partial:'部分发货', shipped:'已发货', unknown:'状态待更新'};
+
+const demoRateDefaults = {
+  kyMode:'first50', sfMode:'first50', rounding:'ceil', coldFormula:'progressive',
+  discountFloor:'before', entryBasis:'actual', ztoEntry:'proportional', sfCap:'ranges', ztoCap:'uncapped'
+};
+const demoTransitHours = {kyLand:48, kyNext:24, sfNormal:36, sfCold:36, sfPort:48, zto:54};
+
+function prototypeRateConfig(config) {
+  const values = {...config, transit:{...demoTransitHours}};
+  for (const [product, hours] of Object.entries(config.transit || {})) {
+    if (Number(hours) > 0) values.transit[product] = Number(hours);
+  }
+  for (const [key, value] of Object.entries(demoRateDefaults)) {
+    if (!config[key] || config[key] === 'pending') values[key] = value;
+  }
+  return values;
+}
+
+function demoKeysForQuote(w, product) {
+  const keys = product.temp === 'normal' ? ['rounding', product.company === 'ky' ? 'kyMode' : 'sfMode'] :
+    product.company === 'sf' ? ['rounding', 'coldFormula', 'discountFloor', ...(product.id === 'sfPort' ? ['sfCap'] : [])] : ['ztoCap'];
+  if (w.warehouse && product.temp === 'cold') {
+    keys.push('entryBasis');
+    if (product.id === 'zto') keys.push('ztoEntry');
+  }
+  const transit = Number(w.product === product.id && Number(w.manualHours) > 0 ? w.manualHours : state.config.transit?.[product.id]);
+  const usesDemoPrice = keys.some(k => !state.config[k] || state.config[k] === 'pending');
+  return {demoPrice:usesDemoPrice, demoTransit:!(transit > 0)};
+}
 
 function workspaceSelect(label, current, choices, action) {
   return `<select aria-label="${label}" onchange="${action}">${choices.map(([value, name]) =>
@@ -865,29 +898,80 @@ function workspaceGroupQuotes(group) {
   const request = {...wizard, ...group, temp:group.temp === 'normal' ? 'normal' : 'cold'};
   const candidates = combinationCandidates(wizard, group);
   const allProducts = orderBaseQuoteProducts(request);
-  const products = allProducts.map(q => candidates.find(c => c.id === q.id) || q);
+  const products = allProducts.map(q => candidates.find(c => c.id === q.id) || q).filter(q => !q.custom || q.ready);
+  const current = buildOrderCombinations(wizard, group.orderId).find(c => c.key === wizard.selectedCombinations?.[group.orderId]);
+  const selectedId = current?.parts.find(x => x.group.key === group.key)?.quote.id;
   return `<section class="workspace-quote-group">
-    <div class="between"><h4>${esc(TEMP_NAMES[group.temp])}</h4><button onclick="openCombinationQuote('${esc(group.key)}')">${esc(TEMP_NAMES[group.temp])}报价</button></div>
+    <h4>${esc(TEMP_NAMES[group.temp])}</h4>
     <div class="tablewrap" role="region" tabindex="0" aria-label="${esc(TEMP_NAMES[group.temp])}物流报价">
-      <table class="workspace-table workspace-carrier-quotes"><thead><tr><th>物流产品</th><th>预估运费</th><th>运输时效</th><th>报价状态</th></tr></thead>
+      <table class="workspace-table workspace-carrier-quotes"><thead><tr><th>物流产品</th><th>预估运费</th><th>预计运输时长</th><th>配送结果</th><th>选择</th></tr></thead>
       <tbody>${products.map(q => {
         const unsupported = q.support === false && !q.custom;
-        const stateText = unsupported ? '不支持该配送范围' : q.ready ? (q.onTime ? '预计按时' : '有晚到风险') : '待确认';
+        const stateText = unsupported ? '无法配送' : q.ready ? (q.onTime ? '预计按时' : '有晚到风险') : '计费参数待补齐';
         const label = q.custom && q.customCarrierName ? q.customCarrierName + '（自定义）' : q.name;
         const parts = [
           ['运输',q.transport], ['配送',q.delivery], ['入仓', q.entry]
         ].filter(([, amount]) => Number.isFinite(amount) && amount > 0);
-        const amount = Number.isFinite(q.total) ? money(q.total) :
+        const amount = unsupported ? '—' : Number.isFinite(q.total) ? money(q.total) :
           parts.length ? '总价待确认' : '待报价';
-        const reference = !Number.isFinite(q.total) && parts.length ?
+        const reference = !unsupported && !Number.isFinite(q.total) && parts.length ?
           '<small>' + parts.map(([name, value]) => name + ' ' + money(value)).join(' · ') + '</small>' : '';
         const details = !q.custom && q.rows?.length ? `<details class="workspace-carrier-details"><summary>计费依据</summary>${q.rows.map(([name, value]) => `<small>${esc(name)} · ${esc(value)}</small>`).join('')}</details>` : '';
-        return `<tr><td><b>${esc(label)}</b>${details}</td><td><strong class="workspace-amount">${amount}</strong>${reference}</td>
-          <td>${q.transit ? q.transit + ' 小时' : '待确认'}</td><td>${stateText}
-          ${q.pending?.length ? `<small>${esc(q.pending.join('。'))}</small>` : ''}</td></tr>`;
+        const selected = q.ready && q.id === selectedId;
+        return `<tr class="${selected ? 'workspace-selected-quote' : ''}"><td><b>${esc(label)}</b>${unsupported ? '' : details}</td>
+          <td><strong class="workspace-amount">${amount}</strong>${reference}${!unsupported && (q.demoPrice || q.source?.includes('原型模拟报价')) ? '<small>演示估算</small>' : ''}</td>
+          <td>${unsupported ? '—' : q.transit ? q.transit + ' 小时' + (q.demoTransit || q.source?.includes('原型模拟报价') ? '<small>模拟时长</small>' : '') : '待确认'}</td>
+          <td>${stateText}${q.pending?.length ? `<small>${esc(q.pending.join('。'))}</small>` : ''}</td>
+          <td>${selected ? badge('已选','good') : q.ready ? `<button type="button" aria-label="选择${esc(TEMP_NAMES[group.temp] + label)}" onclick="selectWorkspaceCarrier('${esc(group.key)}','${esc(q.id)}')">选择</button>` : '—'}</td></tr>`;
       }).join('')}</tbody></table>
     </div>
+    <details class="workspace-custom-quote"><summary>添加自定义物流</summary>
+      <form class="row" onsubmit="addWorkspaceDemoCarrier(event,'${esc(group.key)}')">
+        <input aria-label="${esc(TEMP_NAMES[group.temp])}自定义物流公司" placeholder="输入物流公司名称" maxlength="100" required>
+        <button type="submit">估算并选择</button>
+      </form>
+    </details>
   </section>`;
+}
+
+function selectWorkspaceCarrier(key, product) {
+  const group = wizard.freightGroups.find(g => g.key === key);
+  const combos = buildOrderCombinations(wizard, group.orderId);
+  const current = combos.find(c => c.key === wizard.selectedCombinations?.[group.orderId]);
+  const choices = combos.filter(c => c.parts.some(x => x.group.key === key && x.quote.id === product && x.quote.ready));
+  const choice = choices.find(c => c.parts.every(x => x.group.key === key ||
+    current?.parts.some(y => y.group.key === x.group.key && y.quote.id === x.quote.id))) || choices[0];
+  if (!choice) return;
+  delete wizard.combinationRisk?.[group.orderId];
+  wizard.workspaceQuotesOpen ||= {};
+  wizard.workspaceQuotesOpen[group.orderId] = true;
+  const scroll = $('modalBody').scrollTop;
+  selectOrderCombination(group.orderId, choice.key);
+  $('modalBody').scrollTop = scroll;
+}
+
+function addWorkspaceDemoCarrier(event, key) {
+  event.preventDefault();
+  const input = event.currentTarget.querySelector('input');
+  const name = input.value.trim();
+  if (!name) {
+    input.setCustomValidity('请填写物流公司名称');
+    input.reportValidity();
+    input.setCustomValidity('');
+    return;
+  }
+  const group = wizard.freightGroups.find(g => g.key === key);
+  const chilled = group.temp !== 'normal';
+  const bill = Math.ceil(Math.max(group.totalGross, group.totalVolumeCm3 / (chilled ? 3000 : 8000)));
+  const entry = wizard.warehouse ? chilled ? clamp(group.totalGross * .2,100,800) : 60 : 0;
+  const fields = {
+    product:'custom', customCarrierName:name, customServiceConfirmed:true,
+    manualTotal:Math.round((Math.max(chilled ? 120 : 60, bill * (chilled ? 2.2 : 1.1)) + entry) * 100) / 100,
+    manualHours:chilled ? 48 : 36, manualSource:'原型模拟报价'
+  };
+  group.quoteOverrides = (group.quoteOverrides || []).filter(v => v.fields.product !== 'custom');
+  group.quoteOverrides.push({packageKey:comboPackageKey(wizard, group), fields});
+  selectWorkspaceCarrier(key, 'custom');
 }
 
 function workspaceCompareOrder(id) {
@@ -897,7 +981,7 @@ function workspaceCompareOrder(id) {
   const alternatives = ready.filter(c => c !== current);
   const groups = wizard.freightGroups.filter(g => g.orderId === id);
   const html = current?.priced ? combinationCard(current, id, choices.indexOf(current), choices[0]) :
-    '<p class="workspace-warning">整单报价待确认。各物流已算出的费用见下方，补齐缺项后可比较整单运费。</p>';
+    '<p class="workspace-warning">当前选择无法覆盖整单配送。请在下方查看各温层的可选物流。</p>';
   return `<section class="workspace-comparison">
     <h3>订单 ${esc(id)}</h3>${html}
     ${alternatives.length ? `<details class="workspace-disclosure" ${wizard.showAllCombinations?.[id] ? 'open' : ''}
@@ -909,22 +993,12 @@ function workspaceCompareOrder(id) {
         <td>${c.onTime ? '预计按时' : '有晚到风险'}</td><td class="workspace-amount">${money(c.total)}</td>
         <td><button onclick="selectOrderCombination('${esc(id)}','${esc(c.key)}')">选择此组合</button></td></tr>`).join('')}
       </tbody></table></div></details>` : ''}
-    <details class="workspace-disclosure" ${current?.priced ? '' : 'open'}>
-      <summary>各物流报价 <small>查看明细、补报价或自定义物流</small></summary>
+    <details class="workspace-disclosure" ${wizard.workspaceQuotesOpen?.[id] !== false || !current?.priced ? 'open' : ''}
+      ontoggle="if (wizard) { wizard.workspaceQuotesOpen ||= {}; wizard.workspaceQuotesOpen['${esc(id)}']=this.open; }">
+      <summary>各物流报价 <small>按温层直接选择</small></summary>
       ${groups.map(workspaceGroupQuotes).join('')}
     </details>
   </section>`;
-}
-
-function selectWorkspaceQuoteProduct(id) {
-  selectProduct(id);
-  const group = wizard.freightGroups.find(g => g.key === wizard.comboRepairKey);
-  const stored = group.quoteOverrides?.find(v => v.fields.product === id && v.packageKey === comboPackageKey(wizard, group));
-  if (!stored) return;
-  const {manualTotal, manualHours, manualSource, customCarrierName, customServiceConfirmed} = stored.fields;
-  Object.assign(wizard, {manualTotal, manualHours, manualSource, customCarrierName, customServiceConfirmed});
-  wizard.temperatureConfirmed = !!group.temperatureSupport?.[id];
-  showWizard();
 }
 
 const workspaceValidate = validStep;
@@ -939,59 +1013,28 @@ validStep = function() {
   return valid;
 };
 
-function workspaceRepairQuote() {
-  const group = wizard.freightGroups.find(g => g.key === wizard.comboRepairKey);
-  const options = quoteProducts({...wizard, totalGross:group.totalGross, totalVolumeCm3:group.totalVolumeCm3});
-  const custom = wizard.product === 'custom';
-  const selectedQuote = options.find(q => q.id === wizard.product);
-  const pending = selectedQuote?.pending || [];
-  const fields = `<div class="grid workspace-repair-form">
-    <div class="field"><label for="repair-product">承运产品</label><select id="repair-product" onchange="selectWorkspaceQuoteProduct(this.value)">
-      <option value="">请选择物流</option>${options.map(q => `<option value="${esc(q.id)}" ${q.id === wizard.product ? 'selected' : ''}>${esc(q.custom ? '其他物流（自定义）' : q.name)}</option>`).join('')}</select></div>
-    ${custom ? '<div class="field"><label for="customCarrierName">物流公司名称 *</label><input id="customCarrierName" maxlength="100" value="'+esc(wizard.customCarrierName || '')+'" oninput="wizard.customCarrierName=this.value"></div>' : ''}
-    ${wizard.product ? `<div class="field"><label for="manualTotal">确认总价（元）</label><input id="manualTotal" type="number" min="0.01" step="0.01" value="${esc(wizard.manualTotal)}" oninput="wizard.manualTotal=this.value"><small>包含该温层的运输、配送及所需入仓费用。</small></div>
-      <div class="field"><label for="manualHours">确认运输时长（小时）</label><input id="manualHours" type="number" min="0.01" step="any" value="${esc(wizard.manualHours)}" oninput="wizard.manualHours=this.value"></div>
-      <div class="field"><label for="manualSource">报价依据</label><input id="manualSource" value="${esc(wizard.manualSource)}" placeholder="报价单号或联系人" oninput="wizard.manualSource=this.value"></div>` : ''}
-  </div>`;
-  const confirmation = custom || (selectedQuote && group.temp !== 'normal') ?
-    `<label class="check"><input id="repair-service" type="checkbox" ${(custom ? wizard.customServiceConfirmed : wizard.temperatureConfirmed) ? 'checked' : ''}
-    onchange="wizard.temperatureConfirmed=this.checked;wizard.customServiceConfirmed=this.checked">已确认支持收货地址、${esc(TEMP_NAMES[group.temp])}温层及配送要求</label>` : '';
-  showModal('补充物流报价', group.orderId + ' · ' + TEMP_NAMES[group.temp],
-    fields + (pending.length ? `<p class="workspace-warning">${esc(pending.join('。'))}</p>` : '') + confirmation +
-    '<p id="error" class="err" role="alert"></p>',
-    '<button onclick="returnToWorkspaceComparison()">返回比价</button><button class="primary" onclick="applyWorkspaceQuote()">应用报价</button>');
-}
-
-function returnToWorkspaceComparison() {
-  wizard.comboRepairKey = null;
-  wizard.activeFreightKey = null;
-  showWizard();
-}
-
-function applyWorkspaceQuote() {
-  const group = wizard.freightGroups.find(g => g.key === wizard.comboRepairKey);
-  const quote = quoteProducts({...wizard, totalGross:group.totalGross, totalVolumeCm3:group.totalVolumeCm3}).find(q => q.id === wizard.product);
-  if (!quote?.ready) {
-    $('error').textContent = quote?.pending?.join('。') || '请选择支持此配送范围的物流并补齐报价资料。';
-    return;
-  }
-  closeCombinationQuote();
-}
-
 showWizard = function() {
   if (!planner() || wizard?.mode !== 'plan') return;
-  if (wizard.comboRepairKey) {
-    workspaceRepairQuote();
-    return;
-  }
+  wizard.comboRepairKey = null;
   const step = wizard.step;
   if (step > 1) syncFreightGroups();
-  if (step >= 3) syncCombinationSelection();
+  if (step >= 3) {
+    if (!wizard.selectedCombinations && wizard.editId) {
+      wizard.selectedCombinations = {};
+      for (const id of wizard.orderIds) {
+        const groups = wizard.freightGroups.filter(g => g.orderId === id);
+        if (groups.length && groups.every(g => g.product)) {
+          wizard.selectedCombinations[id] = comboKey(groups.map(g => ({group:g, quote:{id:g.product}})));
+        }
+      }
+    }
+    syncCombinationSelection();
+  }
   const headings = ['选择订单','核对发货需求','选择物流组合','确认下达'];
   const subtitles = [
     '勾选待计划订单后继续。',
     '核对收货信息和商品资料，按需填写配送要求。',
-    '优先推荐预计按时且总价最低的可比组合。',
+    '可直接选择物流报价。缺少的计费参数和运输时长使用演示值。',
     '核对物流组合与配送要求，确认后仓库可查看结果。'
   ];
   let body;
@@ -1058,11 +1101,14 @@ rulesView = function() {
   const reset = title?.querySelector('button');
   if (title) title.outerHTML = workspaceHeading('运费规则', '查询合作物流报价，维护计费口径和运输时效。');
   const intro = host.querySelector('.notice');
-  if (intro) intro.textContent = '计费以 Word 的业务规则为准，线路单价取自合作报价表。';
+  if (intro) intro.textContent = '以 Word 业务规则和合作报价表为基础，缺少的计费参数与运输时长使用演示值。';
   const panels = host.querySelectorAll('.panel');
   if (panels.length > 1) panels[0].before(panels[panels.length - 1]);
   const form = host.querySelector('form');
   if (form) {
+    const result = form.querySelector('#configResult');
+    if (result) result.textContent = '未配置的参数将使用演示值。';
+    for (const option of form.querySelectorAll('option[value="pending"]')) option.textContent = '使用演示默认值';
     const settings = document.createElement('details');
     settings.className = 'workspace-disclosure workspace-rule-settings';
     settings.innerHTML = '<summary>维护计费口径与时效</summary>';

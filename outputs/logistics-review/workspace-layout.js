@@ -368,8 +368,8 @@ function workspaceGroupQuotes(group) {
         const details = !q.custom && q.rows?.length ? `<details class="workspace-carrier-details"><summary>计费依据</summary>${q.rows.map(([name, value]) => `<small>${esc(name)} · ${esc(value)}</small>`).join('')}</details>` : '';
         const selected = q.ready && q.id === selectedId;
         return `<tr class="${selected ? 'workspace-selected-quote' : ''}"><td><b>${esc(label)}</b>${unsupported ? '' : details}</td>
-          <td><strong class="workspace-amount">${amount}</strong>${reference}${!unsupported && q.demoPrice ? '<small>演示估算</small>' : ''}</td>
-          <td>${unsupported ? '—' : q.transit ? q.transit + ' 小时' + (q.demoTransit ? '<small>模拟时长</small>' : '') : '待确认'}</td>
+          <td><strong class="workspace-amount">${amount}</strong>${reference}${!unsupported && (q.demoPrice || q.source?.includes('原型模拟报价')) ? '<small>演示估算</small>' : ''}</td>
+          <td>${unsupported ? '—' : q.transit ? q.transit + ' 小时' + (q.demoTransit || q.source?.includes('原型模拟报价') ? '<small>模拟时长</small>' : '') : '待确认'}</td>
           <td>${stateText}${q.pending?.length ? `<small>${esc(q.pending.join('。'))}</small>` : ''}</td>
           <td>${selected ? badge('已选','good') : q.ready ? `<button type="button" aria-label="选择${esc(TEMP_NAMES[group.temp] + label)}" onclick="selectWorkspaceCarrier('${esc(group.key)}','${esc(q.id)}')">选择</button>` : '—'}</td></tr>`;
       }).join('')}</tbody></table>
@@ -464,10 +464,21 @@ validStep = function() {
 
 showWizard = function() {
   if (!planner() || wizard?.mode !== 'plan') return;
-
+  wizard.comboRepairKey = null;
   const step = wizard.step;
   if (step > 1) syncFreightGroups();
-  if (step >= 3) syncCombinationSelection();
+  if (step >= 3) {
+    if (!wizard.selectedCombinations && wizard.editId) {
+      wizard.selectedCombinations = {};
+      for (const id of wizard.orderIds) {
+        const groups = wizard.freightGroups.filter(g => g.orderId === id);
+        if (groups.length && groups.every(g => g.product)) {
+          wizard.selectedCombinations[id] = comboKey(groups.map(g => ({group:g, quote:{id:g.product}})));
+        }
+      }
+    }
+    syncCombinationSelection();
+  }
   const headings = ['选择订单','核对发货需求','选择物流组合','确认下达'];
   const subtitles = [
     '勾选待计划订单后继续。',
@@ -539,11 +550,14 @@ rulesView = function() {
   const reset = title?.querySelector('button');
   if (title) title.outerHTML = workspaceHeading('运费规则', '查询合作物流报价，维护计费口径和运输时效。');
   const intro = host.querySelector('.notice');
-  if (intro) intro.textContent = '计费以 Word 的业务规则为准，线路单价取自合作报价表。';
+  if (intro) intro.textContent = '以 Word 业务规则和合作报价表为基础，缺少的计费参数与运输时长使用演示值。';
   const panels = host.querySelectorAll('.panel');
   if (panels.length > 1) panels[0].before(panels[panels.length - 1]);
   const form = host.querySelector('form');
   if (form) {
+    const result = form.querySelector('#configResult');
+    if (result) result.textContent = '未配置的参数将使用演示值。';
+    for (const option of form.querySelectorAll('option[value="pending"]')) option.textContent = '使用演示默认值';
     const settings = document.createElement('details');
     settings.className = 'workspace-disclosure workspace-rule-settings';
     settings.innerHTML = '<summary>维护计费口径与时效</summary>';

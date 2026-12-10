@@ -172,7 +172,7 @@ function rateTrialResult() {
 }
 
 function rateNumberField(key, label, value, attributes = '') {
-  return `<label>${label}<input name="${key}" type="number" min="0" step="any" value="${esc(value ?? '')}" ${attributes}></label>`;
+  return `<label>${label}<input name="${key}" type="number" step="any" value="${esc(value ?? '')}" ${attributes} ${attributes.includes('min=') ? '' : 'min="0"'}></label>`;
 }
 
 function rateOptionKeys(product) {

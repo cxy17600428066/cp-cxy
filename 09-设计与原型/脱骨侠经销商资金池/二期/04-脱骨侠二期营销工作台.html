@@ -22,18 +22,21 @@ aside{padding:0 14px 12px;width:212px}#wrap{margin-left:212px}aside .logo{paddin
 @media(max-width:560px){.sku{grid-template-columns:1fr 1fr}.skuname{grid-column:1/3}.box2{height:36px}.entry .two{grid-template-columns:1fr 1fr}.entry .two:first-child{grid-template-columns:1fr}.skuname>div{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.ct{gap:8px}main .head{margin-bottom:15px}.billb .pairs>*{padding:6px 0}.switches button{font-size:12px;padding:6px}.tools2{gap:6px}.kpis strong{overflow-wrap:anywhere}.member .check{white-space:normal}}
 
 .hint2{padding:10px 12px;background:#eff6f3;border-radius:8px;color:#3a6158;font-size:13px;line-height:1.65}.billb{gap:14px}#pv2>.tip{margin-top:12px}
-</style></head>
+.applied{color:#086657;background:#edf7f3;border-radius:8px;font-size:13px;padding:8px 12px;line-height:1.6;margin:12px 0 0}.scene small{line-height:1.55}</style></head>
 <body><a class="skip" href="#main">跳至内容</a><div id="shade"></div><aside id="side" aria-label="主导航"></aside><div id="wrap"><header id="bar"></header><main id="main" tabindex="-1"></main></div><dialog aria-labelledby="mt" id="dialog"></dialog><noscript>请在浏览器启用 JavaScript 后查看业务演示。</noscript>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money=n=>(n/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2}),cents=n=>Math.round(Number(n)*100),yuan=n=>money(n).replace('.00',''),sum=(a,f)=>a.reduce((p,x)=>p+f(x),0);
+const money=n=>((n===0?0:n)/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2}),cents=n=>Math.round(Number(n)*100),yuan=n=>money(n).replace('.00',''),sum=(a,f)=>a.reduce((p,x)=>p+f(x),0);
 const names=['休食','餐饮','私域','大客'],customers=['江苏悦食商贸','南城餐饮供应链','邻里社群优选','汇采连锁商贸'],types=['陈列补贴','进场补贴','新品推广','试吃推广','样品及赠品支持','自定义活动'],evidence=['达标门店清单、门店照片','进场协议与费用凭证','商品清单、投放明细','门店、场次与执行记录','领退用单、成本与数量','费用依据和执行材料'],alltypes=['首单优惠','进货折扣','满额减免','买赠满赠','组合采购优惠','采购达量奖励','采购增长奖励','连续采购奖励','动销奖励','堆头及端架补贴','社群团购奖励','菜单上新支持','运费补贴','沉默客户激活','经销商推荐奖励','节日专项促销'];
 const ico=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M3 7l9-4 9 4-9 4z M3 7v11l9 4 9-4V7 M12 11v11 M7 5l9 4','M3 7h17l-4-4 M21 17H4l4 4','M17 21v-2a5 5 0 00-5-5H7a5 5 0 00-5 5v2 M9 3a4 4 0 100 8 4 4 0 000-8 M17 4q6 4 0 7 M18 14q4 1 4 7','M3 5h18v16H3z M3 10h18 M7 3v5 M17 3v5 M8 15l3 3 5-5','M4 3h16v18H4z M8 8h8 M8 12h8 M8 16h4','M4 20V6h5v14 M10 20V3h5v17 M16 20v-9h5v9 M2 20h20','M4 12a8 8 0 101-4 M4 4v5h5 M12 7v6l4 2','M3 6h8m4 0h6M3 12h3m4 0h11M3 18h12m4 0h2 M11 4h4v4h-4z M6 10h4v4H6z M15 16h4v4h-4z','M3 5h18v14H3z M9 9l6 3-6 3z','M4 12h16M12 4v16','M4 5h16M4 12h16M4 19h16','M12 2l10 5-10 5L2 7z M2 12l10 5 10-5 M2 17l10 5 10-5'];
 const icon=i=>`<svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="${ico[i]}"/></svg>`,title=['资金总览','订单入池','资金调拨','客户策略','活动与核销','资金流水','经营分析','OA 记录','计提与结转'];
-let S,b=0,page=9,role=0,msg='',q='',fil='',saved=true,rid=0,ctx,act,scenes=['陈列费用核销','上级专项补差','退货后待补资','空白业务试用','二期订单联动'];
+let S,b=0,page=9,role=0,msg='',q='',fil='',saved=true,rid=0,ctx,act,scenes=['陈列费用核销','上级专项补差','退货后待补资','空白业务试用','二期订单联动','全页模拟数据'];
 const pk=()=>1+3*b, poolname=i=>!i?'公司统筹池':names[Math.floor((i-1)/3)]+['中心',' · 华东大区',' · 江苏省区'][(i-1)%3],sec=()=>S.sections[b],P=()=>S.pools[pk()+2],cur=()=>customers[b];
-const key='tgx-phase-two-20261215-02';
+const oldKey='tgx-phase-two-20261215-02',key='tgx-phase-two-20261215-full-01'
+function previousSession(){
+ try{let v=JSON.parse(localStorage.getItem(oldKey));return v?.sections?.length===4&&v.sections.every(t=>t.auto)?v:null}catch{return null}
+}
 const local=()=>{try{localStorage.setItem(key,JSON.stringify(S))}catch{saved=false}}
 const chk=(ok,why)=>{if(!ok)throw Error(why)},newid=t=>t+'-'+String(++S.serial).padStart(4,'0');
 function pool(a){return {a,w:0,l:0,u:0,initial:a}}
@@ -59,7 +62,7 @@ function seed(k=0){
  S={k,serial:1000,pools:[pool(60000000)],sections:[],logs:[]}
  for(b=0;b<4;b++){
   let v={orders:[],req:[],acts:[],plans:[],projects:[],weights:[10,20,20,50],rates:[5,4],ver:1,limit:1500000};
-  S.sections.push(v);let opening=[2770000,4700000,2360000,5800000][b];if(!b)opening=[2770000,1200000,500000,3000000,6000000][k]
+  S.sections.push(v);let opening=[2770000,4700000,2360000,5800000][b];if(!b)opening=[2770000,1200000,500000,3000000,6000000][k];if(k===5){opening=[6000000,4700000,4200000,5800000][b];v.rates=[4.5,3.8]}
   S.pools.push(pool(12000000-b*1100000),pool(8000000-b*830000),pool(opening));
   if(k==0&&!b){
    order(6000000,5,'柠檬无骨鸡爪 200g');order(4000000,4,'香辣无骨鸡爪 500g')
@@ -67,12 +70,12 @@ function seed(k=0){
    apply('活动申请',{name:'南京商超 · 12 月陈列',type:0,m:480000,total:800000,pct:60,plan:v.plans[0].id})
   }else if(k==2&&!b){
    order(20000000,5,'柠檬无骨鸡爪 200g');apply('策略开通',{name:'试吃推广支持',type:3,m:800000})
-  }else if(b>0&&k!==3&&k!==4){
+  }else if(b>0&&k!==3&&k<4){
    order((12-b)*1000000,5,'柠檬无骨鸡爪 200g')
    let g=apply('策略开通',{name:['','餐饮试样支持','社群新品投放','年末门店进场'][b],type:[0,4,2,1][b],m:(b+3)*100000});callback(g,'通过')
   }
  }
- b=0;page=k===4?9:0;role=0;q=fil='';msg='';local()
+ b=0;page=k>=4?9:0;role=0;q=fil='';msg='';
 }
 
 
@@ -187,7 +190,7 @@ function checkAll(){
  chk(tally===0,'公司合计差异 '+money(tally)+' 元，操作已回滚。')
  for(let v of S.sections)for(let g of v.plans)chk(g.used>=0&&g.hold>=0&&available(g)>=0,'策略余额异常，本次操作未记账。')
 }
-try{S=JSON.parse(localStorage.getItem(key));if(!S)seed(4)}catch{seed(4)}
+try{S=JSON.parse(localStorage.getItem(key));if(!S)seed(5)}catch{seed(5)}
 const btn=(text,action,cl='',id='')=>`<button type="button" class="${cl}" data-a="${action}" data-id="${esc(id)}">${text}</button>`,go=(i,label='查看全部 →')=>btn(label,'go','link',i),tag=(s,c='')=>`<span class="tag ${c}">${esc(s)}</span>`;
 const pairs=a=>'<div class="pairs">'+a.map(([k,v])=>'<span>'+k+'</span><b>'+esc(v)+'</b>').join('')+'</div>',tip=(t,g='')=>'<div class="tip '+g+'">'+t+'</div>',empty=t=>'<div class="empty">'+t+'</div>';
 const table=(cols,rows,blank='暂无记录。')=>rows.length?`<div class="scroll" tabindex="0"><table><thead><tr>${cols.split('|').map(s=>'<th class="'+(s.startsWith('#')?'n':'')+'">'+s.replace(/^#/,'')+'</th>').join('')}</tr></thead><tbody>${rows.map(r=>'<tr>'+r.map((v,i)=>'<td data-col="'+esc(cols.split('|')[i].replace(/^#/,''))+'" class="'+(cols.split('|')[i].startsWith('#')?'n money':'')+'">'+v+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`:empty(blank);
@@ -206,7 +209,7 @@ function listActs(rs){
 function listPlans(gs){
  return table('客户策略|#获批额度|#活动占用|#实际消耗|#可再申请|状态|操作',gs.map(g=>[info(g.name,types[g.type]+' · '+g.id,3),money(g.cap),money(g.hold),money(g.used),money(g.closed?0:available(g)),tag(g.closed?'已结清':available(g)?'生效中':'额度耗尽',g.closed?'g':available(g)?'':'r'),btn('查看','plan','link',g.id)]),'尚未开通策略。选择上方「开通策略」开始。')
 }
-function logs(list){return table('记录 / 单号|组织及事项|#普通可用变化|#变动后可用|#预占变化|#锁定变化|#已用变化|操作',list.map(r=>[info('L'+r.no,r.id),info(r.op,poolname(r.i)),...[r.d,r.after,r.w,r.l,r.u].map((x,i)=>`<span class="${i===1?'':x>0?'positive':x<0?'negative':''}">${x>0&&i!==1?'+':''}${money(x)}</span>`),btn('明细','log','link',r.no)]),'没有符合条件的流水。')}
+function logs(list){return table('记录 / 单号|组织及事项|#普通可用变化|#变动后可用|#预占变化|#锁定变化|#已用变化|操作',list.map(r=>[info('L'+r.no,r.id),info(r.op,r.note.includes('子项预留变化')?r.note.split(' · ').slice(1).join(' · '):poolname(r.i)),...[r.d,r.after,r.w,r.l,r.u].map((x,i)=>`<span class="${i===1?'':x>0?'positive':x<0?'negative':''}">${x>0&&i!==1?'+':''}${money(x)}</span>`),btn('明细','log','link',r.no)]),'没有符合条件的流水。')}
 function mylogs(){return S.logs.filter(l=>[pk(),pk()+1,pk()+2,...(role==2?[0]:[])].includes(l.i)&&(l.i===pk()+2||role==2))}
 function overview(){
  let p=P(),v=sec(),wait=visibleOA().filter(pending),city=role===1,vals=city?[can(),sum(wait,r=>r.kind==='策略开通'?r.m:0),0,0]:[Math.max(0,p.a),p.w,p.l,p.u],tt=sum(vals,x=>x)||1,cc=['#10836c','#ecaa4f','#5386ad','#adbbbd'],z=0;
@@ -224,14 +227,14 @@ function content(){
  const v=sec(),p=P(),city=role===1,mask=role!==2
  const net=sum(v.orders,o=>o.net-o.returned),con=sum(v.orders,o=>o.am)
  if(!page)return overview()
- if(page===1)return kpis([['实际净销售',yuan(net),'不含税 · 元'],['四池总贡献',yuan(con),'退货冲回后'],['江苏省区贡献',yuan(sum(v.orders,o=>o.split[3])),'按原版本分配'],['已退货净额',yuan(sum(v.orders,o=>o.returned)),'原行冲回']])+filters('搜索商品、订单号')+card('发货与售后',table('销售单号|商品行|#发货净额|#累计退货|#计提率|#贡献净额|操作',v.orders.filter(o=>(o.sku+o.id).includes(q)).map(o=>[info(o.id,'版本 V'+o.version),o.sku,yuan(o.net),yuan(o.returned),o.rate+'%',money(o.am),btn('四池明细','order','link',o.id)+(o.parent?go(12,'原订单'):o.net>o.returned?btn('退货','refund','link',o.id):'')])) )+tip('演示按单个发货行录入。订单审核时的计提规则随原行保存，确认退货按原规则冲回。')
+ if(page===1)return kpis([['实际净销售',yuan(net),'不含税 · 元'],['四池总贡献',yuan(con),'退货冲回后'],['江苏省区贡献',yuan(sum(v.orders,o=>o.split[3])),'按原版本分配'],['已退货净额',yuan(sum(v.orders,o=>o.returned)),'原行冲回']])+filters('搜索商品、订单号')+card('发货与售后',table('销售单号|商品行|#发货净额|#累计退货|#计提率|#贡献净额|操作',v.orders.filter(o=>(o.sku+o.id+(o.parent||'')).includes(q)).map(o=>[info(o.id,(o.parent?o.parent+' · ':'')+'V'+o.version),o.sku,yuan(o.net),yuan(o.returned),o.rate+'%',money(o.am),btn('四池明细','order','link',o.id)+(o.parent?btn('原订单','p2order','link',o.parent):o.net>o.returned?btn('退货','refund','link',o.id):'')])) )+tip('演示按单个发货行录入。订单审核时的计提规则随原行保存，确认退货按原规则冲回。')
  if(page===2)return card('出资组织',table('组织|#普通可用|#预占|#锁定未用|#已用|说明',orgs().map((j,i)=>[poolname(j),...['a','w','l','u'].map(k=>mask&&i<3?'按权限隐藏':money(S.pools[j][k])),['公司统筹','板块统筹','区域支援','活动出资'][i]])),role===2?btn('申请公司注资','inject'):'')+card('江苏省区专项',table('用途|来源|#调入金额|#未占用|优先顺序|状态|操作',v.projects.map(z=>[info(z.name,z.id),poolname(z.src),money(z.m),money(z.free),z.first?'专项优先':'自有优先',tag(z.closed?'已结清':z.bound?'已关联':'待使用'),z.closed?'退回 '+money(z.m-z.used):z.bound?btn('查记录','go','link',7):btn('申请活动','fromProject','link',z.id)]),'暂无专项资金。通过「申请调拨」指定项目用途。'))+card('调拨记录',rowsOA(v.req.filter(r=>r.kind==='调拨')))+tip('调拨单需中心及财务审批。获批后请单独提交活动申请。')
  if(page===3)return '<div class="msg"><div><b>'+kits[b]+'</b>　'+rec[b]+'</div>'+btn('组合开通','combo')+'</div>'+card(cur()+' · '+names[b],listPlans(v.plans),go(4,'查看活动 →'))+`<div class="ct"><h2>策略库 · 一期六类</h2><small>模板本身不占预算</small></div><div class="templates block">${types.map((s,i)=>`<article class="card pad"><div class="split"><h3>${s}</h3>${conflict(i)?tag('已关联','b'):tag('可申请')}</div><small>核验依据　${evidence[i]}</small><div class="row">${v.plans.some(g=>!g.closed&&g.type===i)?btn('查看已开通策略','plan','',v.plans.find(g=>!g.closed&&g.type===i).id):conflict(i)?go(7,'查看在途申请'):btn('选择模板','grant','',i)}</div></article>`).join('')}</div>`+card('更多模板 · 已在二期开放',`<p class="pad muted">${go(10,'打开完整策略库 →')+alltypes.join('　 /　')}</p>`)
  if(page===4)return filters('搜索活动名称、编号')+card('活动执行与结案',listActs(v.acts.filter(a=>(a.name+a.id).includes(q))))+card('活动申请与费用记录',rowsOA(visibleOA().filter(r=>['活动申请','执行审核','费用核销','活动增额'].includes(r.kind)&&(r.name+r.id).includes(q))))+tip('在活动详情填报执行数据。审核通过后可选择多条执行记录合并核销。部分核销保留剩余额度，结案时原路释放。')
  if(page===5)return filters('搜索单号或事项',Array.from(new Set(mylogs().map(l=>l.op))))+card('预算流水 · 元',logs(mylogs().filter(l=>(l.id+l.op+l.note).includes(q)&&(!fil||l.op===fil))))
  if(page===6){
  let used=p.u,ratio=n=>net>0?(n/net*100).toFixed(2)+'%':'—'
- return kpis([['净销售额',yuan(net),'本板块演示省区'],['预算净贡献',yuan(con),'全部分配层级'],['实际营销费用率',ratio(used),'已用 ÷ 净销售'],['预计费用率',ratio(used+p.l),'含锁定未用，不含预占']])+card('单客活动费用去向',table('策略类型|#活动数量|#已核销|#未核销占用|已用占比',types.map((s,i)=>{let a=v.acts.filter(t=>t.type===i),x=sum(a,t=>t.paid),y=sum(a,t=>t.closed?0:t.m-t.paid);return [s,a.length,money(x),money(y),`<div class="bar"><div style="width:${used?x/used*100:0}%"></div></div>${used?(x*100/used).toFixed(1)+'%':'—'}`]})))+tip('上方按当前板块的演示省区汇总。下表仅统计单客活动，批量策略请查「批量开通」。未发生销售时费用率留空。策略内未分给具体活动的额度仅计入预计费用率。未接入真实销量与同期数据。')
+ return kpis([['净销售额',yuan(net),'本板块演示省区'],['预算净贡献',yuan(con),'全部分配层级'],['实际营销费用率',ratio(used),'已用 ÷ 净销售'],['预计费用率',ratio(used+p.l),'含锁定未用，不含预占']])+contributionsView()+card('单客活动费用去向',table('策略类型|#活动数量|#已核销|#未核销占用|已用占比',types.map((s,i)=>{let a=v.acts.filter(t=>t.type===i),x=sum(a,t=>t.paid),y=sum(a,t=>t.closed?0:t.m-t.paid);return [s,a.length,money(x),money(y),`<div class="bar"><div style="width:${used?x/used*100:0}%"></div></div>${used?(x*100/used).toFixed(1)+'%':'—'}`]})))+tip('上方按当前板块的演示省区汇总。两张表分别列出批量策略和单客活动，已用合计与本省区资金账一致。未发生销售时费用率留空。策略内未分给具体活动的额度仅计入预计费用率。未接入真实销量与同期数据。')
  }
  if(page===7)return filters('搜索编号、名称、单据类型',['审批中','退回修改','已通过','已审批，待资金补足','已驳回','已撤回'])+card('泛微 OA 流程记录',rowsOA(visibleOA().filter(r=>(r.name+r.kind+r.id).includes(q)&&(!fil||fil===r.st))))+tip('此处仅模拟泛微 OA 传回的结果。正式系统在泛微 OA 内完成审批，业务端保留流程及资金记录，不重复审批。')
  if(page===8)return card('计提与分配版本　'+tag('V'+v.ver),table('适用 SKU|#计提率|#公司|#中心|#大区|#省区',v.rates.map((r,i)=>[['柠檬无骨鸡爪 200g','香辣无骨鸡爪 500g'][i],r+'%',...v.weights.map(x=>x+'%')])),role===2?btn('申请变更','rule'):'')+card('个人使用上限',`<div class="pad">${pairs([['南京城市经理 · 本演示周期',money(v.limit)+' 元'],['本人剩余上限',money(ownRemaining())+' 元'],['当前可申请',money(Math.max(0,Math.min(p.a,ownRemaining())))+' 元']])}</div>`,btn('调整上限','limit'))+card('年结测算',`<div class="pad"><label>普通可用结转比例　<input id="yp" type="number" min="0" max="100" value="50" aria-label="年度结转比例"> %</label><div id="yy"></div></div>`,tag('试算不记账','b'))
@@ -241,7 +244,7 @@ function render(toTop=true){
  pgs=city?[9,10,11,12,13,...pgs]:[9,10,11,12,13,14,...pgs];if(!pgs.includes(page))page=0
  let wait=visibleOA().filter(pending).length
  $('side').innerHTML=`<div class="logo"><div class="lg">${icon(12)}</div><div><b>脱骨侠</b><small>经销商营销工作台</small></div></div>${pgs.map(i=>([0,3,5,9].includes(i)?'<div class="navcat">'+({9:'二期 · 营销自动化',0:'资金管理',3:'单客活动',5:'记录与分析'})[i]+'</div>':'')+`<button type="button" data-a="go" data-id="${i}" ${page===i?'aria-current="page"':''}>${icon(i>=9?i+4:i)}${title[i]}${i===7&&wait?'<span>'+wait+'</span>':''}</button>`).join('')}<div class="end">${btn(icon(9)+'演练场景','scene')}<div>本地演示 · 无真实审批<br>${esc(scenes[S.k])}</div></div>`
- $('bar').innerHTML=`<button type="button" class="mobile" aria-label="展开菜单" data-a="menu">${icon(11)}</button><div class="crumb">费用管理　/ <b>${title[page]}</b></div><div class="right"><span class="demo">模拟数据</span><select id="sector" aria-label="板块">${opt(names.map(n=>n+'板块'),b)}</select><select id="role" aria-label="演示角色">${opt(['省区经理','城市经理','财务视角'],role)}</select>${btn(icon(9)+'演练','scene','')}</div>`
+ $('bar').innerHTML=`<button type="button" class="mobile" aria-label="展开菜单" data-a="menu">${icon(11)}</button><div class="crumb">费用管理　/ <b>${title[page]}</b></div><div class="right"><span class="demo">${S.k===5?'全页模拟数据':'模拟数据'}</span><select id="sector" aria-label="板块">${opt(names.map(n=>n+'板块'),b)}</select><select id="role" aria-label="演示角色">${opt(['省区经理','城市经理','财务视角'],role)}</select>${btn(icon(9)+'演练','scene','')}</div>`
  let add=[['grant','开通策略'],['ship','模拟发货'],['transfer','申请调拨'],['grant','开通策略'],['newAct','申请活动'],['download','导出流水'],[],[],[]][page]
  $('main').innerHTML=`<div class="head split"><div><h1>${title[page]}</h1><p class="desc">${names[b]}中心　/　华东大区　/　江苏省区　 ·　${isAuto()?'批量客户（演示）':esc(cur())+'（示例）'}</p></div><div class="row">${page===0?btn('申请活动','newAct'):''}${page===9?tools2():page===11?btn(icon(10)+'批量开通','p2grant','primary'):page===12?btn('新建订单','go','primary',9):page===10?go(11,'查看批次 →'):page===14?go(13,'去奖励结算 →'):''}${add?.length?btn((page===5?'':icon(10))+add[1],add[0],'primary'):''}</div></div>${msg?'<div class="msg" role="status">'+esc(msg)+btn('关闭','dismiss','link')+'</div>':''}${saved?'':tip('当前浏览器无法保存本地数据，关闭页面后将丢失演示状态。','gold')}${content()}<small>脱骨侠　 /　 二期评审原型 V2.0　 ·　 模拟单据保存在当前浏览器</small>`
  if(page===9)paintQuote();if($('filter'))$('filter').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target);q=f.get('query').trim();fil=f.get('sel')||'';render(false)}
@@ -283,7 +286,7 @@ function openOA(id){
  if(r.phase){
   if(r.t)rows.push(['模板及版本',r.t.name+' V'+r.t.ver],['条款',templateInfo(r.t)])
   if(r.clients)rows.push(['适用客户',r.clients.map(c=>people()[c]).join('、')],['预算方式',modeText[r.mode]],['期间',r.start+' 至 '+r.end])
-  if(r.gid)rows.push(['批次',r.gid])
+  if(r.gid)rows.push(['批次',r.gid]);if(r.cut)rows.push(['周期截止日',r.cut]);if(r.cid)rows.push(['原活动单',r.cid])
   if(r.c!==undefined)rows.push(['经销商',people()[r.c]])
   if(r.m)rows.push(['本次金额',money(r.m)+' 元'])
  }else if(r.kind!=='规则变更')rows.push(['本单金额',money(r.m)+' 元'])
@@ -335,8 +338,11 @@ function handle(action,id){
  if(action==='go'){ $('dialog').close();return nav(id) }
  if(action==='clear') {q=fil='';return render(false)}
  if(action==='dismiss'){msg='';return render(false)}
- if(action==='scene')return modal('选择演练场景',tip('切换场景将重置本地演示记录，所有金额均为示例。','gold')+scenes.map((s,i)=>`<button type="button" class="scene" data-a="selectScene" data-id="${i}">0${i+1}　${s}<small>${['10,000 元策略已锁定。模拟通过活动，填报 7,000 元，核销后结案。','自有 12,000 元。申请 8,000 元专项调拨，再发起 20,000 元活动。','审批中预占 8,000 元。先将订单全退，再模拟审批通过，补拨 3,000 元。','每个板块仅预置期初普通余额，从发货或开通策略开始。','每板块 3 家经销商。试算满减、买赠并发货，结算后退货。'][i]}</small></button>`).join('')+tip('模拟数据仅存于当前浏览器。切换演示角色用于查看权限差异，不具备生产身份鉴别能力。'))
- if(action==='selectScene')return modal('重置本地演示？',tip('切换至「'+scenes[+id]+'」将替换当前演示进度。','gold'),()=>{seed(+id);initAuto();quoteDraft=null;return '已切换到「'+scenes[+id]+'」。'+['进入待处理流程，模拟活动申请通过。','请先申请专项调拨 8,000 元。','先在订单入池中退货 200,000 元，再回传审批通过。','请切换板块试用。','已准备四个板块的专属案例。休食可试满减、买赠和达量奖励。'][+id]},'确认切换')
+ if(action==='scene')return modal('选择演练场景',tip('切换场景将重置本地演示记录，所有金额均为示例。','gold')+[5,4,3,0,1,2].map((i,pos)=>`<button type="button" class="scene" data-a="selectScene" data-id="${i}">0${pos+1}　${scenes[i]}${S.k===i?" · 当前":""}<small>${['10,000 元策略已锁定。模拟通过活动，填报 7,000 元，核销后结案。','自有 12,000 元。申请 8,000 元专项调拨，再发起 20,000 元活动。','审批中预占 8,000 元。先将订单全退，再模拟审批通过，补拨 3,000 元。','每个板块仅预置期初普通余额，从发货或开通策略开始。','每板块 3 家经销商。试算满减、买赠并发货，结算后退货。','四个板块各有订单、待审事项、活动、调拨、收付及退货记录，可继续操作。'][i]}</small></button>`).join('')+ (previousSession()?btn('载入更新前的二期进度','loadPrior','link'):'')+tip('模拟数据仅存于当前浏览器。切换演示角色用于查看权限差异，不具备生产身份鉴别能力。'))
+ if(action==='loadPrior')return modal('载入更新前的记录？',tip('用此浏览器内的旧版进度替换当前演练记录，旧版记录仍保留。','gold'),()=>{
+  const old=previousSession();chk(old,'找不到可载入的历史进度。');S=old;b=role=0;page=9;quoteDraft=null;filter2='全部';return '已载入更新前的演练进度。'
+ },'确认载入')
+ if(action==='selectScene')return modal('重置本地演示？',tip('切换至「'+scenes[+id]+'」将替换当前演示进度。','gold'),()=>{seed(+id);initAuto();quoteDraft=null;filter2='全部';return '已切换到「'+scenes[+id]+'」。'+['进入待处理流程，模拟活动申请通过。','请先申请专项调拨 8,000 元。','先在订单入池中退货 200,000 元，再回传审批通过。','请切换板块试用。','已准备四个板块的专属案例。休食可试满减、买赠和达量奖励。','四个板块已载入模拟业务，可查看记录或继续操作。'][+id]},'确认切换')
  if(action==='oa')return openOA(id)
  if(['通过','退回','补交','撤回','驳回'].includes(action))return run(()=>{
   let r=v.req.find(x=>x.id===id);callback(r,action)
@@ -411,7 +417,7 @@ function handle(action,id){
   },'确认模拟发货')
   let f=$('frm').elements;($('frm').oninput=()=>{let rate=v.rates[f.sku.value],z=Math.round(cents(f.net.value)*rate/100);$('preview').innerHTML=pairs([['计提率 · V'+v.ver,rate+'%'],['总贡献',money(z)],...parts(z,v.weights).map((x,i)=>[poolname(orgs()[i]),money(x)])])})();return
  }
- if(action==='order')return modal(id+' · 四池贡献',pairs([['商品',o.sku],['规则版本','V'+o.version],['原发货',money(o.net)],['净贡献',money(o.am)],...o.split.map((x,i)=>[poolname(orgs()[i])+' '+o.weights[i]+'%',money(x)])])+tip('计提与冲回均按原订单审核时的组织和费率计算。'))
+ if(action==='order')return modal(id+' · 四池贡献',pairs([['商品',o.sku],...(o.parent?[['原订单',o.parent],['经销商',people()[o.c]],['发货日',o.date]]:[]),['规则版本','V'+o.version],['原发货',money(o.net)],['累计退货',money(o.returned)],['净贡献',money(o.am)],...o.split.map((x,i)=>[poolname(orgs()[i])+' '+o.weights[i]+'%',money(x)])])+tip('计提与冲回均按原订单审核时的组织和费率计算。'))
  if(action==='refund')return modal('模拟退货 · '+id,num('本次退货商品净额（元）','amt',(o.net-o.returned)/100)+tip('沿用原规则 V'+o.version+'。冲回可导致负可用，已批准承诺保留。','gold'),d=>{refund(id,cents(d.amt));return '冲回完成。'+(p.a<0?'资金缺口 '+money(-p.a)+' 元。':'可查看四池净贡献。')},'确认模拟退货')
  if(action==='inject'||action==='limit')return modal(action==='inject'?'申请公司注资':'个人上限调整',num('金额（元）','m',action==='limit'?v.limit/100:10000),d=>submitted(apply(action==='inject'?'注资':'个人上限',{m:cents(d.m),name:action==='inject'?'公司新增营销预算':'南京城市经理本期上限'})))
  if(action==='rule'){
@@ -454,7 +460,7 @@ function initAuto(){
  S.sections.forEach((v,j)=>{
    b=j;if(v.auto)return
    v.auto={templates:JSON.parse(JSON.stringify(catalog)),grants:[],sales:[],due:[],debts:[],cases:[],payments:[],ev:[],ceiling:250000}
-   if(S.k!==4)return
+   if(S.k<4)return
    const cfg=[
      [[2,4000],[3,2000],[9,6000]],
      [[4,3000],[20,3000],[11,6000]],
@@ -462,8 +468,9 @@ function initAuto(){
      [[1,3000],[19,2000],[10,2000]]
    ][j]
    cfg.forEach(([n,amt])=>{const t={...aut().templates[n]};const mode=[2,2,0,1][j];let r=batch(t,[0,1,2],mode,amt*100,amt*100,Array(3).fill(amt*100),n===11?'2026-11-01':'2026-12-01','2026-12-31',t.name+(n===11?' · 11 至 12 月':' · 12 月')); callback(r,'通过')})
+   if(S.k===5)exampleBook()
  })
- b=old;local()
+ b=old;checkAll();local()
 }
 function guard(v,msg){chk(Number.isSafeInteger(v)&&v>=0,msg)}
 function statecheck(){
@@ -740,6 +747,121 @@ function templateInfo(t){
 }
 const twoPages=['订单试算','策略库','批量开通','订单履约','奖励结算','清偿与追回']
 const t2icon=[1,12,3,4,5,2]
+
+// “全页模拟数据”通过正式的原型业务动作生成，所有二级页面读取同一份账。
+function contributionsView(){
+ const grants=aut().grants
+ if(!grants.length)return ''
+ return card('批量策略费用去向',table('执行方式|#批次|#已覆盖客户|#履约预留|#净投入',u2.map((name,j)=>{
+  const gs=grants.filter(g=>g.t.cat===j)
+  return [name,gs.length,new Set(gs.flatMap(g=>g.clients)).size+' 户',money(sum(gs,g=>g.hold)),money(sum(gs,g=>g.used))]
+ })),go(11,'查看批次 →'))
+}
+function appliedNote(t){
+ const gs=aut().grants.filter(g=>g.t.n===t.n&&!g.closed)
+ if(!gs.length)return ''
+ const n=new Set(gs.flatMap(g=>g.clients)).size
+ return '<div class="applied">'+gs.length+' 个未结批次 · 覆盖 '+n+' 户'+(role===1?'':' · 已用 ¥ '+yuan(sum(gs,g=>g.used)))+'</div>'
+}
+function exampleBook(){
+ const v=sec(),x=aut(),label=names[b],code=['XS','CY','SY','DK'][b]
+ const done=r=>{callback(r,'通过');return r}
+ const oa=(kind,d)=>done(apply(kind,d))
+ const move=(src,name,m,spec=1)=>oa('调拨',{src,name,m,spec,first:spec})
+ const reg=(n,clients,mode,m,per,name,nov=false)=>{
+  const r=batch(x.templates[n],clients,mode,m*100,per*100,Array(3).fill(per*100),
+   nov?'2026-11-01':'2026-12-01',nov?'2026-11-30':'2026-12-31',name)
+  return chan(done(r).id)
+ }
+ const sample=(c,date,q0,q1=0)=>place2({client:c,date,q0,q1,pr0:500,pr1:600,freight:0,max:2500,team:b===2})
+ const deliver=o=>ship2(o,[0,1].map(n=>o.rows.find(l=>l.n===n)?.q||0),o.date)
+ const route=['连锁门店','餐饮门店','社群团长','重点商超'][b]
+ const batchName=['冬季端架陈列','冬季菜单上新','团长推荐新经销商','核心门店端架'][b]
+ const initialRule=oa('个人上限',{name:'南京城市经理 · 四季度授权',m:[15000,14000,12000,18000][b]*100})
+ initialRule.hist.push('南京城市经理 · 本期上限生效')
+ move(pk()+1,label+'旺季备货支持',(5000+1000*b)*100,0)
+ const prior=reg(9,[0,1],0,2400,2400,label+' · 11 月达量奖',true)
+ reg(3,[1],1,600,600,route+' · 11 月买赠',true)
+ const prev=sample(1,'2026-11-12',[40,50,60,80][b])
+ deliver(prev)
+ deliver(sample(0,'2026-11-20',32+4*b,10))
+ const earned=done(settle2(prior,1,'2026-11-30'))
+ const paid=x.due.find(d=>d.id===earned.id)
+ pay2(paid,paid.amount,code+'-1130-01','经销商上账')
+ // 按原发货行退货，演示不同板块的部分追回和未退库赠品。
+ return2(prev,prev.batches[0].items[0],[20,20,30,40][b])
+ pay2(x.debts.find(d=>d.origin===paid.id),[80,125,150,200][b]*100,code+'-1202-02','货款抵扣确认',true)
+ // 让历史销售行仍能追溯原计提版本。十二月采用新的版本。
+ oa('规则变更',{m:1,name:'12 月鸡爪制品计提规则',wt:[10,20,20,50],rate:[5,4]})
+ const field=[19,20,21,19][b]
+ if(!x.grants.some(g=>g.t.n===field))reg(field,[0,1,2],2,6500,3000,batchName+' · 12 月')
+ if(b===2)reg(9,[0,1,2],2,4500,2000,'社群采购达量 · 12 月')
+ const active=x.grants.find(g=>g.t.n===field)
+ function fieldCase(c,place,amount,verified,status){
+  const name=batchName+' · '+place,proof=code+'-HD-'+(x.cases.length+1),m=amount*100
+  const r=oa2('执行申报',{name,gid:active.id,c,proof,full:m,pct:100,m,units:0})
+  change2(active,c,m,0,r.id,'批次活动预留');done(r)
+  const z=x.cases[0]
+  if(status==='待执行')return
+  z.st='核销中'
+  const check=oa2('执行核销',{name,gid:active.id,c,cid:z.id,m:verified*100,proof:proof+'-HX'})
+  if(status==='核销中')return
+  done(check)
+  const due=x.due.find(d=>d.id===check.id)
+  if(c===0)pay2(due,[300,480,180,550][b]*100,code+'-1208-03',['对公付款','账扣','第三方支付','货款抵扣'][b])
+ }
+ fieldCase(0,'南京鼓楼',900,[780,860,640,850][b],'已结案')
+ fieldCase(1,'苏州园区',750,[660,720,530,710][b],'已结案')
+ fieldCase(2,'无锡滨湖',680,620,'核销中')
+ fieldCase(0,'南京江宁',[820,560,730,900][b],0,'待执行')
+ // 每个板块均有可核销、部分执行、已用尽和已结案的单客示例。
+ const typeA=[0,3,2,1][b],typeB=[2,4,3,0][b]
+ const startPlan=(type,name,m)=>{oa('策略开通',{name,type,m,term:'2026 年 12 月'});return v.plans[0]}
+ const act=(type,name,total,pct,g,z)=>{
+  const r=oa('活动申请',{type,name,total,pct,m:Math.round(total*pct/100),plan:g?.id,proj:z?.id,
+    cost:type===4?5000:0,qty:type===4?total/5000:0})
+  return activity(r.id)
+ }
+ const execLine=(a,total,detail,charge)=>{
+  const proof=code+'-ZX-'+(S.serial+1),m=Math.round(total*a.pct/100)
+  const r=oa('执行审核',{aid:a.id,name:a.name,total,m,proof,detail,file:proof+'-模拟凭证.pdf'})
+  if(charge)oa('费用核销',{name:a.name,aid:a.id,refs:[r.id],total,m,adjust:0,reason:''})
+ }
+ let paidOut=startPlan(typeB,['香辣新品首发','试样领用支持','社区试吃周','华东陈列支持'][b],150000)
+ let finished=act(typeB,['河西门店上新','江宁餐饮试样','老城社区试吃','区域样板店陈列'][b],150000,100,paidOut)
+ execLine(finished,150000,['新品首批门店验收','实际领用 30 件','三场试吃记录','门店货架验收'][b],true)
+ closeAct(finished)
+ role=1
+ const live=startPlan(typeA,route+' · '+types[typeA],600000)
+ const task=act(typeA,['春节档前置陈列','香辣鸡爪试吃会','社群新品体验','苏南连锁进场'][b],500000,60,live)
+ execLine(task,180000,['首批 6 家门店陈列','首场试吃验收','第一批团长签收','第一批门店进场凭证'][b],true)
+ execLine(task,160000,['第二批 5 家门店照片','第二场试吃验收','第二批投放清单','第二批门店进场凭证'][b],false)
+ role=0
+ const complete=project(move(pk()+1,route+'秋季联展',250000).id)
+ const before=act(5,complete.name,220000,100,null,complete)
+ execLine(before,195000,'展位验收与现场执行清单',true);closeAct(before)
+ const linked=project(move(pk(),route+'渠道交流会',360000).id)
+ const ongoing=act(5,linked.name,320000,100,null,linked)
+ execLine(ongoing,120000,'场地布置及物料验收',true)
+ move(0,route+'新春联合推广',400000)
+ const first=sample(0,'2026-12-04',[24,12,32,28][b],[6,15,0,0][b])
+ deliver(first)
+ deliver(sample(1,'2026-12-06',[44,18,28,130][b],[0,12,4,2][b]))
+ const voided=sample(1,'2026-12-08',20,2);cancel2(voided)
+ const sent=sample(1,'2026-12-10',[24,20,30,36][b],[8,16,6,12][b])
+ ship2(sent,[12,4],'2026-12-11')
+ sample(1,'2026-12-14',[22,12,26,32][b],[4,10,2,5][b])
+ // 模拟在途、已拒和退回修改，OA 内可以继续处理。
+ const reject=apply('调拨',{src:pk()+1,name:route+'临时加场',spec:0,first:0,m:180000})
+ callback(reject,'驳回');reject.hist.push('与已批渠道交流会范围重叠')
+ const returned=apply('策略开通',{name:route+'临时支持',type:5,m:220000,term:'2027 年 1 月'})
+ callback(returned,'退回');returned.hist.push('请核对新增场次及预计承担额')
+ apply('调拨',{src:pk(),name:route+'元旦增量备货',spec:0,first:0,m:300000})
+ apply('批次增额',{name:active.name,gid:active.id,c:0,m:100000,raise:1,phase:2})
+ settle2(prior,0,'2026-11-30')
+}
+
+
 function inject2(){
  title.push(...twoPages);ico.splice(13,0,...t2icon.map(i=>ico[i]))
  initAuto();checkAll()
@@ -758,8 +880,8 @@ function secondView(){
  const x=aut(),city=role===1
  if(city&&page===11)return card('授权客户与策略',table('策略|经销商|截止日|#本户可用 / 元|操作',x.grants.filter(g=>!g.closed).flatMap(g=>g.clients.map(c=>[info(g.t.name,g.id),people()[c],g.end,[3,17].includes(g.t.n)?'提交时校验':money(customerLeft(g,c)),g.t.cat===2?btn('登记活动','p2case','link',g.id):g.t.cat===1?btn('奖励试算','p2settle','link',g.id+'_'+c):go(9,'下单试算')])), '暂无已开策略。'))+bar2('仅展示演示授权内的三家客户。共享额度不可累加，实际以提交校验为准。')
  if(page===9){
-  let d=quoteDraft?.b===b?quoteDraft:{q0:S.k===4?[40,12,20,140][b]:40,q1:S.k===4&&b===1?10:0,pr0:500,pr1:600,client:0,team:S.k===4&&b===2,freight:0,max:2500,date:DAY}
-  return `<div class="oms"><section class="card"><div class="ct"><h2>订单商品</h2>${tag(S.k===4?['休食 · 满减与买赠','餐饮 · 组合采购','私域 · 社群团购','大客 · 进货折扣'][b]:'试算不占款','b')}</div><form id="quote"><div class="entry">${two(pickCustomer(d.client),dfield('订单审核日','date',d.date))}
+  let d=quoteDraft?.b===b?quoteDraft:{q0:S.k>=4?[40,12,20,140][b]:40,q1:S.k>=4&&b===1?10:0,pr0:500,pr1:600,client:0,team:S.k>=4&&b===2,freight:0,max:2500,date:DAY}
+  return `<div class="oms"><section class="card"><div class="ct"><h2>订单商品</h2>${tag(S.k>=4?['休食 · 满减与买赠','餐饮 · 组合采购','私域 · 社群团购','大客 · 进货折扣'][b]:'试算不占款','b')}</div><form id="quote"><div class="entry">${two(pickCustomer(d.client),dfield('订单审核日','date',d.date))}
   <div class="skulist">${PRODUCTS.map((sku,i)=>`<div class="sku"><div class="skuname"><i class="box2 b${i}">${icon(1)}</i><div><b>${sku}</b><small>TGX-${i?'B05':'A02'} · 整箱</small></div></div>${value2('pr'+i,'单价 / 元',d['pr'+i],.01,.01)}${value2('q'+i,'数量 / 箱',d['q'+i])}</div>`).join('')}</div>
   ${two(value2('freight','另收运费 / 元',d.freight,0,.01),value2('max','本单价格优惠上限 / 元',d.max,0,.01,x.ceiling/100))}
   <label class="check"><input type="checkbox" name="team" ${d.team?'checked':''}> 本次为社群团购订单</label><small>单价与销售金额均为折前不含税口径。确认后的优惠从商品金额中扣除。</small>
@@ -769,7 +891,7 @@ function secondView(){
  if(page===10){
  let list=x.templates.filter(t=>(filter2==='全部'||u2[t.cat]===filter2)&&(t.name+t.rule).includes(q))
  return `<div class="split block"><div class="switches">${['全部',...u2].map((k,i)=>btn(k+' '+[22,9,4,9][i],'p2filter',k===filter2?'primary':'',k)).join('')}</div><form id="filter" class="row"><input name="query" aria-label="查找策略" value="${esc(q)}" placeholder="查找模板或核验方式"><button>查找</button>${btn('清空','p2clear','link')}</form></div>
- <div class="templates block">${list.map(t=>`<article class="card pad"><div class="split">${tag(u2[t.cat],['','b','y'][t.cat])}<small>V${t.ver}　·　${t.enabled?'已发布':'停用'}</small></div><h2>${t.name}</h2><small>${esc(templateInfo(t))}</small><div class="row">${t.enabled?btn('开通','p2grant','',t.n):''}${city?'':btn('配置版本','p2config','link',t.n)}</div></article>`).join('')||empty('没有匹配模板，请清空搜索条件。')}</div>`+bar2('按当前板块维护。新版本通过 OA 后，只用于此后新开通的批次。')
+ <div class="templates block">${list.map(t=>`<article class="card pad"><div class="split">${tag(u2[t.cat],['','b','y'][t.cat])}<small>V${t.ver}　·　${t.enabled?'已发布':'停用'}</small></div><h2>${t.name}</h2><small>${esc(templateInfo(t))}</small>${appliedNote(t)}<div class="row">${t.enabled?btn('开通','p2grant','',t.n):''}${city?'':btn('配置版本','p2config','link',t.n)}</div></article>`).join('')||empty('没有匹配模板，请清空搜索条件。')}</div>`+bar2('按当前板块维护。新版本通过 OA 后，只用于此后新开通的批次。')
  }
  if(page===11){
  return kpis([['批次数',x.grants.filter(g=>!g.closed).length,'已生效未结清'],['策略剩余',yuan(sum(x.grants,g=>g.closed?0:batchLeft(g))),'不含一期单客策略'],['履约预留',yuan(sum(x.grants,g=>g.hold)),'已锁定额度内'],['净投入',yuan(sum(x.grants,g=>g.used)),'不重复统计清偿']])+card('客户批次',table('方案 / 版本|客户范围|资金模式|#总额|#预留|#净投入|#剩余|操作',x.grants.map(g=>[info(g.name,g.id+' · '+g.t.name+' V'+g.t.ver),g.clients.length+' 户',modeText[g.mode],yuan(g.total),yuan(g.hold),yuan(g.used),g.closed?'已结清':money(batchLeft(g)),btn('查看批次','p2batch','link',g.id)]),'尚无获批批次。选择「批量开通」申请客户额度。'),go(10,'查看 22 项策略'))+card('开通、追加与结清',rowsOA(xreq(['批量开通','批次增额','批次结清'])))+bar2('共享模式只预占一次总额，独立模式按勾选客户求和。新发货增加组织预算，不增加批次额度。')
@@ -781,7 +903,7 @@ function secondView(){
  let r=estimate(g,c,g.end)
  return [info(g.t.name,g.id+' · '+algoText[g.t.algo]),people()[c],g.end,g.t.n===12?'凭证核验':yuan(r.basis),g.t.n===12?'待录入':money(r.raw),r.has?'审批中':g.t.n===12?'—':money(r.request),btn('结算试算','p2settle','link',g.id+'_'+c)]
  })),'请先开通周期奖励策略。'),btn('开通周期奖励','p2grant','',9))+bar2('列表展示有效期最后一个周期的预测，其他周期可在结算试算中选择。动销奖励需提供核验净额。')+
- card('执行类活动',table('执行事项|经销商|#预留上限|#已确认|状态|操作',x.cases.map(z=>[info(z.name,z.id),people()[z.c],money(z.m),money(z.paid),tag(z.st),z.st==='待执行'?btn('执行核销','p2reimburse','link',z.id):btn('记录','go','link',7)]),'可在批次详情中用执行类额度登记活动。'),btn('登记活动','p2case'))+card('待处理审批',rowsOA(xreq(['周期结算','执行申报','执行核销']).filter(pending)))
+ card('执行类活动',table('执行事项|经销商|#预留上限|#已确认|状态|操作',x.cases.map(z=>[info(z.name,z.id),people()[z.c],money(z.m),money(z.paid),tag(z.st),z.st==='待执行'?btn('执行核销','p2reimburse','link',z.id):btn('核销记录','oa','link',sec().req.find(a=>a.cid===z.id)?.id||z.id)]),'可在批次详情中用执行类额度登记活动。'),btn('登记活动','p2case'))+card('待处理审批',rowsOA(xreq(['周期结算','执行申报','执行核销']).filter(pending)))
  }
  if(page===14)return kpis([['待清偿',yuan(sum(x.due,d=>d.amount-d.paid)),'核准未付'],['累计清偿',yuan(sum(x.due,d=>d.paid)),'清偿不扣池'],['待追回',yuan(sum(x.debts,d=>d.m-d.got)),'含实物成本'],['已追回',yuan(sum(x.debts,d=>d.got)),'已按原路恢复']])+card('费用清偿',table('来源|客户|#有效结算单金额|#已付|#未付|操作',x.due.map(d=>[info(chan(d.gid).t.name,d.id),people()[d.c],money(d.amount),money(d.paid),money(d.amount-d.paid),d.amount>d.paid?(city?'待财务处理':btn('登记清偿','p2pay','link',d.id)):tag(d.amount?'已清偿':'已冲销')]),'周期结算或执行核销通过后，将在此生成待清偿明细。'))+card('追回与退库',table('原单及类型|客户|#应收回|#已收回|#待收回|操作',x.debts.map(d=>[info(d.kind,d.origin),people()[d.c],money(d.m),money(d.got),money(d.m-d.got),d.m===d.got?tag('已结清'):city?'待财务处理':btn(d.unit?'确认退库':'登记追回','p2recover','link',d.id)]),'暂无待追回事项。'))+card('收付回执',table('回执编号|来源|方式|#金额|方向',x.payments.map(p=>[esc(p.ref),p.origin,p.method,money(p.m),p.recv?'收回':'清偿']),'暂无回执。'))
 }

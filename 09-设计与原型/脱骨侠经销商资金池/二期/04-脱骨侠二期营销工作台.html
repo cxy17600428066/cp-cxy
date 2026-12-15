@@ -22,7 +22,56 @@ aside{padding:0 14px 12px;width:212px}#wrap{margin-left:212px}aside .logo{paddin
 @media(max-width:560px){.sku{grid-template-columns:1fr 1fr}.skuname{grid-column:1/3}.box2{height:36px}.entry .two{grid-template-columns:1fr 1fr}.entry .two:first-child{grid-template-columns:1fr}.skuname>div{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.ct{gap:8px}main .head{margin-bottom:15px}.billb .pairs>*{padding:6px 0}.switches button{font-size:12px;padding:6px}.tools2{gap:6px}.kpis strong{overflow-wrap:anywhere}.member .check{white-space:normal}}
 
 .hint2{padding:10px 12px;background:#eff6f3;border-radius:8px;color:#3a6158;font-size:13px;line-height:1.65}.billb{gap:14px}#pv2>.tip{margin-top:12px}
-.applied{color:#086657;background:#edf7f3;border-radius:8px;font-size:13px;padding:8px 12px;line-height:1.6;margin:12px 0 0}.scene small{line-height:1.55}</style></head>
+.applied{color:#086657;background:#edf7f3;border-radius:8px;font-size:13px;padding:8px 12px;line-height:1.6;margin:12px 0 0}.scene small{line-height:1.55}
+/* 订单管理 */
+.omPage,.omBody,.omDetail{--pale:#f1f7f5;--rule:#dce7e3;line-height:1.55;overflow-wrap:anywhere}
+.omFilters{padding:16px 20px}.omFilters form{display:grid;grid-template-columns:1fr 1.2fr 1fr 1fr 1fr 1.1fr auto;align-items:end;gap:12px}
+.omFilters label,.omFormGrid>label,.omOptions label,.omLine label,#omEvidence label{display:grid;gap:6px;font-size:13px;font-weight:500;color:#455f59;min-width:0}
+.omFilters input,.omFilters select,.omFormGrid input:not([type=radio]),.omFormGrid select,.omFormGrid textarea,.omOptions input[type=number],.omLine input{width:100%;color:var(--ink);font-size:14px}
+.omFilters button,.omOptions input,.omLine input,.omTabs button{min-height:40px}
+.omFilters .row,.omOptions .row{gap:8px}.omFilters .row button{padding-inline:12px}
+.omTabs,.omStats,.omHeadline,.omFlow,.omDeal,.omBar,.omCases>.split,.omDrafts>div{display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap}
+.omTabs{gap:8px;margin-top:16px;border-top:1px solid var(--line);padding-top:12px}.omTabs button{padding:6px 14px;border-color:transparent;color:#49635e;min-height:36px}.omTabs [aria-pressed=true]{background:#006a59;color:white}
+.omTabs small,.omStats small,.omHeadline>div,.omHold{margin-left:auto}
+.omStats{padding:13px 16px;background:#e4f2ed;border-radius:10px;color:#284f48;margin:16px 0 12px;gap:8px 24px;font-size:13px}.omStats b,.omStats strong{color:#075e4e;font-size:15px}
+.omOrder,.omDrafts{border:1px solid #d5e2dd;border-radius:12px;background:#fff;overflow:hidden;margin-bottom:16px}
+.omGrid{display:grid;grid-template-columns:2.3fr 1fr 1.45fr 1.08fr 1fr .7fr;align-items:stretch}
+.omGrid>div{display:flex;flex-direction:column;justify-content:center;padding:16px 12px;gap:4px;min-width:0;border-left:1px solid #e8eeeb;font-size:13px;align-items:flex-start}
+.omGrid>div:first-child{border:0;padding-left:16px}.omGrid>div:last-child{align-items:center;padding-inline:4px}
+.omLabels{margin-bottom:6px;color:#49635e}.omLabels>div,.omLabels>div:first-child{padding-block:4px;display:block;border:none}.omLabels>div:last-child{text-align:center}
+.omHeadline{background:#edf4f1;padding:8px 16px;gap:6px 20px;font-size:13px;color:#425d57}.omHeadline .link{padding:0;min-height:32px;color:#00594a;font-size:15px}
+.omFlow{border-bottom:1px solid #e0eae5;font-size:12px;color:#526761;background:#f8faf9;padding:12px 16px;gap:6px 12px}
+.omFlow span:not(:last-child):after{content:" →";color:#66887d;margin-left:8px}.omFlow .focusStep,.omFlow strong{color:var(--green)}
+.omProduct,.omChoose{display:flex;gap:10px;align-items:center}.omProduct{width:100%}.omProduct+.omProduct{border-top:1px dashed #dce5e2;padding-top:12px;margin-top:8px}
+.omProduct>div:last-child{margin-left:auto;text-align:right;white-space:nowrap}.omPack{height:40px;width:36px;border-radius:8px;background:#fff1d9;color:#995013;display:grid;place-items:center;flex:none}.omPack.c1{background:#ffebe1;color:#a4441e}
+.omAmount{font-size:17px;color:#994310}.omOrder small,.omLine small,.omReward small,.omCases small{display:block;font-size:12px;line-height:1.65;font-weight:400}
+.omDeal{margin:0 16px;padding:12px 14px;background:#f1f8f5;gap:8px;border-radius:8px;font-size:13px}.omDeal>strong{color:#0c5f50;margin-right:6px}.omDeal .tag:not(.g):not(.b){background:#d8eee5}.omHold{font-weight:600;color:#175948}
+.omFoot{color:var(--sub);font-size:13px;padding:12px 16px}.omDrafts>div{padding:8px 16px;border-bottom:1px solid var(--line)}.omDrafts .link:first-of-type{margin-left:auto}
+.omDetail#dialog{width:min(1380px,94vw);max-width:94vw;max-height:94dvh}.omDetail#dialog form{max-height:93dvh}.omDetail .fields{display:block;padding:0 28px}.omDetail .omDeal{margin:0}
+.omSection{min-width:0;padding:20px 0;border-bottom:1px solid var(--line)}.omSection:last-child{border-bottom:0}.omSection h3{display:flex;align-items:center;gap:10px;margin:0 0 16px;line-height:1.4;font-size:16px;color:#173e37}.omSection h3:before{content:'';width:4px;height:18px;background:#00816a;border-radius:4px}
+.omPairs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px;font-size:13px;margin:14px 0 4px}.omPairs span{color:#526c67;display:inline-block;margin-right:12px}.omPairs b{font-weight:500}.omSection .scroll{border:1px solid var(--rule);border-radius:10px;margin:16px 0}
+.omReward{padding:14px 16px;background:#f0f6fa;border-radius:8px;margin:12px 0 0}.omReward .split{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.omReward .omPairs{margin-top:8px}.omNote{font-size:13px;color:var(--sub);margin:12px 0 0}
+body:has(dialog[open]){overflow:hidden}
+#kaDrawer{width:min(1280px,88vw);height:100dvh;max-width:100vw;max-height:100dvh;border-radius:14px 0 0 14px;margin:0 0 0 auto;overflow:hidden}
+#kaForm{max-height:100%;height:100%;display:flex;flex-direction:column}.omBar,#kaForm>.ct{flex-shrink:0}
+#kaTitle{display:flex;align-items:center;gap:12px}.omBody{overflow:auto;flex:1;min-height:0;padding:20px 28px;scrollbar-gutter:stable}
+.omCases,.omRequirements,#omEvidence{padding:16px 18px;background:#f3f8f6;border:1px solid #cfe3db;border-radius:12px}.omCases>div:last-child{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}.omCases button{display:grid;text-align:left;justify-content:start;padding:12px 16px;gap:4px;color:#165547}
+.omFormGrid{display:grid;gap:16px 24px;grid-template-columns:repeat(2,minmax(0,1fr))}.omWide{grid-column:1/-1}
+.omFormGrid textarea{resize:vertical;min-height:60px}#omHint{padding:12px 14px;font-size:13px;border-radius:8px;background:#f5f7f6;color:#3a5751}
+.omRequirements{margin:16px 0}.omRequirements summary{cursor:pointer;font-weight:600}.omRequirements summary small{display:inline;font-weight:400}.omRequirements[open] summary{margin-bottom:16px}
+.omRadio{border:0;padding:0;margin:0;min-width:0;display:flex;align-items:center;gap:12px;font-size:13px}.omRadio legend{float:left;margin-right:16px;font-weight:500}.omRadio label{min-height:40px;display:flex;gap:6px;align-items:center;cursor:pointer}.omRadio input{min-height:0;margin:0;width:16px;height:16px;accent-color:var(--green)}
+#kaForm [hidden]{display:none!important}#kaForm input[readonly]{background:#f4f7f6}
+.omLine{display:grid;align-items:center;gap:16px;grid-template-columns:2fr 1fr 1fr 1fr 1fr auto;padding:12px 0;border-top:1px solid var(--line);min-width:0}
+.omOptions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;align-items:end;margin:16px 0 8px}.omOptions .check{display:flex;min-height:42px;align-items:center;gap:8px}.omOptions .check input{height:18px;min-height:18px;width:18px;accent-color:var(--green)}
+#omMore{margin-top:8px}.omBar{padding:14px 24px;justify-content:space-between;box-shadow:0 -4px 16px #143d3509;border-top:1px solid var(--line)}
+#omTotal{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:#375b56;font-size:14px}#omTotal strong{font-size:22px;color:#00614f}
+#omError,#omWarning:not(:empty){padding:12px 18px;background:#fff1eb;color:#9a311e}.omDetail .tag,.omBody .tag{white-space:normal}.omDetail td,.omBody td{font-size:13px}
+@media(max-width:1480px){.omFilters form{grid-template-columns:repeat(4,minmax(0,1fr))}.omFilters form>.row{grid-column:span 2}.omGrid{grid-template-columns:2.2fr 1fr 1.42fr 1fr .88fr .75fr}.omPack{width:30px}.omProduct{gap:6px}}
+@media(max-width:1280px){.omLabels{display:none}.omGrid:not(.omLabels){grid-template-columns:1.65fr 1fr 1.25fr}.omGrid>div:nth-child(n+4){border-top:1px solid var(--line);padding:10px 16px;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px}.omGrid>div:last-child{justify-content:center}.omLine{grid-template-columns:1.6fr 1fr 1fr 1fr 1fr auto;gap:10px}}
+@media(max-width:950px){#kaDrawer{width:100vw;border-radius:0}.omPairs{grid-template-columns:repeat(2,minmax(0,1fr))}.omLine{grid-template-columns:1fr 1fr 1fr}.omChoose{grid-column:span 3}.omFilters form{grid-template-columns:repeat(3,minmax(0,1fr))}.omFilters form>.row{grid-column:auto}}
+@media(max-width:740px){.omFilters form,.omOptions{grid-template-columns:repeat(2,minmax(0,1fr))}.omFilters form>.row{grid-column:span 2}.omGrid:not(.omLabels){grid-template-columns:1fr 1fr}.omGrid>div:first-child,.omGrid>div:nth-child(3){grid-column:1/-1}.omGrid>div:nth-child(2){order:2}.omGrid>div:nth-child(4){order:3;display:block}.omGrid>div:nth-child(n+5){order:5;flex-wrap:wrap}.omGrid>div{border:0;border-top:1px solid var(--line);padding:12px;min-width:0}.omGrid>div:nth-child(3){flex-direction:row;gap:10px;align-items:baseline;justify-content:flex-start;flex-wrap:wrap}.omProduct{gap:8px}.omHeadline,.omFlow{gap:6px 12px}.omStats{gap:6px 14px}.omTabs small,.omStats small,.omHold{margin-left:0;width:100%}.omDetail .fields,.omBody{padding:12px 14px}.omCases>div:last-child,.omFormGrid,.omPairs{grid-template-columns:1fr}.omCases button{padding:8px}.omCases{padding:12px}.omBar{padding:10px 12px}.omBar .row{width:100%;justify-content:flex-end}.omBar .row button{padding-inline:10px}.omLine{grid-template-columns:1fr 1fr}.omChoose,.omLine button{grid-column:span 2}.omSection{padding:16px 0}.omBar #omTotal strong{font-size:18px}#kaForm>.ct{padding:12px;gap:6px}#kaTitle .tag{display:none}.omOptions .check{grid-column:span 2}.omRadio legend{margin-right:4px}.omPairs{gap:8px}.omFilters{padding:12px}.omTabs button{padding:6px 8px}.omDetail .actions{flex-wrap:wrap}.omDetail#dialog{max-width:98vw;width:98vw}.omLabels{display:none}}
+
+</style></head>
 <body><a class="skip" href="#main">跳至内容</a><div id="shade"></div><aside id="side" aria-label="主导航"></aside><div id="wrap"><header id="bar"></header><main id="main" tabindex="-1"></main></div><dialog aria-labelledby="mt" id="dialog"></dialog><noscript>请在浏览器启用 JavaScript 后查看业务演示。</noscript>
 <script>
 'use strict';
@@ -31,7 +80,7 @@ const money=n=>((n===0?0:n)/100).toLocaleString('zh-CN',{minimumFractionDigits:2
 const names=['休食','餐饮','私域','大客'],customers=['江苏悦食商贸','南城餐饮供应链','邻里社群优选','汇采连锁商贸'],types=['陈列补贴','进场补贴','新品推广','试吃推广','样品及赠品支持','自定义活动'],evidence=['达标门店清单、门店照片','进场协议与费用凭证','商品清单、投放明细','门店、场次与执行记录','领退用单、成本与数量','费用依据和执行材料'],alltypes=['首单优惠','进货折扣','满额减免','买赠满赠','组合采购优惠','采购达量奖励','采购增长奖励','连续采购奖励','动销奖励','堆头及端架补贴','社群团购奖励','菜单上新支持','运费补贴','沉默客户激活','经销商推荐奖励','节日专项促销'];
 const ico=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M3 7l9-4 9 4-9 4z M3 7v11l9 4 9-4V7 M12 11v11 M7 5l9 4','M3 7h17l-4-4 M21 17H4l4 4','M17 21v-2a5 5 0 00-5-5H7a5 5 0 00-5 5v2 M9 3a4 4 0 100 8 4 4 0 000-8 M17 4q6 4 0 7 M18 14q4 1 4 7','M3 5h18v16H3z M3 10h18 M7 3v5 M17 3v5 M8 15l3 3 5-5','M4 3h16v18H4z M8 8h8 M8 12h8 M8 16h4','M4 20V6h5v14 M10 20V3h5v17 M16 20v-9h5v9 M2 20h20','M4 12a8 8 0 101-4 M4 4v5h5 M12 7v6l4 2','M3 6h8m4 0h6M3 12h3m4 0h11M3 18h12m4 0h2 M11 4h4v4h-4z M6 10h4v4H6z M15 16h4v4h-4z','M3 5h18v14H3z M9 9l6 3-6 3z','M4 12h16M12 4v16','M4 5h16M4 12h16M4 19h16','M12 2l10 5-10 5L2 7z M2 12l10 5 10-5 M2 17l10 5 10-5'];
 const icon=i=>`<svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="${ico[i]}"/></svg>`,title=['资金总览','订单入池','资金调拨','客户策略','活动与核销','资金流水','经营分析','OA 记录','计提与结转'];
-let S,b=0,page=9,role=0,msg='',q='',fil='',saved=true,rid=0,ctx,act,scenes=['陈列费用核销','上级专项补差','退货后待补资','空白业务试用','二期订单联动','全页模拟数据'];
+let S,b=0,page=15,role=0,msg='',q='',fil='',saved=true,rid=0,ctx,act,scenes=['陈列费用核销','上级专项补差','退货后待补资','空白业务试用','二期订单联动','全页模拟数据'];
 const pk=()=>1+3*b, poolname=i=>!i?'公司统筹池':names[Math.floor((i-1)/3)]+['中心',' · 华东大区',' · 江苏省区'][(i-1)%3],sec=()=>S.sections[b],P=()=>S.pools[pk()+2],cur=()=>customers[b];
 const oldKey='tgx-phase-two-20261215-02',key='tgx-phase-two-20261215-full-01'
 function previousSession(){
@@ -75,7 +124,7 @@ function seed(k=0){
    let g=apply('策略开通',{name:['','餐饮试样支持','社群新品投放','年末门店进场'][b],type:[0,4,2,1][b],m:(b+3)*100000});callback(g,'通过')
   }
  }
- b=0;page=k>=4?9:0;role=0;q=fil='';msg='';
+ b=0;page=k===5?15:k===4?9:0;role=0;q=fil='';msg='';
 }
 
 
@@ -223,6 +272,7 @@ function overview(){
 
 
 function content(){
+ if(page===15)return omList()
  if(isAuto())return secondView()
  const v=sec(),p=P(),city=role===1,mask=role!==2
  const net=sum(v.orders,o=>o.net-o.returned),con=sum(v.orders,o=>o.am)
@@ -241,21 +291,21 @@ function content(){
 }
 function render(toTop=true){
  let city=role===1,pgs=city?[0,3,4,7]:[0,1,2,3,4,5,6,7,8]
- pgs=city?[9,10,11,12,13,...pgs]:[9,10,11,12,13,14,...pgs];if(!pgs.includes(page))page=0
+ pgs=city?[15,9,10,11,12,13,...pgs]:[15,9,10,11,12,13,14,...pgs];if(!pgs.includes(page))page=0
  let wait=visibleOA().filter(pending).length
- $('side').innerHTML=`<div class="logo"><div class="lg">${icon(12)}</div><div><b>脱骨侠</b><small>经销商营销工作台</small></div></div>${pgs.map(i=>([0,3,5,9].includes(i)?'<div class="navcat">'+({9:'二期 · 营销自动化',0:'资金管理',3:'单客活动',5:'记录与分析'})[i]+'</div>':'')+`<button type="button" data-a="go" data-id="${i}" ${page===i?'aria-current="page"':''}>${icon(i>=9?i+4:i)}${title[i]}${i===7&&wait?'<span>'+wait+'</span>':''}</button>`).join('')}<div class="end">${btn(icon(9)+'演练场景','scene')}<div>本地演示 · 无真实审批<br>${esc(scenes[S.k])}</div></div>`
+ $('side').innerHTML=`<div class="logo"><div class="lg">${icon(12)}</div><div><b>脱骨侠</b><small>经销商营销工作台</small></div></div>${pgs.map(i=>([0,3,5,9,15].includes(i)?'<div class="navcat">'+({15:'订单管理',9:'二期 · 营销自动化',0:'资金管理',3:'单客活动',5:'记录与分析'})[i]+'</div>':'')+`<button type="button" data-a="go" data-id="${i}" ${page===i?'aria-current="page"':''}>${icon(i===15?5:i>=9?i+4:i)}${title[i]}${i===7&&wait?'<span>'+wait+'</span>':''}</button>${i===15?btn(icon(10)+'新增订单','omNew'):''}`).join('')}<div class="end">${btn(icon(9)+'演练场景','scene')}<div>本地演示 · 无真实审批<br>${esc(scenes[S.k])}</div></div>`
  $('bar').innerHTML=`<button type="button" class="mobile" aria-label="展开菜单" data-a="menu">${icon(11)}</button><div class="crumb">费用管理　/ <b>${title[page]}</b></div><div class="right"><span class="demo">${S.k===5?'全页模拟数据':'模拟数据'}</span><select id="sector" aria-label="板块">${opt(names.map(n=>n+'板块'),b)}</select><select id="role" aria-label="演示角色">${opt(['省区经理','城市经理','财务视角'],role)}</select>${btn(icon(9)+'演练','scene','')}</div>`
  let add=[['grant','开通策略'],['ship','模拟发货'],['transfer','申请调拨'],['grant','开通策略'],['newAct','申请活动'],['download','导出流水'],[],[],[]][page]
- $('main').innerHTML=`<div class="head split"><div><h1>${title[page]}</h1><p class="desc">${names[b]}中心　/　华东大区　/　江苏省区　 ·　${isAuto()?'批量客户（演示）':esc(cur())+'（示例）'}</p></div><div class="row">${page===0?btn('申请活动','newAct'):''}${page===9?tools2():page===11?btn(icon(10)+'批量开通','p2grant','primary'):page===12?btn('新建订单','go','primary',9):page===10?go(11,'查看批次 →'):page===14?go(13,'去奖励结算 →'):''}${add?.length?btn((page===5?'':icon(10))+add[1],add[0],'primary'):''}</div></div>${msg?'<div class="msg" role="status">'+esc(msg)+btn('关闭','dismiss','link')+'</div>':''}${saved?'':tip('当前浏览器无法保存本地数据，关闭页面后将丢失演示状态。','gold')}${content()}<small>脱骨侠　 /　 二期评审原型 V2.0　 ·　 模拟单据保存在当前浏览器</small>`
- if(page===9)paintQuote();if($('filter'))$('filter').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target);q=f.get('query').trim();fil=f.get('sel')||'';render(false)}
+ $('main').innerHTML=`<div class="head split"><div><h1>${title[page]}</h1><p class="desc">${names[b]}中心　/　华东大区　/　江苏省区　 ·　${page===15?'经销 / KA 下单与订单资料查询':isAuto()?'批量客户（演示）':esc(cur())+'（示例）'}</p></div><div class="row">${page===0?btn('申请活动','newAct'):''}${page===15?btn(icon(10)+'新增订单 · 经销 / KA下单','omNew','primary'):page===9?tools2():page===11?btn(icon(10)+'批量开通','p2grant','primary'):page===12?btn('新增订单','omNew','primary'):page===10?go(11,'查看批次 →'):page===14?go(13,'去奖励结算 →'):''}${add?.length?btn((page===5?'':icon(10))+add[1],add[0],'primary'):''}</div></div>${msg?'<div class="msg" role="status">'+esc(msg)+btn('关闭','dismiss','link')+'</div>':''}${saved?'':tip('当前浏览器无法保存本地数据，关闭页面后将丢失演示状态。','gold')}${content()}<small>脱骨侠　 /　 二期评审原型 V2.0　 ·　 模拟单据保存在当前浏览器</small>`
+ if(page===15)mountOm();if(page===9)paintQuote();if($('filter'))$('filter').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target);q=f.get('query').trim();fil=f.get('sel')||'';render(false)}
  if($('yp')){const update=()=>{let d=+$('yp').value,p=P();let amt=Math.max(0,p.a),carry=Math.round(amt*d/100);$('yy').innerHTML=!$('yp').value||d<0||d>100?tip('比例应为 0 至 100。','gold'):pairs([['结转至下一年度',money(carry)],['回收公司',money(amt-carry)],['保留原预占和锁定',money(p.w+p.l)],['保留专项待用',money(special())]])+tip('原年度未决事项在次年释放时，仍沿用原比例。负余额保留缺口。')};$('yp').oninput=update;update()}
  if(toTop)window.scrollTo(0,0)
 }
-function nav(n){if(+n===9&&page!==9)quoteDraft=null;page=+n;q=fil=msg='';menu(false);render();$('main').focus({preventScroll:true})}
+function nav(n){if(+n===15)omSearch={...omsFields};if(+n===9&&page!==9)quoteDraft=null;page=+n;q=fil=msg='';menu(false);render();$('main').focus({preventScroll:true})}
 function menu(on){$('side').classList.toggle('open',on);$('shade').classList.toggle('on',on);if(on)$('side').querySelector('button').focus()}
 const input=(label,name,value='',type='text',extra='')=>`<label>${label}<input name="${name}" value="${esc(value)}" required type="${type}" ${type==='number'?'min="0.01" max="100000000" step="0.01"':'maxlength="50"'} ${extra}></label>`,num=(l,n,v)=>input(l,n,v,'number'),select=(l,n,opts,s)=>`<label>${l}<select name="${n}">${opt(opts,s)}</select></label>`,two=(a,z)=>'<div class="two">'+a+z+'</div>';
 function modal(name,fields,handler=null,submit='提交至 OA（模拟）',extra=''){
- const d=$('dialog');d.innerHTML=`<form id="frm"><div class="ct"><h2 id="mt">${esc(name)}</h2>${btn('关闭','cancel','link')}</div><div class="fields">${fields}</div><div role="alert" id="error" hidden></div>${handler||extra?'<div class="actions">'+extra+(handler?'<button type="submit" class="primary">'+submit+'</button>':'')+'</div>':''}</form>`
+ const d=$('dialog');d.classList.remove('omDetail');d.innerHTML=`<form id="frm"><div class="ct"><h2 id="mt">${esc(name)}</h2>${btn('关闭','cancel','link')}</div><div class="fields">${fields}</div><div role="alert" id="error" hidden></div>${handler||extra?'<div class="actions">'+extra+(handler?'<button type="submit" class="primary">'+submit+'</button>':'')+'</div>':''}</form>`
  if(!d.open)d.showModal();else $('dialog').querySelector('button').focus()
  $('frm').onsubmit=e=>{e.preventDefault();if(!handler)return;let data=Object.fromEntries(new FormData(e.target));run(()=>handler(data,e.target))}
 }
@@ -331,6 +381,7 @@ function showAct(a){
 
 
 function handle(action,id){
+ if(action.startsWith('om'))return omAction(action,id)
  if(action.startsWith('p2'))return handle2(action,id)
  const v=sec(),p=P(),a=activity(id),g=plan(id),o=v.orders.find(x=>x.id==id)
  if(action==='cancel')return $('dialog').close()
@@ -342,7 +393,7 @@ function handle(action,id){
  if(action==='loadPrior')return modal('载入更新前的记录？',tip('用此浏览器内的旧版进度替换当前演练记录，旧版记录仍保留。','gold'),()=>{
   const old=previousSession();chk(old,'找不到可载入的历史进度。');S=old;b=role=0;page=9;quoteDraft=null;filter2='全部';return '已载入更新前的演练进度。'
  },'确认载入')
- if(action==='selectScene')return modal('重置本地演示？',tip('切换至「'+scenes[+id]+'」将替换当前演示进度。','gold'),()=>{seed(+id);initAuto();quoteDraft=null;filter2='全部';return '已切换到「'+scenes[+id]+'」。'+['进入待处理流程，模拟活动申请通过。','请先申请专项调拨 8,000 元。','先在订单入池中退货 200,000 元，再回传审批通过。','请切换板块试用。','已准备四个板块的专属案例。休食可试满减、买赠和达量奖励。','四个板块已载入模拟业务，可查看记录或继续操作。'][+id]},'确认切换')
+ if(action==='selectScene')return modal('重置本地演示？',tip('切换至「'+scenes[+id]+'」将替换当前演示进度。','gold'),()=>{seed(+id);initAuto();omSearch={...omsFields};quoteDraft=null;filter2='全部';return '已切换到「'+scenes[+id]+'」。'+['进入待处理流程，模拟活动申请通过。','请先申请专项调拨 8,000 元。','先在订单入池中退货 200,000 元，再回传审批通过。','请切换板块试用。','已准备四个板块的专属案例。休食可试满减、买赠和达量奖励。','四个板块已载入模拟业务，可查看记录或继续操作。'][+id]},'确认切换')
  if(action==='oa')return openOA(id)
  if(['通过','退回','补交','撤回','驳回'].includes(action))return run(()=>{
   let r=v.req.find(x=>x.id===id);callback(r,action)
@@ -437,7 +488,7 @@ function handle(action,id){
  }
 }
 document.addEventListener('click',e=>{let el=e.target.closest('[data-a]');if(el)handle(el.dataset.a,el.dataset.id??'')})
-document.addEventListener('change',e=>{if(e.target.id==='sector'){b=+e.target.value;quoteDraft=null;nav(page)}if(e.target.id==='role'){role=+e.target.value;quoteDraft=null;nav(page>=9?9:0)}})
+document.addEventListener('change',e=>{if(e.target.id==='sector'){b=+e.target.value;quoteDraft=null;nav(page)}if(e.target.id==='role'){role=+e.target.value;quoteDraft=null;nav(page===15?15:page>=9?9:0)}})
 $('shade').onclick=()=>menu(false)
 document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)})
 
@@ -588,7 +639,7 @@ function choose2(d){
  return {c,date,rows:lines.filter(l=>l.q),gross,freight,shipping,reduction,net:gross-reduction,pay:gross-reduction+freight-shipping,prize,units,list,rewards,version:sec().ver,weights:sec().weights.slice(),first}
 }
 function place2(d){
- const o=choose2(d);o.id=newid('OMS');o.batches=[]
+ const o=choose2(d);o.id=newid('OMS');o.batches=[];o.team=!!d.team
  for(let z of o.list.filter(z=>z.ok)){change2(chan(z.gid),o.c,z.ok,0,o.id,'订单预留');z.hold=z.ok;z.used=0;z.released=0}
  aut().sales.unshift(o);return o
 }
@@ -677,9 +728,10 @@ function dates2(t,g,cut){
  let start=year+'-'+String(month).padStart(2,'0')+'-01',end=new Date(Date.UTC(+year,month+(t.period===1?2:0),0)).toISOString().slice(0,10)
  return t.period===2?[g.start,g.end]:[start>g.start?start:g.start,end<g.end?end:g.end]
 }
-function estimate(g,c,cut,sell=0,evidence=''){
+function estimate(g,c,cut,sell=0,evidence='',projected=0){
  let t=g.t,[start,end]=dates2(t,g,cut),key=[g.id,c,start,end].join('/'),month=cut.slice(0,7);
  const lines=sec().orders.filter(r=>r.parent&&r.c===c&&r.date>=start&&r.date<=end&&(!t.sku||r.sku===PRODUCTS[t.sku-1])&&sale(r.parent).rewards.includes(g.id))
+ if(projected>0)lines.push({date:cut,net:projected,returned:0})
  const net=sum(lines,r=>r.net-r.returned)
  let basis=t.n===12?Math.max(0,sell):t.n===10?Math.max(0,net-cents(t.base)):net,reason=''
  if(t.n===11){
@@ -773,7 +825,7 @@ function exampleBook(){
    nov?'2026-11-01':'2026-12-01',nov?'2026-11-30':'2026-12-31',name)
   return chan(done(r).id)
  }
- const sample=(c,date,q0,q1=0)=>place2({client:c,date,q0,q1,pr0:500,pr1:600,freight:0,max:2500,team:b===2})
+ const sample=(c,date,q0,q1=0)=>Object.assign(place2({client:c,date,q0,q1,pr0:500,pr1:600,freight:0,max:2500,team:b===2}),{example:true})
  const deliver=o=>ship2(o,[0,1].map(n=>o.rows.find(l=>l.n===n)?.q||0),o.date)
  const route=['连锁门店','餐饮门店','社群团长','重点商超'][b]
  const batchName=['冬季端架陈列','冬季菜单上新','团长推荐新经销商','核心门店端架'][b]
@@ -863,7 +915,7 @@ function exampleBook(){
 
 
 function inject2(){
- title.push(...twoPages);ico.splice(13,0,...t2icon.map(i=>ico[i]))
+ title.push(...twoPages,'订单列表');ico.splice(13,0,...t2icon.map(i=>ico[i]))
  initAuto();checkAll()
 }
 let pick2=0,filter2='全部',stage=0,quoteDraft=null
@@ -969,10 +1021,7 @@ function panel2(g){
  const t=g.t,closed=g.closed,rows=g.clients.map(c=>[people()[c],money(g.quota[c]),money(g.book[c].hold),money(g.book[c].used),money(closed?0:customerLeft(g,c))])
  modal(g.name,tip(esc(t.name+' · V'+t.ver+'　'+templateInfo(t)))+pairs([['期间',g.start+' 至 '+g.end],['资金模式',modeText[g.mode]],['批准总额',money(g.total)],['未用可再分配',money(closed?0:batchLeft(g))],['累计已用',money(g.used)]])+table('经销商|#上限|#预留|#已用|#本户可用',rows)+bar2('每户可用同时受批次剩余和单户上限限制，不能将各户可用相加。'),null,'',closed?'':btn('申请结清','p2stop','link',g.id)+btn('追加预算','p2raise','',g.id)+(t.cat===2?btn('登记活动','p2case','primary',g.id):btn(t.cat===1?'奖励试算':'下单试算','go','primary',t.cat===1?13:9)))
 }
-function viewOrder(o){
- let has=ready(o),sent=o.rows.some(l=>l.sent>l.ret)
- modal(o.id+' · '+shipStatus(o),pairs([['经销商',people()[o.c]],['审核日 / 计提版本',o.date+' · V'+o.version],['订单应付（含运费）',money(o.pay)],['商品优惠 / 运费补贴',money(o.reduction)+' / '+money(o.shipping)],['应赠数量',o.units+' 箱'],['发货净额扣退货',money(sum(sec().orders.filter(r=>r.parent===o.id),r=>r.net-r.returned))]])+table('商品|#订购|#已发|#已退',o.rows.map(l=>[PRODUCTS[l.n],l.q,l.sent,l.ret]))+table('已匹配策略|#未发预留|#已兑现',o.list.filter(l=>l.ok).map(l=>[l.t.name,role===1&&l.t.n===3?'按箱核对':money(l.hold),role===1&&l.t.n===3?'按箱核对':money(l.used-l.released+sum(aut().debts.filter(d=>d.origin===o.id&&d.gid===l.gid),d=>d.m-d.got))]),'原价订单，无优惠。')+table('发货批次|日期|#发货净额',o.batches.map(k=>[k.id,k.date,money(sum(k.items,l=>l.net))]),'尚未发货。')+tip('部分发货后可继续发货或取消剩余。退货请先处理未发数量。'),null,'',has?btn('取消未发','p2cancel','',o.id)+btn('实际发货','p2ship','primary',o.id):sent?btn('按原行退货','p2return','',o.id):'')
-}
+function viewOrder(o){omDetail(o)}
 function handle2(action,id){
  let x=aut(),g=chan(id),o=sale(id)
  if(action==='p2clear'){q='';filter2='全部';render(false)}
@@ -1037,5 +1086,316 @@ function handle2(action,id){
 
 
 function autoOverlap(t){return aut()?.grants.some(g=>!g.closed&&g.clients.includes(0)&&g.t.n===t+13)||sec().req.some(r=>r.kind==='批量开通'&&r.t.n===t+13&&r.clients.includes(0)&&pending(r))}
+
+// OMS uses the same saved orders, grants, reward basis and return records as the marketing workbench.
+const omsSku=i=>['TGX-A02','TGX-B05'][i],cash=m=>'¥ '+money(m),addDays=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*86400000).toISOString().slice(0,10)
+const omsFields={id:'',buyer:'',from:'',to:'',benefit:'',status:'',window:'全部'}
+let omSearch={...omsFields},omEdit=null
+const omsDrafts=()=>aut().omsDrafts||[]
+const isChain=c=>b===3?c!==2:c===1
+const omsName=c=>['鼓楼','工业园区','滨湖'][c]
+const omLabels=['是否仓库收货','经销转私域','是否换货下单','是否回执','是否最新日期','是否当月日期','是否需要出厂检测报告','是否需要第三方检测报告','是否需要送货单','是否约仓','是否需要抽检','是否同一批次','送货单是否展示价格']
+function profile(c,date=DAY){
+ const system=isChain(c),city=['南京市','苏州市','无锡市'][c]
+ return {client:c,system:system?people()[c]+'配送系统':'',region:'江苏省 '+city+' '+omsName(c)+(c===1?'':'区'),receiver:['陈经理','周主管','王店长'][c],phone:['138****0512','139****1830','136****7619'][c],address:['金陵食品园 A 区 3 号库','星湖配送园 2 号月台','湖滨商贸城 1 栋 106 室'][c],date,arrival:system?addDays(date,6)+'T18:00':'',shipper:'卓希工厂',sales:['张晨','徐佳','沈宁'][c],special:system?'入仓前联系收货主管，按预约月台交货。':'送达前电话联系收货人。',memo:'',materials:'',req0:system?'是':'否',req3:system?'是':'否',req8:'是',req9:system?'是':'否',req12:'否'}
+}
+function omProfile(o){
+ if(o.profile)return o.profile
+ let m=profile(o.c,o.date)
+ if(m.system&&o.date==='2026-12-14')m.arrival='2026-12-18T18:00'
+ if(o.c===0&&o.date==='2026-12-04'&&!isChain(o.c))Object.assign(m,{arrival:'2026-12-08T16:00',proof:'门店到货约定-示例.pdf',evidence:'门店档期要求'})
+ return m
+}
+const lineCharge=(o,n)=>sum(o.rows.filter(l=>l.n===n),l=>l.left)
+function lineGifts(o,n){
+ const z=o.list.find(z=>z.ok&&z.t.n===3)
+ if(!z||!z.range.includes(n))return 0
+ const before=sum(o.rows.filter(l=>l.n<n&&z.range.includes(l.n)),l=>l.q),q=o.rows.find(l=>l.n===n)?.q||0
+ return (Math.floor((before+q)/z.t.min)-Math.floor(before/z.t.min))*z.t.rate
+}
+const isCancelled=o=>!!o.cancel&&o.rows.every(l=>!l.sent)
+const liveDeals=o=>o.list.filter(z=>z.ok)
+const openMoney=o=>sum(liveDeals(o),z=>z.hold||0)
+const giftSensitive=o=>role===1&&o.units>0
+const omUsed=(o,z)=>(z.used||0)-(z.released||0)+sum(aut().debts.filter(d=>d.origin===o.id&&d.gid===z.gid),d=>d.m-d.got)
+const omShipped=o=>sum(sec().orders.filter(r=>r.parent===o.id),r=>r.net-r.returned)
+const omTerm=m=>m.system?'大客指定时间':m.arrival?'经销商指定时间':'工厂默认时间'
+function omTiming(o){
+ const m=omProfile(o),finish=o.batches.at(-1)?.date,plan=m.arrival?addDays(m.arrival.slice(0,10),-2):addDays(o.date,3)
+ const remain=Math.round((Date.parse(plan)-Date.parse(DAY))/86400000)
+ let state=o.cancel?'待判定':ready(o)?remain<0?'超时':remain<=1?'预警':'正常':finish?finish>plan?'超时':'正常':'待判定'
+ let node=isCancelled(o)?'已取消':ready(o)?'发货':o.cancel?'余量取消':'揽收'
+ let cue=o.cancel?'停止计时':ready(o)?remain<0?'逾期 '+(-remain)+' 天':remain===0?'今日应发':'剩 '+remain+' 天':state==='超时'?'延迟发货':'按期发货'
+ return {m,plan,state,node,cue,finish}
+}
+const omShippingTag=o=>tag(shipStatus(o),isCancelled(o)?'g':ready(o)?'y':o.rows.some(l=>l.ret)?'b':'')
+function omFlow(o){
+ const {plan,m,finish}=omTiming(o)
+ const actions=[['财务审核','已审核'],['工厂接单',o.batches.length?'已接单':o.cancel?'已终止':'待同步'],['发货',ready(o)?'预计 '+plan:isCancelled(o)?'已取消':finish],['揽收','待同步'],['签收',m.arrival?'要求 '+m.arrival.slice(0,10):'待同步'],['回执',m.req3==='是'?'待同步':'无需回执']]
+ return `<div class="omFlow"><strong>履约计划</strong>${actions.map(([a,s],i)=>`<span class="${i===2?'focusStep':''}">${a} <b>${esc(s)}</b></span>`).join('')}</div>`
+}
+function omStrip(o){
+ const hits=liveDeals(o),cancel=isCancelled(o)
+ return `<div class="omDeal"><strong>${cancel?'原单营销':'订单营销'}</strong>${hits.map(z=>tag(z.t.name+' '+(z.t.n===3?z.gifts+' 箱':cash(z.ok)),cancel?'g':'')).join('')}${!hits.length?tag('未享即时优惠','g'):''}${o.rewards.map(id=>tag(chan(id).t.name+' · 期末复核','b')).join('')}<span class="omHold">${cancel?'未发预留已释放':openMoney(o)?giftSensitive(o)?'已预留 · 含赠品':'未发预留 '+cash(openMoney(o)):o.rows.some(l=>l.ret)?'已按退货复核':hits.length?'已按发货确认':'无需预留'}</span></div>`
+}
+function omListItem(o){
+ const {m,plan,state,cue}=omTiming(o)
+ return `<article class="omOrder"><div class="omHeadline"><button class="link" data-a="p2order" data-id="${o.id}">${o.id}</button><span>下单时间　${o.date}</span><span>来源　${m.source||'OMS'}</span><span>${m.req2==='是'?'换货订单':'普通订单'}</span><span>创建人　${esc(m.creator||m.sales)}</span>${tag(omTerm(m),'b')}<div>${tag(cue,state==='超时'?'r':state==='预警'?'y':state==='正常'?'':'g')}</div></div>
+ ${omFlow(o)}
+ <div class="omGrid"><div>${o.rows.map(l=>`<div class="omProduct"><span class="omPack c${l.n}">${icon(1)}</span><div><b>${PRODUCTS[l.n]}</b><small>${omsSku(l.n)}　${lineGifts(o,l.n)?'赠 '+lineGifts(o,l.n)+' 箱':'整箱'}</small></div><div>${cash(l.price)}<small>× ${l.q} 箱</small></div></div>`).join('')}</div>
+ <div><small>${isCancelled(o)?'已取消 · 原应付':'订单应付'}</small><strong class="omAmount">${cash(o.pay)}</strong><small>共优惠 ${cash(o.reduction+o.shipping)}</small></div>
+ <div><b>${esc(m.receiver)}　${esc(m.phone)}</b><small>${esc(m.region+' '+m.address)}</small></div>
+ <div><b>${people()[o.c]}</b><small>销售　${esc(m.sales)}</small></div>
+ <div>${omShippingTag(o)}<small>${o.cancel?'停止履约':ready(o)?'预计 '+plan:'已发 '+sum(o.rows,l=>l.sent)+' 箱'}</small></div>
+ <div>${btn('订单详情','p2order','link',o.id)}</div></div>${omStrip(o)}
+ <div class="omFoot">工厂备注　${esc(m.special||'—')}</div></article>`
+}
+function omMatch(o,k){
+ if(!k)return true
+ return k==='即时优惠'?o.reduction>0:k==='随单赠品'?o.units>0:k==='运费补贴'?o.shipping>0:k==='周期奖励'?o.rewards.length>0:k==='仍有预留'?openMoney(o)>0:k==='未享即时优惠'?!liveDeals(o).length:o.list.some(z=>z.reason.includes('额度不足'))
+}
+function omList(){
+ const f=omSearch,ds=omsDrafts(),all=aut().sales
+ const source=all.filter(o=>o.id.toLowerCase().includes(f.id.toLowerCase())&&people()[o.c].includes(f.buyer)&&(!f.from||o.date>=f.from)&&(!f.to||o.date<=f.to)&&(!f.status||shipStatus(o)===f.status)&&omMatch(o,f.benefit))
+ const shown=source.filter(o=>f.window==='全部'||omTiming(o).state===f.window)
+ const open=shown.filter(o=>!isCancelled(o))
+ const opts=(n,label,arr)=>`<label>${label}<select name="${n}">${opt([['','全部'],...arr.map(s=>[s,s])],f[n])}</select></label>`
+ const field=(n,label,type='text')=>`<label>${label}<input name="${n}" type="${type}" value="${esc(f[n])}" placeholder="输入${label}"></label>`
+ return `<div class="omPage">${ds.length?`<section class="omDrafts">${ds.map(d=>`<div><b>${d.id}</b>　${people()[+d.m.client]} · ${d.m.date||'日期待填'}　${tag('草稿 · 未占款','b')} ${btn('继续编辑','omEdit','link',d.id)}${btn('删除','omDelete','link danger',d.id)}</div>`).join('')}</section>`:''}
+ <section class="card omFilters"><form id="omFind">${field('id','订单号')}${field('buyer','客户名称')}${field('from','下单开始日期','date')}${field('to','下单结束日期','date')}
+ ${opts('status','订单状态',['待发货','部分发货','已发货','已取消','余量取消','部分退货','已全退'])}${opts('benefit','营销权益',['即时优惠','随单赠品','运费补贴','周期奖励','仍有预留','额度不足','未享即时优惠'])}
+ <div class="row"><button class="primary" type="submit">查询</button>${btn('清空查询','omClear')}</div></form><div id="omWarning" role="alert"></div>
+ <div class="omTabs">${['全部','超时','预警','正常','待判定'].map(s=>`<button data-a="omWindow" data-id="${s}" aria-pressed="${s===f.window}">${s}　${s==='全部'?source.length:source.filter(o=>omTiming(o).state===s).length}</button>`).join('')}<small>按发货节点模拟 · 基准日 ${DAY}</small></div></section>
+ <div class="omStats"><strong>${shown.length} 笔订单</strong><span>原单应付　<b>${cash(sum(open,o=>o.pay))}</b></span><span>即时优惠　<b>${cash(sum(open,o=>o.reduction+o.shipping))}</b></span><span>应赠　<b>${sum(open,o=>o.units)} 箱</b></span><small>金额按下单时统计，剔除整单取消</small></div>
+ ${shown.length?`<div class="omGrid omLabels"><div>商品信息<span style="float:right">单价 / 数量</span></div><div>应付金额</div><div>买家 / 收货人</div><div>客户名称</div><div>订单状态</div><div>操作</div></div>`+shown.map(omListItem).join(''):card(all.length?'没有符合条件的订单':'尚无订单',empty(all.length?'调整查询条件，或清空后查看所有订单。':'选择「新增订单」录入客户和商品。'),all.length?btn('清空查询','omClear'):btn('新增订单','omNew'))}</div>`
+}
+function mountOm(){
+ $('omFind').onsubmit=e=>{
+  e.preventDefault();const s=Object.fromEntries(new FormData(e.target));s.id=s.id.trim();s.buyer=s.buyer.trim()
+  if(s.from&&s.to&&s.from>s.to){$('omWarning').textContent='开始日期晚于结束日期，请修改后查询。';return}
+  omSearch={...s,window:'全部'};render(false)
+ }
+}
+
+
+const omSec=(label,html)=>`<section class="omSection"><h3>${label}</h3>${html}</section>`
+const omPairs=items=>`<div class="omPairs">${items.map(([k,v])=>`<div><span>${k}</span><b>${esc(v||'—')}</b></div>`).join('')}</div>`
+function omReward(o,preview){
+ if(!o.rewards.length)return '<p class="omNote">本单未匹配周期奖励。</p>'
+ return o.rewards.map(id=>{
+  const g=chan(id),t=g.t
+  if(t.n===12)return `<div class="omReward"><strong>${t.name}</strong>　按终端核验凭证计奖，不以本单进货额估算。</div>`
+  const lines=sec().orders.filter(l=>l.parent===o.id&&(!t.sku||PRODUCTS[t.sku-1]===l.sku)&&g.start<=l.date&&l.date<=g.end)
+  const cuts=new Map((lines.length?lines.map(l=>l.date):[o.date]).map(cut=>[dates2(t,g,cut)[1],cut]))
+  return [...cuts].map(([end,cut])=>{
+   const actual=estimate(g,o.c,cut)
+   const eligible=sum(o.rows.filter(l=>!t.sku||l.n===t.sku-1),l=>l.left)
+   const r=preview?estimate(g,o.c,cut,0,'',eligible):actual
+   const contribution=preview?eligible:sum(lines.filter(l=>l.date>=r.start&&l.date<=end),l=>l.net-l.returned)
+   const claim=aut().debts.filter(d=>aut().due.some(k=>k.ref===r.key&&k.id===d.origin))
+   const outstanding=sum(claim,t=>t.m-t.got)
+   const reason=isCancelled(o)?'已取消，本单不累计':!preview&&!lines.length?'未产生期内发货':preview?'按本单当期全部发货试算':r.reason
+   return `<div class="omReward"><div class="split"><strong>${t.name} · ${r.start} 至 ${end}</strong>${tag(reason,'b')}</div><small>${esc(templateInfo(t))}　·　${g.id}</small>${omPairs([[preview?'本单预计计入':'本单已计入',cash(contribution)],['客户周期基数',cash(r.basis)],['周期应奖预估',cash(r.raw)],['周期已确认净额',cash(r.prev)],[preview?'本单预计新增奖励':'预计可申请差额',preview?cash(Math.max(0,r.raw-actual.raw)):r.has?'审批中':cash(r.request)],['周期待追回',cash(outstanding)]])}</div>`
+  }).join('')
+ }).join('')+'<p class="omNote">奖励按本单加入前后的周期应奖差额估算。实际结算受剩余额度和 OA 复核结果限制，不抵扣本单应付。</p>'
+}
+function omDiscountTable(o,preview){
+ const rows=o.list.map(z=>{
+  const gift=z.t.n===3,used=preview?0:omUsed(o,z)
+  const qty=m=>gift?m/cents(z.t.cost)+' 箱':cash(m)
+  const costMask=gift&&role===1
+  const name=info(z.t.name,z.gid+' · V'+z.t.ver)
+  const label=z.reason?tag(z.reason,'y'):isCancelled(o)?tag('已释放','g'):tag(z.ok<z.want?'部分兑现':'已命中')
+  return [name,esc(templateInfo(z.t)),label,qty(z.ok),...(preview?[costMask?'提交时校验':cash(z.funds),costMask?'按箱核对':cash(z.funds-z.ok)]:[costMask?qty(z.hold||0):cash(z.hold||0),costMask?qty(used):cash(used)])]
+ })
+ return table('营销策略|适用条款|匹配结果|#下单权益|'+(preview?'#本户可用|#预留后剩余':'#未发预留|#净投入'),rows,'没有适用的即时优惠，按原价下单。')
+}
+function omDetail(o){
+ const {m,plan,cue,finish}=omTiming(o),has=ready(o),sent=o.rows.some(l=>l.sent>l.ret),net=omShipped(o)
+ const logs=[[o.date,'订单创建并审核',o.id],[o.date,'确认成交条件',liveDeals(o).map(z=>z.t.name).join('、')||'原价下单']]
+ for(let sh of o.batches)logs.push([sh.date,'发货 '+sh.id,sh.items.map(l=>PRODUCTS[l.idx]+' × '+l.n+' 箱').join('、')])
+ if(o.cancel)logs.push(['—','取消未发部分','已释放剩余预留'])
+ for(let sh of o.batches)for(let l of sh.items)if(l.ret)logs.push(['—','原行退货 '+l.fid,l.ret+' 箱 · 冲回销售净额 '+cash(l.refunded)])
+ for(let d of aut().debts.filter(d=>d.origin===o.id))logs.push(['—','赠品退库 '+d.id,'应退 '+d.m/d.unit+' 箱，已退 '+d.got/d.unit+' 箱'])
+ const rows=o.rows.map(l=>[info(PRODUCTS[l.n],omsSku(l.n)),cash(l.price),cash(Math.round(l.left/l.q)),l.q,lineGifts(o,l.n),l.q+lineGifts(o,l.n),(lineGifts(o,l.n)*100/l.q).toFixed(1)+'%',cash(l.gross-l.left),l.sent,l.ret,cash(l.left)])
+ const sumItems=[['商品原价总额',cash(o.gross)],['订单商品优惠',cash(o.reduction)],['运费金额',cash(o.freight)],['运费补贴',cash(o.shipping)],['商品折后净额',cash(o.net)],['订单应付（含运费）',cash(o.pay)],['抵扣券使用金额','—'],['上账使用金额','—'],['已付金额','待同步']]
+ const ledgerInfo=[['下单预留',giftSensitive(o)?'含赠品 · 已校验':cash(o.reduction+o.shipping+o.prize)],['当前未发预留',giftSensitive(o)?'按箱核对':cash(openMoney(o))],['即时权益净投入',giftSensitive(o)?'按箱核对':cash(sum(liveDeals(o),z=>omUsed(o,z)))],['发货净额扣退货',cash(net)],['原单应赠',o.units+' 箱'],['实际已赠',sum(liveDeals(o).filter(z=>z.t.n===3),z=>z.used/cents(z.t.cost))+' 箱']]
+ const delivery=omLabels.flatMap((v,i)=>m['req'+i]==='是'?[v.replace(/^是否(需要)?/,'')]:[])
+ const info1=omSec('订单信息',omPairs([['订单号',o.id],['买家',people()[o.c]],['订单类型',m.req2==='是'?'换货订单':'普通订单'],['订单来源',m.source||'OMS'],['客户类别',names[b]+' · '+(m.system?'系统客户':'经销商')],['系统名称',m.system],['销售人员',m.sales],['订单用途',o.team?'社群团购':'经销采购'],['销售区域','华东大区 · 江苏省区'],['下单时间',o.date],['经销转私域',m.req1||'否'],['发货主体',m.shipper],['是否回执',m.req3||'否'],['支付单号','—'],['付款方式','待同步'],['工厂备注',m.special],['买家留言',m.memo],['商品清单附件',m.listFile]]))
+ const benefits=omSec('订单营销明细',omStrip(o)+omPairs(ledgerInfo)+omDiscountTable(o,false)+omReward(o,false))
+ const state=omSec('订单状态',`<div class="row">${omShippingTag(o)} ${tag('审核通过')} ${tag('支付待同步','g')} ${tag(cue,'b')}</div>`+omPairs([['时效类型',omTerm(m)],['客户要求到货时间',m.arrival?.replace('T',' ')],['到货凭证',m.proof],['预计发货完成',plan],['实际发货完成',o.cancel?'已停止':has?'待完成':finish],['当前履约节点',omTiming(o).node],['审核规则版本',role===1?'按授权核对':'V'+o.version],['到货凭证说明',m.evidence]])+omFlow(o))
+ const product=omSec('商品信息',table('商品|#原单价|#成交均价|#数量|#搭赠|#总数量|#搭赠比例|#商品优惠|#已发|#已退|#合计',rows)+omPairs(sumItems)+'<p class="omNote">原单金额保留下单时的成交条件。成交均价四舍五入，合计按行分摊后的实际金额计算。</p>')
+ const shipping=omSec('发货信息',omPairs([['收货人',m.receiver],['联系电话',m.phone],['收货地址',m.region+' '+m.address],['随货要求',delivery.join('、')||'无特殊要求'],['随货资料补充',m.materials]])+table('发货批次|日期|商品|#已发 / 箱|#已退 / 箱|#有效净额',o.batches.flatMap(k=>k.items.map(r=>[info(k.id,r.fid),k.date,PRODUCTS[r.idx],r.n,r.ret,cash(r.net-r.refunded)])),'尚无发货记录。'))
+ const actions=has?btn('取消未发','p2cancel','',o.id)+btn('实际发货','p2ship','primary',o.id):sent?btn('按原行退货','p2return','',o.id):''
+ modal('订单详情　'+o.id,info1+benefits+omSec('认证信息',omPairs([['我方主体',m.shipper],['对方主体',people()[o.c]]]))+state+product+shipping+omSec('订单操作日志',table('日期|业务动作|单据与说明',logs.reverse())),null,'',btn('返回列表','cancel')+actions)
+ $('dialog').classList.add('omDetail')
+ $('dialog').querySelector('.fields').scrollTop=0
+}
+
+
+function omDefault(c=0){
+ return {...profile(c),q0:[40,12,20,140][b],q1:b===1?10:0,pr0:500,pr1:600,max:2500,team:b===2?'on':'',freight:0}
+}
+const omRadios=(i,v)=>`<fieldset class="omRadio"><legend>${omLabels[i]}</legend>${['是','否'].map(k=>`<label><input type="radio" name="req${i}" value="${k}" ${(v||'否')===k?'checked':''}> ${k}</label>`).join('')}</fieldset>`
+function omBegin(id=''){
+ menu(false)
+ const existing=omsDrafts().find(d=>d.id===id)
+ omEdit={id,dirty:false}
+ const box=document.createElement('dialog')
+ box.id='kaDrawer';box.setAttribute('aria-labelledby','kaTitle');document.body.append(box)
+ box.addEventListener('cancel',e=>{e.preventDefault();omAction('omExit')})
+ box.onclose=()=>box.remove()
+ omFill(existing?.m||omDefault())
+ box.showModal()
+}
+function omFill(m){
+ const field=(n,s,typ='text',attr='',cl='')=>`<label class="${cl}"><span>${s}</span><input name="${n}" value="${esc(m[n]??'')}" type="${typ}" ${attr}></label>`
+ const note=(n,s)=>`<label class="omWide">${s}<textarea rows="2" name="${n}" maxlength="500">${esc(m[n])}</textarea></label>`
+ const presets=[['系统客户下单','从客户档案带出指定到货时间'],['非系统客户下单','使用工厂默认履约时间'],['经销商指定到货','填写到货要求并附凭证']]
+ const goods=PRODUCTS.map((p,i)=>`<div class="omLine" id="omLine${i}" ${(m.active||[true,Number(m.q1)>0])[i]?'':'hidden'}>
+ <div class="omChoose"><span class="omPack c${i}">${icon(1)}</span><div><b>${p}</b><small>${omsSku(i)}　·　${i?'香辣':'柠檬'}　·　箱</small></div></div>
+ ${field('pr'+i,'售价 / 元','number','min="0.01" max="1000000" step="0.01" required')}
+ ${field('q'+i,'数量 / 箱','number','min="1" max="100000" required')}
+ <div id="omGift${i}"></div><div id="omNet${i}"></div>${btn('移除','omRemove','link',i)}</div>`).join('')
+ const section=(s,body)=>omSec(s,'<div class="omFormGrid">'+body+'</div>')
+ $('kaDrawer').innerHTML=`<form id="kaForm" novalidate>
+ <div class="ct"><h2 id="kaTitle">${omEdit.id?'编辑订单草稿':'新增订单'}　${tag(names[b]+' · 经销 / KA','b')}</h2><div class="row">${btn('查看营销试算 ↓','omLocate','link')}${btn('关闭','omExit')}</div></div>
+ <div class="omBody"><div class="omCases"><div class="split"><b>下单场景示例</b><small>选择后载入客户、收货和商品信息</small></div><div>${presets.map(([a,h],i)=>btn(`<b>0${i+1}　${a}</b><small>${h}</small>`,'omPreset','',i)).join('')}</div></div>
+ ${section('客户信息填写',
+ `<label><span>客户名称 *</span><select name="client">${opt(people().map((_,i)=>groupName(i)),m.client)}</select></label>`+field('system','系统名称','text','readonly placeholder="非系统客户"')+omRadios(0,m.req0)+field('receiver','收货人员 *','text','required maxlength="40"')+field('phone','手机号码 *','tel','required maxlength="11"')+field('region','收货区域 *','text','required maxlength="80"')+field('address','收货地址 *','text','required maxlength="120"','omWide')+field('date','订单审核日 *','date','required')+field('arrival','客户要求到货时间','datetime-local')+
+ `<div id="omHint" class="omWide"></div><div id="omEvidence" class="omWide" hidden><label>客户到货要求凭证 *<input type="file" name="upload" accept=".pdf,.png,.jpg,.jpeg"></label><small id="omProof"></small>${note('evidence','凭证说明')}</div>`+
+ note('special','特殊备注')+[1,2,3].map(i=>omRadios(i,m['req'+i])).join('')+
+ `<label>发货主体<select name="shipper">${opt(['卓希工厂','运营中心'].map(v=>[v,v]),m.shipper)}</select></label>`)}
+ <details class="omRequirements" ${m.expanded?'open':''}><summary>收货与随货要求　<small>批次、检测报告、送货单及约仓</small></summary><div class="omFormGrid">${[4,5,6,7,8,12,9,10,11].map(i=>omRadios(i,m['req'+i])).join('')}${note('materials','需携带资料补充')}</div></details>
+ <div class="omFormGrid">${note('memo','备注')}</div>
+ ${omSec('商品清单',goods+`<div class="row" id="omMore"></div><div class="omOptions">${field('freight','另收运费 / 元','number','min="0" step="0.01" required')}${field('max','单笔商品优惠上限 / 元','number','min="0" step="0.01" max="2500" required')}<label class="check"><input name="team" type="checkbox" ${m.team?'checked':''}> 社群团购订单</label></div><small>价格为折前不含税金额。搭赠数量按生效策略自动计算，不能手动增加。</small>`)}
+ <section id="omPreview" tabindex="-1"></section></div>
+ <div id="omError" role="alert" hidden></div><div class="omBar"><div id="omTotal" aria-live="polite"></div><div class="row">${btn('取消','omExit')}${btn('保存草稿','omSave')}<button type="submit" class="primary">核对并提交</button></div></div></form>`
+ omEdit.proof=m.proof||'';omEdit.proofFor=m.proofFor||'';omEdit.preview=null
+ const f=$('kaForm')
+ f.oninput=e=>{
+  omEdit.dirty=true
+  if(e.target.name==='client'){
+   const c=+f.elements.client.value,h=profile(c,f.elements.date.value||DAY)
+   for(const n of ['system','receiver','phone','region','address','arrival','special'])f.elements[n].value=h[n]
+   for(const i of [0,3,9])f.elements['req'+i].value=h['req'+i]||'否'
+   f.elements.evidence.value=''
+  }
+  if(['client','arrival'].includes(e.target.name)){omEdit.proof='';omEdit.proofFor='';f.elements.upload.value=''}
+  $('omError').hidden=true;omPaint()
+ }
+ f.onchange=e=>{if(e.target.name==='upload')omPaint()}
+ f.onsubmit=e=>{e.preventDefault();omSubmit()}
+ omPaint()
+}
+function omRead(){
+ const f=$('kaForm'),d=Object.fromEntries(new FormData(f)),file=f.elements.upload.files[0]
+ delete d.upload
+ const c=+d.client
+ d.active=PRODUCTS.map((_,i)=>!$('omLine'+i).hidden)
+ for(let i=0;i<2;i++)if(!d.active[i]){d['q'+i]=0;d['pr'+i]=[500,600][i]}
+ d.system=profile(c).system
+ d.sales=profile(c).sales;d.creator=role===1?'城市经理':role===2?'财务演示':'省区经理';d.source='经销 / KA'
+ if(d.req8!=='是')d.req12='否'
+ const key=c+'/'+d.arrival
+ d.proof=!d.system&&d.arrival?(file?.name||(key===omEdit.proofFor?omEdit.proof:'')):''
+ d.proofFor=d.proof?key:''
+ if(!d.proof)d.evidence=''
+ d.expanded=f.querySelector('details').open
+ return d
+}
+function omPaint(){
+ const f=$('kaForm'),d=omRead(),mode=omTerm(d),active=d.active.filter(Boolean).length
+ f.elements.arrival.required=!!d.system
+ f.querySelector('[name=req12]').closest('fieldset').hidden=d.req8!=='是'
+ $('omEvidence').hidden=!!d.system||!d.arrival
+ $('omProof').textContent=(d.proof?'已选 '+d.proof+' · ':'')+'PNG、JPG 或 PDF，最多 2 MB。演示只记录文件名。'
+ $('omHint').innerHTML=tag(mode,'b')+'　'+(d.system?'系统客户按档案带出的时间倒排。':d.arrival?'请提供经销商指定时间的到货凭证。':'未指定到货时间，采用工厂默认时效。')+(d.date?'　预计发货 '+(d.arrival?addDays(d.arrival.slice(0,10),-2):addDays(d.date,3)):'')
+ $('omMore').innerHTML=active===2?'':btn('＋ 添加商品','omAdd','',d.active.indexOf(false))+(active?'': '<small>请至少添加一种商品。</small>')
+ for(let i=0;i<2;i++)for(const n of ['q','pr'])f.elements[n+i].disabled=!d.active[i]
+ omEdit.preview=null
+ try{
+  chk(active,'请先添加商品。')
+  for(let n of ['date','q0','q1','pr0','pr1','max','freight'])chk(f.elements[n].disabled||f.elements[n].validity.valid,'请核对日期、售价、数量、运费和优惠上限。')
+  const o=choose2(d)
+  for(let l of o.rows){
+   const units=lineGifts(o,l.n)
+   $('omGift'+l.n).innerHTML=`<small>搭赠 / 总数量</small><b>${units} / ${l.q+units} 箱</b><small>搭赠比例 ${(100*units/l.q).toFixed(1)}%</small>`
+   $('omNet'+l.n).innerHTML=`<small>折后金额</small><b>${cash(l.left)}</b><small>优惠 ${cash(l.gross-l.left)}</small>`
+  }
+  omEdit.preview=JSON.stringify(o)
+  $('omPreview').innerHTML=omSec('营销试算　'+tag('试算不占款','b'),omPairs([['商品原价',cash(o.gross)],['商品优惠',cash(o.reduction)],['运费补贴',cash(o.shipping)],['随单赠品',o.units+' 箱'],['拟预留额度',giftSensitive(o)?'含赠品 · 已校验':cash(o.reduction+o.shipping+o.prize)],['本单应付',cash(o.pay)]])+omDiscountTable(o,true)+omReward(o,true))
+  $('omTotal').innerHTML=`<span>应付 <strong>${cash(o.pay)}</strong></span><span>优惠 ${cash(o.reduction+o.shipping)} · 赠 ${o.units} 箱</span>`
+ }catch(e){
+  for(let i=0;i<2;i++)$('omGift'+i).textContent=$('omNet'+i).textContent='—'
+  $('omPreview').innerHTML=tip(esc(e.message),'gold');$('omTotal').textContent='等待有效商品信息'
+ }
+}
+function omError(message){$('omError').hidden=false;$('omError').textContent=message}
+function omSubmit(){
+ const f=$('kaForm'),d=omRead()
+ try{
+  if(!f.reportValidity())return omError('请补全必填信息并检查商品售价、箱数和优惠上限。')
+  chk(d.receiver.trim()&&d.address.trim()&&d.region.trim(),'请填写收货人、区域和地址。')
+  chk(/^1\d{10}$/.test(d.phone)||d.phone===profile(+d.client).phone,'请填写 11 位手机号码或保留客户档案中的模拟号码。')
+  chk(!d.arrival||d.arrival.slice(0,10)>d.date,'要求到货日须晚于订单审核日。')
+  chk(!d.arrival||d.system||d.proof,'请为经销商指定时间上传到货要求凭证。')
+  const file=f.elements.upload.files[0]
+  chk(!file||(/\.(png|jpe?g|pdf)$/i.test(file.name)&&file.size>0&&file.size<=2*1024*1024),'凭证须为有效的 PNG、JPG 或 PDF，且不超过 2 MB。')
+  chk(omEdit.preview,'请先核对商品清单和试算结果。')
+  const o=choose2(d)
+  if(JSON.stringify(o)!==omEdit.preview){omPaint();throw Error('报价已更新，请重新核对优惠。')}
+  const snapshot=omEdit.preview
+  const summary=liveDeals(o).map(z=>z.t.name+' '+(z.t.n===3?z.gifts+' 箱':cash(z.ok))).join('、')||'无即时优惠'
+  modal('核对订单及营销权益',pairs([['经销商',people()[o.c]],['收货信息',d.receiver+' · '+d.region+' '+d.address],['时效类型',omTerm(d)],['商品原额',cash(o.gross)],['营销权益',summary],['实收运费',cash(o.freight-o.shipping)],['本单应付',cash(o.pay)],['本次预留',giftSensitive(o)?'含赠品 · 已校验':cash(o.reduction+o.prize+o.shipping)]])+tip('仅在本地模拟提交。周期奖励待实际发货、期末复核后另行结算。'),()=>{
+   chk(JSON.stringify(choose2(d))===snapshot,'营销权益已变化，请关闭后重新核对。')
+   const order=place2(d);order.profile=d
+   if(omEdit.id)aut().omsDrafts=omsDrafts().filter(v=>v.id!==omEdit.id)
+   checkAll();$('kaDrawer').close();omSearch={...omsFields};page=15
+   return order.id+' 已模拟提交。可打开订单详情核对营销权益和发货。'
+  },'确认订单并预留')
+ }catch(e){omError(e.message)}
+}
+function omAction(action,id){
+ if(action==='omNew'||action==='omEdit')return omBegin(id)
+ if(action==='omClear'||action==='omWindow'){
+  omSearch=action==='omClear'?{...omsFields}:{...omSearch,window:id}
+  render(false);return
+ }
+ if(action==='omDelete')return modal('删除此草稿？',tip('只移除本机草稿 '+esc(id)+'，已提交订单和资金不变。','gold'),()=>{
+  aut().omsDrafts=omsDrafts().filter(v=>v.id!==id);return '草稿已删除。'
+ },'确认删除')
+ if(action==='omLocate'){const e=$('omPreview');e.focus();e.scrollIntoView({block:'start'});return}
+ if(action==='omAdd'||action==='omRemove'){
+  const add=action==='omAdd',form=$('kaForm')
+  if(add&&!form.elements['q'+id].valueAsNumber)form.elements['q'+id].value=1
+  $('omLine'+id).hidden=!add;omEdit.dirty=true;omPaint()
+  if(add)form.elements['q'+id].focus();else $('omMore').querySelector('button')?.focus()
+  return
+ }
+ if(action==='omSave'){
+  const d=omRead(),file=$('kaForm').elements.upload.files[0]
+  if(file&&(!/\.(png|jpe?g|pdf)$/i.test(file.name)||!file.size||file.size>2097152))return omError('请更换有效凭证后再保存。')
+  return run(()=>{
+   const key=omEdit.id||newid('DRAFT')
+   aut().omsDrafts=[{id:key,m:d},...omsDrafts().filter(t=>t.id!==key)]
+   $('kaDrawer').close();page=15;return key+' 已保存为本地草稿，未占用营销额度。'
+  })
+ }
+ if(action==='omPreset'||action==='omExit'){
+  const preset=action==='omPreset'
+  const next=()=>{
+   if(!preset)return $('kaDrawer').close()
+   const c=[0,1,2].find(i=>isChain(i)===(+id===0)),m=omDefault(c)
+   if(+id===2){m.arrival=addDays(DAY,5)+'T16:00';m.evidence='客户指定时间送达，请附模拟凭证。'}
+   omFill(m);omEdit.dirty=true;$('kaForm').elements.client.focus()
+  }
+  if(!omEdit.dirty)return next()
+  modal(preset?'载入新的下单场景？':'退出新增订单？',tip('当前未保存的修改将丢失。关闭提示可继续填写或保存草稿。','gold'),null,'',btn(preset?'确认载入':'放弃修改','omDiscard','danger'))
+  $('dialog').querySelector('[data-a="omDiscard"]').onclick=()=>{$('dialog').close();next()}
+ }
+}
+
+
 inject2();render()
 </script></body></html>

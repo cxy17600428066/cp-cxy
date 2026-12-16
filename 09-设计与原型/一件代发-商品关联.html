@@ -94,15 +94,16 @@
     .entry-card-head { padding: 16px; }
     .entry-card-head h2 { font-size: 15px; line-height: 22px; }
     .entry-card-head p { margin-top: 4px; color: var(--muted); font-size: 13px; line-height: 20px; }
-    .entry-grid { display: grid; grid-template-columns: minmax(148px, 1fr) minmax(158px, 1.1fr) minmax(175px, 1.4fr) var(--entry-last-column, 54px); gap: 12px; align-items: start; padding-inline: 16px; }
+    .entry-grid { display: grid; grid-template-columns: minmax(196px, 1.45fr) minmax(146px, .93fr) minmax(152px, 1.15fr) minmax(96px, .5fr) var(--entry-action-width, 0px); gap: 12px; align-items: start; padding-inline: 16px; }
+    .entry-panel.has-draft-row { --entry-action-width: 54px; }
     .entry-columns { border-block: 1px solid var(--line); background: #f6f8fb; padding-block: 11px; color: var(--text); font-size: 13px; font-weight: 600; }
     .entry-row { padding-block: 12px; border-bottom: 1px solid var(--line); }
     .entry-row .text-btn { justify-self: start; padding-inline: 7px; min-height: 36px; }
     .entry-row .text-btn:disabled { color: #77869b; background: transparent; }
     .entry-field-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .entry-add-row { padding: 12px 16px; }
-    .entry-footer { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 14px 0; }
-    .entry-count { margin-right: auto; color: var(--muted); font-size: 13px; }
+    .entry-meta { color: var(--muted); margin: 0; font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
+    .entry-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 14px 16px; }
+    .entry-count { margin-left: auto; color: var(--muted); font-size: 13px; }
     .entry-empty { padding: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
     .btn-primary:disabled { color: #526174; border-color: var(--line); background: #e7edf6; }
     .product-picker { position: relative; }
@@ -156,7 +157,7 @@
       .entry-columns { display: none; }
       .entry-row { grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 0; }
       .entry-field-name { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
-      .entry-add-row { border-top: 1px solid var(--line); }
+      .entry-footer { border-top: 1px solid var(--line); }
     }
     @media (max-width: 900px) {
       .module.medium { display: none; }
@@ -238,8 +239,7 @@
       <main id="customers-page">
         <nav class="breadcrumbs" aria-label="当前位置"><span>订单中心</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg><span>一件代发</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg><span aria-current="page">商品关联</span></nav>
         <div class="page-heading">
-          <div><h1>商品关联</h1><p>按客户查看关联数量，进入详情查看已绑定商品。</p></div>
-          <button class="btn btn-primary" id="add" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>新增关联</button>
+          <div><h1>商品关联</h1></div>
         </div>
         <section class="panel" aria-labelledby="customers-title">
           <div class="customer-tools">
@@ -255,28 +255,21 @@
         </section>
       </main>
       <main id="entry-page" aria-labelledby="mapping-title" hidden>
-        <button class="btn" type="button" id="back-to-list"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg><span id="entry-back-label">返回客户列表</span></button>
-        <div class="page-heading"><div><h1 id="mapping-title"></h1><p id="entry-description"></p></div></div>
+        <button class="btn" type="button" id="back-to-list"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg>返回客户列表</button>
+        <div class="page-heading"><div><h1 id="mapping-title" tabindex="-1"></h1><p id="entry-summary" role="status"></p></div></div>
         <form id="mapping-form" novalidate>
-          <section class="panel entry-customer" aria-label="客户信息">
-            <div class="entry-customer-line">
-              <div class="field"><label for="customer"><span class="required" aria-hidden="true">*</span>客户</label><select id="customer" name="customer" required aria-describedby="customer-error"><option value="">选择客户</option></select><p class="field-error" id="customer-error" hidden></p></div>
-              <span id="entry-summary" class="entry-summary" role="status"></span>
-            </div>
-          </section>
-          <section class="panel entry-panel" aria-labelledby="entry-products-title">
-            <div class="entry-card-head"><h2 id="entry-products-title">关联明细</h2><p>同一客户的 SKU 编号只能关联一个系统商品。</p></div>
-            <div class="entry-grid entry-columns" id="entry-columns" aria-hidden="true"><span><span class="required">*</span>第三方 SKU 编号</span><span>第三方商品名称<span class="optional">选填</span></span><span><span class="required">*</span>系统商品</span><span id="entry-last-column">操作</span></div>
+          <section class="panel entry-panel" id="entry-panel" aria-labelledby="entry-products-title">
+            <div class="entry-card-head"><h2 id="entry-products-title">关联商品</h2><p>同一客户的 SKU 编号只能关联一个系统商品。</p></div>
+            <div class="entry-grid entry-columns" id="entry-columns" aria-hidden="true"><span><span class="required">*</span>系统商品</span><span><span class="required">*</span>第三方 SKU 编号</span><span>第三方商品名称<span class="optional">选填</span></span><span>状态</span><span id="entry-last-column" hidden>操作</span></div>
             <div id="entry-rows"></div>
-            <p class="entry-empty" id="edit-empty" role="status" hidden></p>
-            <div class="entry-add-row" id="entry-add-row"><button class="btn btn-query" id="add-row" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>添加一行</button></div>
+            <p class="entry-empty" id="edit-empty" role="status" hidden>该客户还没有关联商品。点击「添加一行」开始绑定。</p>
+            <footer class="entry-footer">
+              <button class="btn btn-query" id="add-row" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>添加一行</button>
+              <span class="entry-count" id="entry-count" role="status"></span>
+              <button class="btn btn-primary" id="save-entry" type="submit" disabled>保存关联</button>
+            </footer>
           </section>
           <p class="form-error" id="save-error" role="alert" hidden></p>
-          <footer class="entry-footer">
-            <span class="entry-count" id="entry-count" role="status"></span>
-            <button class="btn" id="close-entry" type="button">取消</button>
-            <button class="btn btn-primary" id="save-entry" type="submit">保存关联</button>
-          </footer>
         </form>
       </main>
       <p class="storage-note" id="storage-note">示例商品与关联仅用于演示。修改保存在当前浏览器。</p>
@@ -284,8 +277,6 @@
   </div>
   <template id="entry-row-template">
     <div class="entry-grid entry-row" role="group">
-      <div class="field"><label class="entry-field-name">第三方 SKU 编号</label><input data-field="sku" required maxlength="100" autocomplete="off" spellcheck="false" placeholder="输入 SKU 编号"><p class="field-error" hidden></p></div>
-      <div class="field"><label class="entry-field-name">第三方商品名称（选填）</label><input data-field="externalName" maxlength="100" placeholder="输入第三方商品名称"></div>
       <div class="field product-field">
         <label class="entry-field-name">系统商品</label>
         <div class="with-icon product-picker">
@@ -293,9 +284,12 @@
           <input data-field="product" type="search" role="combobox" required autocomplete="off" aria-autocomplete="list" aria-expanded="false" placeholder="搜索名称、编码或规格">
           <div class="product-menu" hidden><div class="product-options" role="listbox" aria-label="系统商品"></div><p class="product-empty" role="status" hidden>未找到商品，请更换搜索词。</p></div>
         </div>
+        <p class="entry-meta product-spec" hidden></p>
         <p class="field-error" hidden></p>
       </div>
-      <div class="field entry-status" hidden><label class="entry-field-name">状态</label><select data-field="enabled"><option value="true">已启用</option><option value="false">已停用</option></select></div>
+      <div class="field"><label class="entry-field-name">第三方 SKU 编号</label><input data-field="sku" required maxlength="100" autocomplete="off" spellcheck="false" placeholder="输入 SKU 编号"><p class="entry-meta sku-platform" hidden></p><p class="field-error" hidden></p></div>
+      <div class="field"><label class="entry-field-name">第三方商品名称（选填）</label><input data-field="externalName" maxlength="100" placeholder="输入第三方商品名称"></div>
+      <div class="field"><label class="entry-field-name">状态</label><select data-field="enabled"><option value="true">已启用</option><option value="false">已停用</option></select></div>
       <button class="text-btn secondary" data-remove type="button">移除</button>
     </div>
   </template>

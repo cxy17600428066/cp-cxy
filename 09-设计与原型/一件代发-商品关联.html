@@ -881,18 +881,24 @@
       }
       const onEntryPage = route.has('new') || Boolean(record);
       const onDetailPage = !editId && !onEntryPage && Boolean(customer);
+      const previousDrawerCustomer = detailDialog.open ? detailCustomer : '';
+      if (!onDetailPage && detailDialog.open) {
+        if (statusDialog.open) statusDialog.close();
+        detailDialog.close();
+      }
       entryPage.hidden = !onEntryPage;
-      $('list-page').hidden = !onDetailPage;
-      $('customers-page').hidden = onEntryPage || onDetailPage;
-      $('entry-tab').hidden = !(onEntryPage || onDetailPage);
+      $('customers-page').hidden = onEntryPage;
+      $('entry-tab').hidden = !onEntryPage;
+      const toastContainer = onDetailPage ? detailDialog : document.body;
+      if ($('toast').parentElement !== toastContainer) toastContainer.append($('toast'));
       const title = onEntryPage ? (record ? '编辑商品关联' : '新增商品关联') : (onDetailPage ? '客户关联详情' : '商品关联');
       document.title = title + ' · 卓希 OMS';
       if (!onEntryPage) {
         editingRow = null;
         editSnapshots.clear();
+        $('list-tab').setAttribute('aria-current', 'page');
+        renderCustomers();
         if (onDetailPage) {
-          $('list-tab').removeAttribute('aria-current');
-          $('entry-tab').textContent = '客户详情';
           $('detail-title').textContent = customer;
           if (detailCustomer !== customer) {
             detailCustomer = customer;
@@ -900,16 +906,17 @@
           } else {
             renderRows();
           }
-        } else {
-          $('list-tab').setAttribute('aria-current', 'page');
-          renderCustomers();
+          if (!detailDialog.open) {
+            showError('detail-error');
+            detailDialog.showModal();
+            detailDialog.querySelector('.detail-content').scrollTop = 0;
+          }
+        } else if (moveFocus) {
+          const trigger = [...$('customer-rows').querySelectorAll('button')].find(button =>
+            button.dataset.customer === previousDrawerCustomer
+          );
+          (trigger || $('search-customer')).focus();
         }
-        if (moveFocus) {
-          if (onDetailPage && focusEditedRow) focusRowAction(focusEditedRow, 'edit');
-          else if (onDetailPage) $('detail-title').focus();
-          else $('search-customer').focus();
-        }
-        focusEditedRow = '';
         return;
       }
       $('list-tab').removeAttribute('aria-current');
@@ -923,9 +930,11 @@
       setFieldError($('customer'));
       showError('save-error');
       $('entry-tab').textContent = record ? '编辑关联' : '新增关联';
-      $('entry-crumb').textContent = $('entry-tab').textContent;
       $('mapping-title').textContent = title;
-      $('back-to-list').textContent = (record || customer) ? '客户详情' : '商品关联';
+      const returnsToDetail = history.state?.returnTo
+        ? history.state.returnTo.startsWith('#customer=')
+        : Boolean(record || customer);
+      $('entry-back-label').textContent = returnsToDetail ? '返回客户详情' : '返回客户列表';
       $('entry-description').textContent = record ? '可修改当前客户的全部商品关联，完成后统一保存。' : '选择客户后，一行录入一条商品关联。';
       $('entry-products-title').textContent = record ? '已绑定商品' : '关联明细';
       $('entry-last-column').textContent = record ? '状态' : '操作';
@@ -1030,7 +1039,6 @@
         $('save-error').scrollIntoView({ block: 'nearest' });
         return;
       }
-      if (editingRow) focusEditedRow = saved[0].id;
       filterForm.reset();
       filters = { ...noFilters };
       page = 1;
@@ -1046,16 +1054,13 @@
       if (!saveMappings(next)) {
         const message = '无法保存状态，请检查本地存储设置后重试。';
         if (statusDialog.open) showError('status-error', message);
-        else {
-          storageNotice();
-          $('storage-note').textContent = message;
-          $('storage-note').setAttribute('role', 'alert');
-        }
+        else showError('detail-error', message);
         return;
       }
       if (statusDialog.open) statusDialog.close();
+      showError('detail-error');
       renderRows();
-      focusRowAction(id, 'toggle');
+      focusRowAction(id);
       notify(enabled ? '关联已启用。' : '关联已停用。');
     }
 
@@ -1064,9 +1069,7 @@
       if (!button) return;
       const row = mappings.find(item => item.id === button.dataset.id);
       if (!row) return;
-      if (button.dataset.action === 'edit') {
-        openMapping(row);
-      } else if (!row.enabled) {
+      if (!row.enabled) {
         changeStatus(row.id, true);
       } else {
         pendingDisable = row.id;
@@ -1078,18 +1081,14 @@
       }
     }
 
-    filterForm.addEventListener('submit', event => {
-      event.preventDefault();
-      applyFilters();
+    filterForm.addEventListener('submit', event => event.preventDefault());
+    filterForm.addEventListener('input', applyFilters);
+    $('reset-filters').addEventListener('click', () => {
+      resetFilters();
+      $('filter-keyword').focus();
     });
-    $('reset-filters').addEventListener('click', resetFilters);
     $('empty-action').addEventListener('click', () => {
-      if (Object.values(filters).some(Boolean)) {
-        resetFilters();
-        $('filter-keyword').focus();
-      } else {
-        openMapping(null, detailCustomer);
-      }
+      openMapping(null, detailCustomer);
     });
     $('pages').addEventListener('click', event => {
       const button = event.target.closest('button[data-page]');
@@ -1106,6 +1105,10 @@
       if (button) openPage(customerRoute(button.dataset.customer));
     });
     $('back-to-customers').addEventListener('click', () => returnToPage('#list'));
+    detailDialog.addEventListener('cancel', event => {
+      event.preventDefault();
+      returnToPage('#list');
+    });
     $('detail-add').addEventListener('click', () => openMapping(null, detailCustomer));
     $('detail-edit').addEventListener('click', () => {
       const [record] = customerBindings(detailCustomer);
@@ -1142,7 +1145,10 @@
       if (event.key !== storageKey && event.key !== null) return;
       mappings = readMappings();
       if (!entryPage.hidden) renderCustomerBindings();
-      else if (!$('list-page').hidden) renderRows();
+      else if (detailDialog.open) {
+        renderCustomers();
+        renderRows();
+      }
       else renderCustomers();
     });
     populateSelects();

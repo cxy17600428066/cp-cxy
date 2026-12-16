@@ -79,6 +79,12 @@
     .customer-table { min-width: 0; }
     .customer-table td { height: 60px; }
     .customer-quantity { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .customer-state { display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border: 1px solid #cfe9dc; border-radius: 4px; background: #edf8f2; color: #14674c; white-space: nowrap; font-size: 12px; }
+    .customer-state::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .customer-state.off { border-color: #dfe5ed; background: #f3f5f8; color: #526174; }
+    .customer-time time { white-space: nowrap; }
+    .customer-dim, .customer-mobile-label { color: var(--muted); font-size: 12px; }
+    .customer-mobile-label { display: none; }
     .workbench > .storage-note { max-width: 1680px; margin: 0 auto 20px; padding-inline: clamp(16px, 2vw, 32px); }
     .field { display: grid; gap: 6px; min-width: 0; align-content: start; }
     .field label { color: var(--text); font-size: 13px; font-weight: 600; line-height: 20px; }
@@ -149,8 +155,16 @@
     @media (max-width: 1180px) {
       :root { --sidebar: 184px; }
     }
-    @media (max-width: 480px) {
-      .customer-table th, .customer-table td { padding-inline: 8px; }
+    @media (max-width: 700px) {
+      .customer-table, .customer-table tbody { display: block; }
+      .customer-table colgroup { display: none; }
+      .customer-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+      .customer-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5px 12px; padding: 10px 12px; border-top: 1px solid var(--line); }
+      .customer-table td { height: auto; min-width: 0; padding: 0; border: 0; }
+      .customer-table td:nth-child(even) { justify-self: end; }
+      .customer-table tbody tr:hover td { background: transparent; }
+      .customer-mobile-label { display: block; margin-bottom: 2px; font-weight: 400; }
+      .customer-time time { white-space: normal; }
     }
     @media (max-width: 1080px) {
       .entry-columns { display: none; }
@@ -245,10 +259,10 @@
             <div class="table-heading"><h2 id="customers-title">客户列表</h2><span id="customers-count" role="status"></span></div>
             <div class="field"><label class="sr-only" for="search-customer">搜索客户名称</label><div class="with-icon"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="search-customer" type="search" placeholder="搜索客户名称"></div></div>
           </div>
-          <table class="customer-table" id="customer-table">
-            <colgroup><col style="width:50%"><col style="width:25%"><col style="width:25%"></colgroup>
-            <thead><tr><th scope="col">客户名称</th><th scope="col">关联数量</th><th scope="col">操作</th></tr></thead>
-            <tbody id="customer-rows"></tbody>
+          <table class="customer-table" id="customer-table" role="table" aria-labelledby="customers-title">
+            <colgroup><col style="width:26%"><col style="width:13%"><col style="width:14%"><col style="width:13%"><col style="width:22%"><col style="width:12%"></colgroup>
+            <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">客户名称</th><th scope="col" role="columnheader">客户状态</th><th scope="col" role="columnheader">已关联商品</th><th scope="col" role="columnheader">关联数量</th><th scope="col" role="columnheader" title="该客户最近一条商品关联的更新时间">关联更新时间</th><th scope="col" role="columnheader">操作</th></tr></thead>
+            <tbody id="customer-rows" role="rowgroup"></tbody>
           </table>
           <div class="empty" id="customer-empty" hidden><strong>没有找到该客户</strong><p>请更换客户名称后再试。</p></div>
         </section>
@@ -271,7 +285,7 @@
           <p class="form-error" id="save-error" role="alert" hidden></p>
         </form>
       </main>
-      <p class="storage-note" id="storage-note">示例商品与关联仅用于演示。修改保存在当前浏览器。</p>
+      <p class="storage-note" id="storage-note">客户状态、商品和关联记录使用示例数据。修改保存在当前浏览器。</p>
     </div>
   </div>
   <template id="entry-row-template">
@@ -296,7 +310,13 @@
   <script>
     'use strict';
 
-    const customers = ['东航（一件代发）', '华东优选', '乐享食品', '松鼠便利'];
+    const customerProfiles = [
+      { name: '东航（一件代发）', enabled: true },
+      { name: '华东优选', enabled: true },
+      { name: '乐享食品', enabled: false },
+      { name: '松鼠便利', enabled: true }
+    ];
+    const customers = customerProfiles.map(customer => customer.name);
     const platforms = {
       jd: { name: '京东' },
       tm: { name: '天猫' },
@@ -379,7 +399,7 @@
       }
       mappings = next;
       $('storage-note').classList.remove('error');
-      $('storage-note').textContent = '示例商品与关联仅用于演示。修改保存在当前浏览器。';
+      $('storage-note').textContent = '客户状态、商品和关联记录使用示例数据。修改保存在当前浏览器。';
       return true;
     }
 
@@ -415,14 +435,29 @@
 
     function renderCustomers() {
       const keyword = $('search-customer').value.trim().toLowerCase();
-      const matches = customers.filter(customer => customer.toLowerCase().includes(keyword));
-      const counts = new Map();
-      for (const row of mappings) counts.set(row.customer, (counts.get(row.customer) ?? 0) + 1);
-      $('customer-rows').innerHTML = matches.map(customer =>
-        '<tr><td>' + line(customer, 'primary-text') + '</td><td class="customer-quantity">' + (counts.get(customer) ?? 0) + ' 条</td>' +
-        '<td><button class="text-btn" type="button" data-customer="' + escapeHtml(customer) +
-        '" aria-label="查看 ' + escapeHtml(customer) + ' 的详情">查看详情</button></td></tr>'
-      ).join('');
+      const matches = customerProfiles.filter(customer => customer.name.toLowerCase().includes(keyword));
+      const summaries = new Map(customers.map(customer => [customer, { count: 0, products: new Set(), updated: null }]));
+      for (const row of mappings) {
+        const summary = summaries.get(row.customer);
+        const updated = Date.parse(row.updated);
+        summary.count += 1;
+        summary.products.add(row.product);
+        if (summary.updated === null || updated > summary.updated) summary.updated = updated;
+      }
+      $('customer-rows').innerHTML = matches.map(({ name, enabled }) => {
+        const { count, products, updated } = summaries.get(name);
+        const time = updated === null
+          ? '<span class="customer-dim">暂无关联</span>'
+          : '<time class="date" datetime="' + new Date(updated).toISOString() + '">' + timeFormat.format(updated) + '</time>';
+        const label = escapeHtml(name);
+        return '<tr role="row"><td role="cell">' + line(name, 'primary-text') + '</td>' +
+          '<td role="cell"><span class="customer-state' + (enabled ? '' : ' off') + '">' + (enabled ? '已启用' : '已停用') + '</span></td>' +
+          '<td role="cell" class="customer-product-count"><span class="customer-mobile-label" aria-hidden="true">已关联商品</span>' + products.size + ' 个</td>' +
+          '<td role="cell" class="customer-quantity"><span class="customer-mobile-label" aria-hidden="true">关联数量</span>' + count + ' 条</td>' +
+          '<td role="cell" class="customer-time"><span class="customer-mobile-label" aria-hidden="true">关联更新时间</span>' + time + '</td>' +
+          '<td role="cell"><button class="text-btn" type="button" data-customer="' + label +
+          '" aria-label="查看 ' + label + ' 的详情">查看详情</button></td></tr>';
+      }).join('');
       $('customers-count').textContent = '共 ' + matches.length + ' 个客户';
       $('customer-table').hidden = matches.length === 0;
       $('customer-empty').hidden = matches.length > 0;

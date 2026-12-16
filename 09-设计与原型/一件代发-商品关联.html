@@ -438,6 +438,10 @@
       return '<span class="' + className + '" title="' + text + '">' + text + '</span>';
     }
 
+    function stateBadge(enabled) {
+      return '<span class="customer-state' + (enabled ? '' : ' off') + '">' + (enabled ? '已启用' : '已停用') + '</span>';
+    }
+
     function showError(id, message = '') {
       $(id).textContent = message;
       $(id).hidden = !message;
@@ -471,7 +475,7 @@
           : '<time class="date" datetime="' + new Date(updated).toISOString() + '">' + timeFormat.format(updated) + '</time>';
         const label = escapeHtml(name);
         return '<tr role="row"><td role="cell">' + line(name, 'primary-text') + '</td>' +
-          '<td role="cell"><span class="customer-state' + (enabled ? '' : ' off') + '">' + (enabled ? '已启用' : '已停用') + '</span></td>' +
+          '<td role="cell">' + stateBadge(enabled) + '</td>' +
           '<td role="cell" class="customer-product-count"><span class="customer-mobile-label" aria-hidden="true">已关联商品</span>' + products.size + ' 个</td>' +
           '<td role="cell" class="customer-quantity"><span class="customer-mobile-label" aria-hidden="true">关联数量</span>' + count + ' 条</td>' +
           '<td role="cell" class="customer-time"><span class="customer-mobile-label" aria-hidden="true">关联更新时间</span>' + time + '</td>' +
@@ -600,20 +604,29 @@
       const count = entryRows.children.length;
       $('entry-columns').hidden = count === 0;
       $('edit-empty').hidden = count > 0;
-      const hasDraftRow = [...entryRows.children].some(row => !row.dataset.id);
-      $('entry-panel').classList.toggle('has-draft-row', hasDraftRow);
-      $('entry-last-column').hidden = !hasDraftRow;
       for (const [index, row] of [...entryRows.children].entries()) {
         row.setAttribute('aria-label', '第 ' + (index + 1) + ' 条关联');
-        const remove = row.querySelector('[data-remove]');
-        remove.hidden = Boolean(row.dataset.id);
-        remove.setAttribute('aria-label', '移除第 ' + (index + 1) + ' 条关联');
+        const saved = Boolean(row.dataset.id);
+        const editing = row.classList.contains('is-editing');
+        const deleted = row.hasAttribute('data-deleted');
+        const visible = {
+          edit: saved && !editing && !deleted,
+          cancel: saved && editing && !deleted,
+          delete: saved && !deleted,
+          undo: saved && deleted,
+          remove: !saved
+        };
+        for (const button of row.querySelectorAll('[data-action]')) {
+          button.hidden = !visible[button.dataset.action];
+          button.setAttribute('aria-label', button.textContent + '第 ' + (index + 1) + ' 条关联');
+        }
       }
       updateSaveState();
     }
 
-    function addEntryRow(values = {}, moveFocus = false) {
+    function addEntryRow(values = {}, moveFocus = false, replacing = null) {
       const row = $('entry-row-template').content.firstElementChild.cloneNode(true);
+      row.classList.toggle('is-editing', !values.id);
       const rowId = ++entryRowId;
       for (const control of row.querySelectorAll('[data-field]')) {
         const field = control.dataset.field;
@@ -634,6 +647,15 @@
       const platform = row.querySelector('.sku-platform');
       platform.textContent = platforms[values.platform]?.name ?? '';
       platform.hidden = !platform.textContent;
+      if (values.id) {
+        const product = productById.get(values.product);
+        row.querySelector('[data-view="product"]').innerHTML =
+          line(product.name, 'primary-text') + line(product.id + ' · ' + product.spec, 'secondary-text');
+        row.querySelector('[data-view="sku"]').innerHTML =
+          line(values.sku, 'primary-text sku') + (platform.hidden ? '' : line(platform.textContent, 'secondary-text'));
+        row.querySelector('[data-view="externalName"]').innerHTML = line(values.externalName || '—', 'primary-text');
+        row.querySelector('[data-view="enabled"]').innerHTML = stateBadge(values.enabled);
+      }
       if (values.updated) {
         const updateTime = row.querySelector('.updated-time');
         updateTime.dateTime = values.updated;
@@ -641,21 +663,51 @@
         updateTime.title = '更新时间 ' + updateTime.textContent;
         updateTime.hidden = false;
       }
-      entryRows.append(row);
+      if (replacing) replacing.replaceWith(row);
+      else entryRows.append(row);
       attachProductPicker(row, values.product ?? '');
       sku.addEventListener('input', () => {
         clearDuplicateErrors();
         setFieldError(sku);
       });
-      row.querySelector('[data-remove]').addEventListener('click', () => {
-        const next = row.nextElementSibling || row.previousElementSibling;
-        row.remove();
-        clearDuplicateErrors();
-        showError('save-error');
-        updateEntryRows();
-        (next?.querySelector('[data-field="sku"]') || $('add-row')).focus();
-      });
       if (moveFocus) sku.focus();
+      return row;
+    }
+
+    function handleEntryAction(event) {
+      const button = event.target.closest('button[data-action]');
+      if (!button) return;
+      const row = button.closest('.entry-row');
+      let nextFocus;
+      switch (button.dataset.action) {
+        case 'edit':
+          row.classList.add('is-editing');
+          nextFocus = row.querySelector('[data-field="sku"]');
+          break;
+        case 'cancel': {
+          const restored = addEntryRow(editSnapshots.get(row.dataset.id), false, row);
+          nextFocus = restored.querySelector('[data-action="edit"]');
+          break;
+        }
+        case 'delete':
+          row.setAttribute('data-deleted', '');
+          nextFocus = row.querySelector('[data-action="undo"]');
+          break;
+        case 'undo':
+          row.removeAttribute('data-deleted');
+          nextFocus = row.querySelector('[data-action="delete"]');
+          break;
+        case 'remove':
+          row.remove();
+          nextFocus = $('add-row');
+          break;
+        default:
+          return;
+      }
+      clearDuplicateErrors();
+      showError('save-error');
+      updateEntryRows();
+      nextFocus.focus();
     }
 
     function loadCustomerBindings(customer) {
@@ -675,12 +727,13 @@
       const fields = Object.fromEntries([...row.querySelectorAll('[data-field]')].map(control => [control.dataset.field, control]));
       const original = editSnapshots.get(row.dataset.id);
       return {
-        fields, original, customer, platform: original?.platform ?? '', sku: fields.sku.value.trim(),
+        fields, original, customer, deleted: row.hasAttribute('data-deleted'), platform: original?.platform ?? '', sku: fields.sku.value.trim(),
         externalName: fields.externalName.value.trim(), product: row.dataset.product, enabled: fields.enabled.value === 'true'
       };
     }
 
     function draftChanged(draft) {
+      if (draft.deleted) return true;
       if (draft.original) return ['sku', 'externalName', 'product', 'enabled'].some(field => draft[field] !== draft.original[field]);
       return Boolean(draft.sku || draft.externalName || draft.fields.product.value.trim() || !draft.enabled);
     }
@@ -690,9 +743,14 @@
     }
 
     function updateSaveState() {
-      const changed = entryDrafts().filter(draftChanged).length;
-      $('entry-count').textContent = changed ? changed + ' 条待保存' : '';
-      $('save-entry').disabled = changed === 0;
+      const drafts = entryDrafts();
+      const deleted = drafts.filter(draft => draft.deleted).length;
+      const changed = drafts.filter(draft => !draft.deleted && draftChanged(draft)).length;
+      const pending = [];
+      if (changed) pending.push(changed + ' 条待保存');
+      if (deleted) pending.push(deleted + ' 条待删除');
+      $('entry-count').textContent = pending.join(' · ');
+      $('save-entry').disabled = changed + deleted === 0;
     }
 
     function customerRoute(customer) {
@@ -764,13 +822,15 @@
         return;
       }
 
-      const drafts = entryDrafts().filter(draft => draft.original || draftChanged(draft));
+      const entries = entryDrafts();
+      const deletions = new Set(entries.filter(draft => draft.deleted).map(draft => draft.original.id));
+      const drafts = entries.filter(draft => !draft.deleted && (draft.original || draftChanged(draft)));
       const changed = drafts.filter(draftChanged);
-      if (!changed.length) return;
+      if (!changed.length && !deletions.size) return;
       const existing = mappings.filter(row => row.customer === activeCustomer && !editSnapshots.has(row.id));
 
       let firstError = null;
-      for (const draft of drafts) {
+      for (const draft of changed) {
         const matches = row => row !== draft && row.sku === draft.sku &&
           (!draft.platform || !row.platform || draft.platform === row.platform);
         let skuError = '';
@@ -796,12 +856,13 @@
       const updated = new Date().toISOString();
       const changes = new Map();
       const added = [];
-      for (const { fields, original, ...draft } of changed) {
+      for (const { fields, original, deleted, ...draft } of changed) {
         const row = { ...draft, id: original?.id ?? 'mapping-' + crypto.randomUUID(), updated };
         if (original) changes.set(row.id, row);
         else added.push(row);
       }
-      const next = [...added, ...mappings.map(row => changes.get(row.id) ?? row)];
+      const retained = mappings.filter(row => !deletions.has(row.id));
+      const next = [...added, ...retained.map(row => changes.get(row.id) ?? row)];
       if (!saveMappings(next)) {
         showError('save-error', '无法保存到当前浏览器。请检查本地存储设置后重试，已填写的内容会保留。');
         $('save-error').scrollIntoView({ block: 'nearest' });
@@ -812,6 +873,7 @@
       const saved = [];
       if (added.length) saved.push('新增 ' + added.length + ' 条');
       if (changes.size) saved.push('更新 ' + changes.size + ' 条');
+      if (deletions.size) saved.push('删除 ' + deletions.size + ' 条');
       notify('已保存关联，' + saved.join('、') + '。');
     }
 
@@ -827,6 +889,7 @@
       addEntryRow({}, true);
       updateEntryRows();
     });
+    entryRows.addEventListener('click', handleEntryAction);
     mappingForm.addEventListener('input', updateSaveState);
     mappingForm.addEventListener('submit', submitMapping);
     window.addEventListener('popstate', () => {

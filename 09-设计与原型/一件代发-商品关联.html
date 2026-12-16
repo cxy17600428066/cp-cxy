@@ -421,10 +421,10 @@
 
     const customers = ['东航（一件代发）', '华东优选', '乐享食品', '松鼠便利'];
     const platforms = {
-      jd: { name: '京东', mark: '京' },
-      tm: { name: '天猫', mark: '猫' },
-      dy: { name: '抖音电商', mark: '抖' },
-      pdd: { name: '拼多多', mark: '拼' }
+      jd: { name: '京东' },
+      tm: { name: '天猫' },
+      dy: { name: '抖音电商' },
+      pdd: { name: '拼多多' }
     };
     const products = [
       { id: 'ZX-10018', name: '椒麻大杂烩', spec: '500g / 袋 · 椒麻味' },
@@ -980,8 +980,8 @@
     }
 
     function cancelMapping() {
-      const customer = $('customer').value;
-      returnToPage(history.state?.returnTo || (customer ? customerRoute(customer) : '#list'));
+      const customer = editingRow?.customer ?? new URLSearchParams(location.hash.slice(1)).get('customer');
+      returnToPage(history.state?.returnTo || (customers.includes(customer) ? customerRoute(customer) : '#list'));
     }
 
     function submitMapping(event) {

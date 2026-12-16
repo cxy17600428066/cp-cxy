@@ -408,7 +408,7 @@
   <script>
     'use strict';
 
-    const customers = ['东航（一件代发）', '华东优选', '乐享食品'];
+    const customers = ['东航（一件代发）', '华东优选', '乐享食品', '松鼠便利'];
     const platforms = {
       jd: { name: '京东', mark: '京' },
       tm: { name: '天猫', mark: '猫' },
@@ -454,9 +454,10 @@
     const entryPage = $('entry-page');
     const entryRows = $('entry-rows');
     const statusDialog = $('status-dialog');
-    const noFilters = { customer: '', platform: '', status: '', keyword: '' };
+    const noFilters = { platform: '', status: '', keyword: '' };
     let mappings = readMappings();
     let filters = { ...noFilters };
+    let detailCustomer = '';
     let page = 1;
     let editingRow = null;
     let editCustomer = '';
@@ -521,7 +522,6 @@
 
     function populateSelects() {
       for (const name of customers) {
-        $('filter-customer').add(new Option(name, name));
         $('customer').add(new Option(name, name));
       }
       for (const [id, platform] of Object.entries(platforms)) {
@@ -529,15 +529,14 @@
       }
     }
 
-    function filteredMappings() {
-      return mappings.filter(row => {
-        if (filters.customer && row.customer !== filters.customer) return false;
+    function filteredMappings(rows) {
+      return rows.filter(row => {
         if (filters.platform && row.platform !== filters.platform) return false;
         if (filters.status && row.enabled !== (filters.status === 'on')) return false;
         const product = productById.get(row.product);
         const fields = [row.sku, row.externalName, product.name, product.id, product.spec];
         return fields.some(value => value.toLowerCase().includes(filters.keyword));
-      }).sort((a, b) => Date.parse(b.updated) - Date.parse(a.updated));
+      });
     }
 
     function systemProductCell(row) {
@@ -558,13 +557,13 @@
       const id = escapeHtml(row.id);
       const label = escapeHtml(row.sku);
       const action = row.enabled ? '停用' : '启用';
-      const customerCell = platform
-        ? '<div class="platform"><span class="platform-mark ' + row.platform + '" aria-hidden="true">' + platform.mark + '</span><div>' +
-          line(platform.name, 'primary-text') + line(row.customer, 'secondary-text') + '</div></div>'
-        : line(row.customer, 'primary-text');
+      const platformCell = platform
+        ? '<div class="platform"><span class="platform-mark ' + row.platform + '" aria-hidden="true">' + platform.mark + '</span>' +
+          line(platform.name, 'primary-text') + '</div>'
+        : '通用';
       return '<tr>' +
-        '<td>' + customerCell + '</td><td>' + externalProductCell(row) + '</td>' +
-        '<td>' + systemProductCell(row) + '</td><td>' + statusBadge(row.enabled) + '</td>' +
+        '<td>' + systemProductCell(row) + '</td><td>' + externalProductCell(row) + '</td>' +
+        '<td>' + platformCell + '</td><td>' + statusBadge(row.enabled) + '</td>' +
         '<td class="date">' + timeFormat.format(new Date(row.updated)) + '</td>' +
         '<td><div class="row-actions">' +
           '<button class="text-btn" type="button" data-action="edit" data-id="' + id + '" aria-label="编辑 ' + label + '">编辑</button>' +
@@ -590,7 +589,11 @@
     }
 
     function renderRows() {
-      const results = filteredMappings();
+      const customerRows = customerBindings(detailCustomer);
+      const productCount = new Set(customerRows.map(row => row.product)).size;
+      $('detail-summary').textContent = '已关联 ' + productCount + ' 个商品 · ' + customerRows.length + ' 条关联';
+      $('detail-edit').hidden = customerRows.length === 0;
+      const results = filteredMappings(customerRows);
       const total = results.length;
       const totalPages = Math.max(1, Math.ceil(total / pageSize));
       page = Math.min(page, totalPages);
@@ -613,7 +616,6 @@
     function applyFilters() {
       const values = new FormData(filterForm);
       filters = {
-        customer: values.get('customer'),
         platform: values.get('platform'),
         status: values.get('status'),
         keyword: values.get('keyword').trim().toLowerCase()
@@ -642,11 +644,26 @@
       const match = [...$('rows').querySelectorAll('button')].find(button =>
         button.dataset.id === id && button.dataset.action === action
       );
-      (match || $('add')).focus({ preventScroll: true });
+      (match || $('detail-title')).focus({ preventScroll: true });
     }
 
     function customerBindings(customer) {
       return mappings.filter(row => row.customer === customer).sort((a, b) => Date.parse(b.updated) - Date.parse(a.updated));
+    }
+
+    function renderCustomers() {
+      const keyword = $('search-customer').value.trim().toLowerCase();
+      const matches = customers.filter(customer => customer.toLowerCase().includes(keyword));
+      const counts = new Map();
+      for (const row of mappings) counts.set(row.customer, (counts.get(row.customer) ?? 0) + 1);
+      $('customer-rows').innerHTML = matches.map(customer =>
+        '<tr><td>' + line(customer, 'primary-text') + '</td><td class="customer-quantity">' + (counts.get(customer) ?? 0) + ' 条</td>' +
+        '<td><button class="text-btn" type="button" data-customer="' + escapeHtml(customer) +
+        '" aria-label="查看 ' + escapeHtml(customer) + ' 的详情">查看详情</button></td></tr>'
+      ).join('');
+      $('customers-count').textContent = '共 ' + matches.length + ' 个客户';
+      $('customer-table').hidden = matches.length === 0;
+      $('customer-empty').hidden = matches.length > 0;
     }
 
     function renderCustomerBindings() {
@@ -846,41 +863,62 @@
     }
 
     function showRoute(moveFocus = true) {
-      const hash = location.hash.slice(1);
-      const editId = new URLSearchParams(hash).get('edit');
+      const route = new URLSearchParams(location.hash.slice(1));
+      const editId = route.get('edit');
       const record = editId ? mappings.find(row => row.id === editId) : null;
+      const requested = route.get('customer');
+      const customer = customers.includes(requested) ? requested : '';
       if (editId && !record) {
         history.replaceState(null, '', '#list');
         notify('这条关联已不存在。');
       }
-      const onEntryPage = hash === 'new' || Boolean(record);
+      const onEntryPage = route.has('new') || Boolean(record);
+      const onDetailPage = !editId && !onEntryPage && Boolean(customer);
       entryPage.hidden = !onEntryPage;
-      $('list-page').hidden = onEntryPage;
-      $('entry-tab').hidden = !onEntryPage;
-      document.title = (onEntryPage ? record ? '编辑商品关联' : '新增商品关联' : '商品关联') + ' · 卓希 OMS';
+      $('list-page').hidden = !onDetailPage;
+      $('customers-page').hidden = onEntryPage || onDetailPage;
+      $('entry-tab').hidden = !(onEntryPage || onDetailPage);
+      const title = onEntryPage ? (record ? '编辑商品关联' : '新增商品关联') : (onDetailPage ? '客户关联详情' : '商品关联');
+      document.title = title + ' · 卓希 OMS';
       if (!onEntryPage) {
-        $('list-tab').setAttribute('aria-current', 'page');
         editingRow = null;
         editSnapshots.clear();
+        if (onDetailPage) {
+          $('list-tab').removeAttribute('aria-current');
+          $('entry-tab').textContent = '客户详情';
+          $('detail-title').textContent = customer;
+          if (detailCustomer !== customer) {
+            detailCustomer = customer;
+            resetFilters();
+          } else {
+            renderRows();
+          }
+        } else {
+          $('list-tab').setAttribute('aria-current', 'page');
+          renderCustomers();
+        }
         if (moveFocus) {
-          if (focusEditedRow) focusRowAction(focusEditedRow, 'edit');
-          else $('add').focus();
+          if (onDetailPage && focusEditedRow) focusRowAction(focusEditedRow, 'edit');
+          else if (onDetailPage) $('detail-title').focus();
+          else $('search-customer').focus();
         }
         focusEditedRow = '';
         return;
       }
       $('list-tab').removeAttribute('aria-current');
       editingRow = record;
+      editSnapshots.clear();
       entryPage.classList.toggle('entry-editing', Boolean(record));
       $('bound-panel').hidden = Boolean(record);
       entryRows.replaceChildren();
       mappingForm.reset();
-      $('customer').value = record?.customer ?? filters.customer;
+      $('customer').value = record?.customer ?? customer;
       setFieldError($('customer'));
       showError('save-error');
       $('entry-tab').textContent = record ? '编辑关联' : '新增关联';
       $('entry-crumb').textContent = $('entry-tab').textContent;
-      $('mapping-title').textContent = record ? '编辑商品关联' : '新增商品关联';
+      $('mapping-title').textContent = title;
+      $('back-to-list').textContent = (record || customer) ? '客户详情' : '商品关联';
       $('entry-description').textContent = record ? '可修改当前客户的全部商品关联，完成后统一保存。' : '选择客户后，一行录入一条商品关联。';
       $('entry-products-title').textContent = record ? '已绑定商品' : '关联明细';
       $('entry-last-column').textContent = record ? '状态' : '操作';
@@ -902,19 +940,32 @@
       }
     }
 
-    function openMapping(row = null) {
-      const route = row ? '#edit=' + encodeURIComponent(row.id) : '#new';
-      history.pushState({ fromAssociationList: true }, '', route);
+    function customerRoute(customer) {
+      return '#customer=' + encodeURIComponent(customer);
+    }
+
+    function openPage(route) {
+      history.pushState({ returnTo: location.hash || '#list' }, '', route);
       showRoute();
     }
 
-    function returnToList() {
-      if (history.state?.fromAssociationList) {
+    function openMapping(row = null, customer = '') {
+      const route = row ? '#edit=' + encodeURIComponent(row.id) : (customer ? '#new&' + customerRoute(customer).slice(1) : '#new');
+      openPage(route);
+    }
+
+    function returnToPage(route) {
+      if (history.state?.returnTo === route) {
         history.back();
       } else {
-        history.replaceState(null, '', '#list');
+        history.replaceState(null, '', route);
         showRoute();
       }
+    }
+
+    function cancelMapping() {
+      const customer = $('customer').value;
+      returnToPage(history.state?.returnTo || (customer ? customerRoute(customer) : '#list'));
     }
 
     function submitMapping(event) {
@@ -972,17 +1023,12 @@
         $('save-error').scrollIntoView({ block: 'nearest' });
         return;
       }
-      if (editingRow && customer === editingRow.customer) {
-        focusEditedRow = saved[0].id;
-        page = 1;
-        renderRows();
-      } else {
-        filterForm.reset();
-        $('filter-customer').value = customer;
-        applyFilters();
-      }
+      if (editingRow) focusEditedRow = saved[0].id;
+      filterForm.reset();
+      filters = { ...noFilters };
+      page = 1;
       const message = (editingRow ? '已更新 ' : '已新增 ') + saved.length + ' 条商品关联。';
-      returnToList();
+      returnToPage(customerRoute(customer));
       notify(message);
     }
 

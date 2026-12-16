@@ -461,6 +461,7 @@
       hour: '2-digit', minute: '2-digit'
     });
     const filterForm = $('filters');
+    const detailDialog = $('list-page');
     const mappingForm = $('mapping-form');
     const entryPage = $('entry-page');
     const entryRows = $('entry-rows');
@@ -474,7 +475,6 @@
     let editCustomer = '';
     const editSnapshots = new Map();
     let entryRowId = 0;
-    let focusEditedRow = '';
     let pendingDisable = null;
     let toastTimer;
 
@@ -555,8 +555,9 @@
       return line(product.name, 'primary-text') + line(product.id + ' · ' + product.spec, 'secondary-text');
     }
 
-    function externalProductCell(row) {
-      return line(row.sku, 'primary-text sku') + (row.externalName ? line(row.externalName, 'secondary-text') : '');
+    function externalProductCell(row, showPlatform = false) {
+      const secondary = [row.externalName, showPlatform ? platforms[row.platform]?.name : ''].filter(Boolean).join(' · ');
+      return line(row.sku, 'primary-text sku') + (secondary ? line(secondary, 'secondary-text') : '');
     }
 
     function statusBadge(enabled) {
@@ -564,22 +565,16 @@
     }
 
     function rowMarkup(row) {
-      const platform = platforms[row.platform];
       const id = escapeHtml(row.id);
       const label = escapeHtml(row.sku);
       const action = row.enabled ? '停用' : '启用';
-      const platformCell = platform
-        ? '<div class="platform"><span class="platform-mark ' + row.platform + '" aria-hidden="true">' + platform.mark + '</span>' +
-          line(platform.name, 'primary-text') + '</div>'
-        : '通用';
-      return '<tr>' +
-        '<td>' + systemProductCell(row) + '</td><td>' + externalProductCell(row) + '</td>' +
-        '<td>' + platformCell + '</td><td>' + statusBadge(row.enabled) + '</td>' +
-        '<td class="date">' + timeFormat.format(new Date(row.updated)) + '</td>' +
-        '<td><div class="row-actions">' +
-          '<button class="text-btn" type="button" data-action="edit" data-id="' + id + '" aria-label="编辑 ' + label + '">编辑</button>' +
+      return '<tr role="row">' +
+        '<td role="cell">' + systemProductCell(row) + '</td><td role="cell">' + externalProductCell(row, true) + '</td>' +
+        '<td role="cell">' + statusBadge(row.enabled) + '</td>' +
+        '<td class="date" role="cell">' + timeFormat.format(new Date(row.updated)) + '</td>' +
+        '<td role="cell">' +
           '<button class="text-btn secondary" type="button" data-action="toggle" data-id="' + id + '" aria-label="' + action + ' ' + label + '">' + action + '</button>' +
-        '</div></td></tr>';
+        '</td></tr>';
     }
 
     function renderPagination(totalPages) {
@@ -606,20 +601,23 @@
       $('detail-edit').hidden = customerRows.length === 0;
       const results = filteredMappings(customerRows);
       const total = results.length;
+      const hasFilters = Object.values(filters).some(Boolean);
       const totalPages = Math.max(1, Math.ceil(total / pageSize));
       page = Math.min(page, totalPages);
       const start = (page - 1) * pageSize;
       const end = Math.min(start + pageSize, total);
-      $('count').textContent = '共 ' + total + ' 条';
+      $('count').hidden = !hasFilters;
+      $('count').textContent = hasFilters ? '找到 ' + total + ' 条关联' : '';
+      $('reset-filters').hidden = !hasFilters;
       $('range').textContent = total ? '显示第 ' + (start + 1) + '–' + end + ' 条，共 ' + total + ' 条' : '共 0 条';
       $('rows').innerHTML = results.slice(start, end).map(rowMarkup).join('');
       $('table-scroll').hidden = !total;
       $('empty').hidden = Boolean(total);
+      $('detail-pagination').hidden = totalPages < 2;
       if (!total) {
-        const hasFilters = Object.values(filters).some(Boolean);
         $('empty-title').textContent = hasFilters ? '没有符合条件的关联' : '还没有商品关联';
         $('empty-text').textContent = hasFilters ? '请更换搜索词，或清除筛选查看全部记录。' : '输入第三方 SKU 编号并绑定一个系统商品。';
-        $('empty-action').textContent = hasFilters ? '清除筛选' : '新增关联';
+        $('empty-action').hidden = hasFilters;
       }
       renderPagination(totalPages);
     }
@@ -651,11 +649,9 @@
       toastTimer = setTimeout(() => { $('toast').textContent = ''; }, 4500);
     }
 
-    function focusRowAction(id, action) {
-      const match = [...$('rows').querySelectorAll('button')].find(button =>
-        button.dataset.id === id && button.dataset.action === action
-      );
-      (match || $('detail-title')).focus({ preventScroll: true });
+    function focusRowAction(id) {
+      const match = [...$('rows').querySelectorAll('button')].find(button => button.dataset.id === id);
+      (match || $('filter-status')).focus({ preventScroll: true });
     }
 
     function customerBindings(customer) {
@@ -669,7 +665,7 @@
       for (const row of mappings) counts.set(row.customer, (counts.get(row.customer) ?? 0) + 1);
       $('customer-rows').innerHTML = matches.map(customer =>
         '<tr><td>' + line(customer, 'primary-text') + '</td><td class="customer-quantity">' + (counts.get(customer) ?? 0) + ' 条</td>' +
-        '<td><button class="text-btn" type="button" data-customer="' + escapeHtml(customer) +
+        '<td><button class="text-btn" type="button" aria-haspopup="dialog" data-customer="' + escapeHtml(customer) +
         '" aria-label="查看 ' + escapeHtml(customer) + ' 的详情">查看详情</button></td></tr>'
       ).join('');
       $('customers-count').textContent = '共 ' + matches.length + ' 个客户';

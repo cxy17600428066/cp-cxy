@@ -103,6 +103,7 @@
     .entry-grid { display: grid; grid-template-columns: minmax(176px, 1.45fr) minmax(130px, .93fr) minmax(142px, 1.15fr) minmax(96px, .5fr) 116px; gap: 12px; align-items: center; padding-inline: 16px; }
     .entry-columns { border-block: 1px solid var(--line); background: #f6f8fb; padding-block: 11px; color: var(--text); font-size: 13px; font-weight: 600; }
     .entry-row { padding-block: 12px; border-bottom: 1px solid var(--line); }
+    .entry-row .field { grid-template-columns: minmax(0, 1fr); }
     .entry-row.is-editing { align-items: start; background: #f8fbff; }
     .entry-row[data-deleted] { align-items: center; background: #fff9f4; }
     .entry-row:not(.is-editing) .row-edit, .entry-row[data-deleted] .row-edit, .entry-row.is-editing:not([data-deleted]) .row-view { display: none; }

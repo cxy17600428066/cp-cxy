@@ -99,7 +99,6 @@
     .entry-columns { border-block: 1px solid var(--line); background: #f6f8fb; padding-block: 11px; color: var(--text); font-size: 13px; font-weight: 600; }
     .entry-row { padding-block: 12px; border-bottom: 1px solid var(--line); }
     .entry-row .text-btn { justify-self: start; padding-inline: 7px; min-height: 36px; }
-    .entry-row .text-btn:disabled { color: #77869b; background: transparent; }
     .entry-field-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .entry-meta { color: var(--muted); margin: 0; font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
     .entry-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 14px 16px; }
@@ -333,10 +332,6 @@
     const storageKey = 'zhuoxi-oms-dropship-sku-mappings-v1';
     const $ = id => document.getElementById(id);
     const productById = new Map(products.map(product => [product.id, product]));
-    const timeFormat = new Intl.DateTimeFormat('sv-SE', {
-      timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
-      hour: '2-digit', minute: '2-digit'
-    });
     const mappingForm = $('mapping-form');
     const entryPage = $('entry-page');
     const entryRows = $('entry-rows');

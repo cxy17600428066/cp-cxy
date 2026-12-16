@@ -1081,7 +1081,7 @@
         resetFilters();
         $('filter-keyword').focus();
       } else {
-        openMapping();
+        openMapping(null, detailCustomer);
       }
     });
     $('pages').addEventListener('click', event => {
@@ -1093,12 +1093,23 @@
     });
     $('rows').addEventListener('click', handleRowAction);
     $('add').addEventListener('click', () => openMapping());
+    $('search-customer').addEventListener('input', renderCustomers);
+    $('customer-rows').addEventListener('click', event => {
+      const button = event.target.closest('button[data-customer]');
+      if (button) openPage(customerRoute(button.dataset.customer));
+    });
+    $('back-to-customers').addEventListener('click', () => returnToPage('#list'));
+    $('detail-add').addEventListener('click', () => openMapping(null, detailCustomer));
+    $('detail-edit').addEventListener('click', () => {
+      const [record] = customerBindings(detailCustomer);
+      if (record) openMapping(record);
+    });
     $('add-row').addEventListener('click', () => {
       addEntryRow({}, true);
       updateEntryRows();
     });
-    $('back-to-list').addEventListener('click', returnToList);
-    $('close-entry').addEventListener('click', returnToList);
+    $('back-to-list').addEventListener('click', cancelMapping);
+    $('close-entry').addEventListener('click', cancelMapping);
     $('customer').addEventListener('change', event => {
       const customer = event.target;
       if (editingRow && customer.value !== editCustomer) {
@@ -1123,11 +1134,11 @@
     window.addEventListener('storage', event => {
       if (event.key !== storageKey && event.key !== null) return;
       mappings = readMappings();
-      renderRows();
       if (!entryPage.hidden) renderCustomerBindings();
+      else if (!$('list-page').hidden) renderRows();
+      else renderCustomers();
     });
     populateSelects();
-    renderRows();
     showRoute(false);
   </script>
 </body>

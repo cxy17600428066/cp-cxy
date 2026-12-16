@@ -288,7 +288,7 @@
       </div>
       <div class="field"><label class="entry-field-name">第三方 SKU 编号</label><input data-field="sku" required maxlength="100" autocomplete="off" spellcheck="false" placeholder="输入 SKU 编号"><p class="entry-meta sku-platform" hidden></p><p class="field-error" hidden></p></div>
       <div class="field"><label class="entry-field-name">第三方商品名称（选填）</label><input data-field="externalName" maxlength="100" placeholder="输入第三方商品名称"></div>
-      <div class="field"><label class="entry-field-name">状态</label><select data-field="enabled"><option value="true">已启用</option><option value="false">已停用</option></select></div>
+      <div class="field"><label class="entry-field-name">状态</label><select data-field="enabled"><option value="true">已启用</option><option value="false">已停用</option></select><time class="entry-meta updated-time" hidden></time></div>
       <button class="text-btn secondary" data-remove type="button">移除</button>
     </div>
   </template>
@@ -332,6 +332,10 @@
     const storageKey = 'zhuoxi-oms-dropship-sku-mappings-v1';
     const $ = id => document.getElementById(id);
     const productById = new Map(products.map(product => [product.id, product]));
+    const timeFormat = new Intl.DateTimeFormat('sv-SE', {
+      timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit'
+    });
     const mappingForm = $('mapping-form');
     const entryPage = $('entry-page');
     const entryRows = $('entry-rows');
@@ -575,6 +579,13 @@
       const platform = row.querySelector('.sku-platform');
       platform.textContent = platforms[values.platform]?.name ?? '';
       platform.hidden = !platform.textContent;
+      if (values.updated) {
+        const updateTime = row.querySelector('.updated-time');
+        updateTime.dateTime = values.updated;
+        updateTime.textContent = timeFormat.format(new Date(values.updated));
+        updateTime.title = '更新时间 ' + updateTime.textContent;
+        updateTime.hidden = false;
+      }
       entryRows.append(row);
       attachProductPicker(row, values.product ?? '');
       sku.addEventListener('input', () => {

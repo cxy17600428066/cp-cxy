@@ -321,39 +321,41 @@
           <div class="empty" id="customer-empty" hidden><strong>没有找到该客户</strong><p>请更换客户名称后再试。</p></div>
         </section>
       </main>
-      <main id="list-page" aria-labelledby="detail-title" hidden>
-        <nav class="breadcrumbs" aria-label="当前位置"><button class="text-btn" type="button" id="back-to-customers">商品关联</button><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg><span aria-current="page">客户详情</span></nav>
-        <div class="page-heading">
-          <div><h1 id="detail-title" tabindex="-1"></h1><p id="detail-summary" role="status"></p></div>
-          <div class="detail-actions">
-            <button class="btn" id="detail-edit" type="button" hidden>编辑关联</button>
-            <button class="btn btn-primary" id="detail-add" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>新增关联</button>
+      <dialog class="detail-drawer" id="list-page" aria-labelledby="detail-title">
+        <header class="detail-header">
+          <button class="btn" type="button" id="back-to-customers" autofocus><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg>返回客户列表</button>
+          <div class="page-heading">
+            <div><h2 id="detail-title"></h2><p id="detail-summary" role="status"></p></div>
+            <div class="detail-actions">
+              <button class="btn" id="detail-edit" type="button" hidden>编辑关联</button>
+              <button class="btn btn-primary" id="detail-add" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>新增关联</button>
+            </div>
           </div>
-        </div>
-        <div class="note"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><div><strong>导入匹配规则</strong>按客户和 SKU 编号匹配已启用的关联。历史关联指定了平台时，也需与订单平台一致。</div></div>
-        <section class="panel" aria-labelledby="list-title">
+        </header>
+        <div class="detail-content">
           <form class="filters" id="filters" role="search" aria-label="筛选商品关联">
-            <div class="field"><label for="filter-platform">第三方平台</label><select id="filter-platform" name="platform"><option value="">全部平台</option></select></div>
-            <div class="field"><label for="filter-status">状态</label><select id="filter-status" name="status"><option value="">全部状态</option><option value="on">已启用</option><option value="off">已停用</option></select></div>
-            <div class="field filter-keyword"><label for="filter-keyword">SKU / 商品</label><div class="with-icon"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="filter-keyword" name="keyword" type="search" placeholder="输入 SKU、商品名称或编码"></div></div>
-            <div class="filter-actions"><button class="btn btn-query" type="submit">查询</button><button class="btn" id="reset-filters" type="button">重置</button></div>
+            <div class="field filter-keyword"><label class="sr-only" for="filter-keyword">搜索商品或 SKU</label><div class="with-icon"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="filter-keyword" name="keyword" type="search" placeholder="搜索商品名称、编码或 SKU"></div></div>
+            <div class="field"><label class="sr-only" for="filter-platform">第三方平台</label><select id="filter-platform" name="platform"><option value="">全部平台</option></select></div>
+            <div class="field"><label class="sr-only" for="filter-status">状态</label><select id="filter-status" name="status"><option value="">全部状态</option><option value="on">已启用</option><option value="off">已停用</option></select></div>
+            <button class="btn" id="reset-filters" type="button" hidden>清除筛选</button>
           </form>
-          <div class="table-heading"><h2 id="list-title">关联商品</h2><span id="count" role="status"></span></div>
-          <div class="table-scroll" id="table-scroll" role="region" aria-label="商品关联表格" tabindex="0">
-            <table>
-              <colgroup><col style="width:28%"><col style="width:23%"><col style="width:14%"><col style="width:9%"><col style="width:14%"><col style="width:12%"></colgroup>
-              <thead><tr><th scope="col">系统商品</th><th scope="col">第三方 SKU / 商品</th><th scope="col">平台</th><th scope="col">状态</th><th scope="col">更新时间</th><th scope="col">操作</th></tr></thead>
-              <tbody id="rows"></tbody>
-            </table>
-          </div>
-          <div class="empty" id="empty" hidden><span class="empty-symbol"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg></span><strong id="empty-title"></strong><p id="empty-text"></p><button class="btn" type="button" id="empty-action"></button></div>
-          <div class="table-footer"><span id="range"></span><nav class="pagination" aria-label="关联列表分页" id="pages"></nav></div>
-        </section>
-      </main>
+          <p class="detail-result" id="count" role="status" hidden></p>
+          <section class="panel" aria-label="关联商品">
+            <div class="table-scroll" id="table-scroll" role="region" aria-label="商品关联表格" tabindex="0">
+              <table class="detail-table" role="table" aria-label="关联商品">
+                <colgroup><col style="width:30%"><col style="width:31%"><col style="width:12%"><col style="width:19%"><col style="width:8%"></colgroup>
+                <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">系统商品</th><th role="columnheader" scope="col">第三方 SKU / 商品</th><th role="columnheader" scope="col">状态</th><th role="columnheader" scope="col">更新时间</th><th role="columnheader" scope="col">操作</th></tr></thead>
+                <tbody id="rows" role="rowgroup"></tbody>
+              </table>
+            </div>
+            <div class="empty" id="empty" hidden><span class="empty-symbol"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg></span><strong id="empty-title"></strong><p id="empty-text"></p><button class="btn" type="button" id="empty-action">新增关联</button></div>
+            <div class="table-footer" id="detail-pagination"><span id="range"></span><nav class="pagination" aria-label="关联列表分页" id="pages"></nav></div>
+          </section>
+          <p class="form-error" id="detail-error" role="alert" hidden></p>
+        </div>
+      </dialog>
       <main id="entry-page" aria-labelledby="mapping-title" hidden>
-        <nav class="breadcrumbs" aria-label="当前位置">
-          <button class="text-btn" type="button" id="back-to-list">商品关联</button><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg><span id="entry-crumb" aria-current="page"></span>
-        </nav>
+        <button class="btn" type="button" id="back-to-list"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg><span id="entry-back-label">返回客户列表</span></button>
         <div class="page-heading"><div><h1 id="mapping-title"></h1><p id="entry-description"></p></div></div>
         <form id="mapping-form" novalidate>
           <section class="panel entry-customer" aria-label="客户信息">

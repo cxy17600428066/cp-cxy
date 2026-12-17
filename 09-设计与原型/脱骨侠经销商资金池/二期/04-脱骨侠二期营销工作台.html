@@ -91,6 +91,25 @@ body:has(dialog[open]){overflow:hidden}
 
 .entryFormula .calcGroup{display:flex;gap:6px 20px;align-items:center;flex-wrap:wrap}.calcGroup>span{white-space:nowrap}.calcGroup>span+span{border-left:1px solid #aecfc3;padding-left:20px}@media(max-width:850px){.calcGroup>span+span{padding-left:0;border:0}.entryFormula .calcGroup{flex-direction:column;align-items:start}.calcGroup>span{white-space:normal}}
 
+
+.accountTools{margin:0 0 16px}.accountPicker{display:flex;align-items:center;gap:12px;color:#46625c}.accountPicker select{color:var(--ink);font-size:15px;min-width:180px;font-weight:600}
+.statGroup{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.statPick{display:flex;align-items:flex-start;flex-direction:column;gap:6px;min-width:0;border:1px solid var(--line);border-radius:12px;background:#fff;padding:18px 20px;color:#47645e;font-size:14px;font-weight:500;white-space:normal;position:relative}
+.statPick strong{font-size:24px;line-height:1.25;color:#143c34;letter-spacing:-.5px;overflow-wrap:anywhere;max-width:100%}
+.statPick:after{content:'›';font-size:20px;position:absolute;right:16px;top:10px;color:#57786d}
+.statPick[aria-pressed=true]{background:#105a4c;color:#e2fff7;border-color:#105a4c}
+.statPick[aria-pressed=true] strong{color:#fff}.statPick[aria-pressed=true]:after{content:'⌄';color:#d3f4e7}
+.statement .ct h2 small{display:inline-block;margin-left:12px;font-weight:400}.statement .filters{gap:8px}
+.statement table{font-size:14px}.statement th{font-size:13px}.statement .info b{max-width:380px;white-space:normal;overflow-wrap:anywhere}.statement .info small{margin-top:4px}
+#main .statement .card td{padding-block:16px}#main .statement .card td:first-child,#main .statement .card th:first-child{padding-left:24px}.statement .n strong{font-size:16px}.statement td.n{font-weight:500}
+.recordTrail{margin:0;padding:0 0 0 8px;list-style:none}.recordTrail li{padding:6px 0 18px 20px;position:relative;border-left:2px solid #d6e8df}.recordTrail li:before{content:'';position:absolute;left:-6px;top:12px;width:10px;height:10px;border-radius:50%;background:var(--green)}.recordTrail li:last-child{padding-bottom:0;border-color:transparent}.recordTrail p{margin:6px 0;color:#425e57;overflow-wrap:anywhere}
+.balanceLine{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 14px;color:#2b4b42;border-radius:8px;background:#f3f7f5;font-size:13px}
+@media(max-width:850px){.statGroup{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.statPick{padding:14px}.statPick strong{font-size:20px}.accountPicker{gap:8px}.accountPicker select{min-width:0}.accountTools{gap:6px}.statement .ct .filters{width:100%}.statement .filters input{flex:1;min-width:100px}.statPick:after{right:12px;top:6px}}
+@media(max-width:680px){#main .statement .card td,#main .statement .card td:first-child{padding:6px 16px}.statement td:first-child .info{white-space:normal;text-align:right}.statement td:last-child button{min-height:36px}.statement .info b{font-size:14px}.statement td:last-child:before{align-self:center}.accountTools .link{padding-inline:0}.statPick strong{font-size:18px}.statPick{padding:12px}.accountPicker{font-size:13px}.accountPicker select{font-size:14px}.accountTools{margin-bottom:12px}}
+
+
+.accountSum{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:15px 24px;background:#f4f8f6;color:#405f56;border-top:1px solid var(--line);font-size:13px;font-variant-numeric:tabular-nums}.accountSum b{color:#134d42}
+@media(max-width:680px){.statement .accountPicker select{max-width:145px}.accountSum{padding:14px 16px;display:grid;grid-template-columns:1fr 1fr;gap:8px}.statement .ct .filters select{max-width:120px}.statement .info small{white-space:normal}.statement .statPick strong{font-size:17px}.statement .statPick{gap:4px}.statement .filters button{padding-inline:10px}.statement .statPick:after{font-size:16px}}
+
 </style></head>
 <body><a class="skip" href="#main">跳至内容</a><div id="shade"></div><aside id="side" aria-label="主导航"></aside><div id="wrap"><header id="bar"></header><main id="main" tabindex="-1"></main></div><dialog aria-labelledby="mt" id="dialog"></dialog><noscript>请在浏览器启用 JavaScript 后查看业务演示。</noscript>
 <script>
@@ -1763,7 +1782,7 @@ function render(top=true){
   return (section?'<div class="navcat">'+section+'</div>':'')+btn(icon([0,8,3,5,5,1,0,2,4,7,6][i])+pages[i]+(i===9&&openOA().length?'<span>'+openOA().length+'</span>':''),'go','',i).replace('type="button"',current===i?'aria-current="page" type="button"':'type="button"')+(i===3?btn(icon(10)+'新增订单','omNew'):'')
  }).join('')+'<div class="end">'+btn(icon(9)+'重置演示数据','reset')+'<div>本地演示 · 不发送真实审批</div></div>'
  $('bar').innerHTML='<button class="mobile" aria-label="展开菜单" data-a="menu">'+icon(11)+'</button><div class="crumb">'+(page>=11?'资金池　/　':'销售资金池　/　')+'<b>'+pages[page]+'</b></div><div class="right"><span class="demo">模拟数据</span><select id="sector" aria-label="归属中心">'+opt(centers.map(i=>[i,names[i]+'中心']),b)+'</select><select id="role" aria-label="演示角色">'+opt(roles,role)+'</select></div>'
- const adds=[quick(),primary('修改比例','rule'),'',quick(),returnLink()||go(3,'返回订单列表'),returnLink(),primary('入池流水','entries'),primary('新增调拨','move'),newAct(),returnLink(),returnLink()+btn('导出流水','download'),returnLink()||go(6,'返回资金池'),returnLink()||link('返回入池流水','entries')]
+ const adds=[quick(),primary('修改比例','rule'),'',quick(),returnLink()||go(3,'返回订单列表'),returnLink(),primary('入池流水','entries'),primary('新增调拨','move'),newAct(),returnLink(),returnLink()+btn('导出当前记录','download'),returnLink()||go(6,'返回资金池'),returnLink()||link('返回入池流水','entries')]
  $('main').innerHTML='<div class="head split"><div><h1>'+pages[page]+'</h1><p class="desc">'+(page===11&&walletFilter!=null&&walletFilter<2?'三个中心 · '+wname(walletFilter):names[b]+'中心')+'</p></div>'+row((page===0?btn('申请活动','activity'):'')+adds[page])+'</div>'+
  (msg?'<div class="msg" role="status">'+esc(msg)+link('关闭','dismiss')+'</div>':'')+(saved?'':tip('浏览器未能保存演示数据，关闭页面后可能丢失。','gold'))+
  [home,rules,clients,orders,detail,dispatch,pools,transfers,activities,oaPage,logs,entries,entryDetail][page]()+
@@ -1957,14 +1976,140 @@ function oaTable(list,short=false){
  return table(short?'审批事项|单号|状态':'OA 单号 / 提交时间|业务单据|审批事项|申请角色|#金额|状态|操作',list.map(r=>short?[r.kind,link(r.id,'oa',r.id),badge(r.st)]:[info(r.id,r.time),esc(r.target),r.kind,r.by,r.m==null?'—':money(r.m),badge(r.st),link(r.st==='审批中'&&!city()?'模拟回传':'详情','oa',r.id)]),'暂无审批记录。')
 }
 function oaPage(){return filters('OA 单号、事项、业务单号',['审批中','已通过','已驳回'])+card('审批结果同步',oaTable(shownOA().filter(r=>(r.id+r.target+r.kind).includes(q)&&(!fil||r.st===fil)))+pad(tip('业务系统只记录审批信息。这里模拟泛微 OA 返回最终结果，不会发送真实申请。')))}
+
+// 按钱包读账。可用余额只取实际变动，待生效与占用只列尚未结清的业务。
+const statementCategories=[
+ ['','当前可用','可用余额变动','a'],
+ ['pending','待生效','待生效的订单','p'],
+ ['held','占用中','正在占用的资金','h'],
+ ['used','累计核销','核销记录','u']
+]
+const defaultAccount=()=>({3:3,4:2,5:1,6:0})[role]??4
+const isDocument=()=>!!scope&&!scope.startsWith('w')
+const selectedAccount=()=>scope==='wall'?-1:scope.startsWith('w')?branch().indexOf(+scope.slice(1)):defaultAccount()
+function recordInfo(l){
+ const section=S.sections[l.b],a=find(section.acts,l.id),t=find(section.moves,l.id),o=find(section.orders,l.id)
+ const customer=buyersFor(l.b,(a||o)?.c??0)
+ const walletName=i=>i===2?names[l.b]+'中心':wname(i)
+ const title=a?a.name:o?customer:t?walletName(t.i)+' → '+walletName(t.j):l.name
+ const note=t?t.reason:a?customer:o?flowNo(o):''
+ const kind=o?'订单':a?'活动':'调拨'
+ const label=({
+  '财审计提':l.p<0?'待签收冲减':'待签收入池',
+  '签收入池':'签收入池','签收冲减':'订单签收冲减',
+  '活动预占':'活动占用','活动锁定':'审批通过，继续占用',
+  '活动核销':l.d>0?'核销后退回结余':'完成核销',
+  '调拨预占':'调拨申请占用','审批调出':'审批通过，完成调出',
+  '直属调出':'调拨转出','直属调入':'调拨到账','审批调入':'调拨到账','驳回释放':'驳回退回资金'
+ })[l.op]||l.op
+ return {a,t,o,title,note,kind,label}
+}
 function ledgerRows(){
- return S.logs.filter(l=>branch().includes(l.key)&&(!scope||scope===l.id||scope==='w'+l.key)&&(!fil||l.op===fil)&&(l.id+(l.id.startsWith('SO-')?flowNo(l):'')+l.op+l.name+l.note).includes(q))
+ const doc=isDocument(),i=selectedAccount(),keys=branch()
+ const related=S.logs.filter(l=>doc?l.id===scope&&keys.includes(l.key):i<0?keys.includes(l.key):l.key===keys[i])
+ if(doc)return related
+ const open=new Map()
+ for(const l of related){
+  const key=l.key+'/'+l.id
+  if(!open.has(key))open.set(key,{p:0,h:0})
+  const r=open.get(key)
+  r.p+=l.p;r.h+=l.h
+ }
+ const seen=new Set()
+ return related.filter(l=>{
+  const key=l.key+'/'+l.id
+  if(pane==='pending'||pane==='held'){
+   const k=pane==='held'?'h':'p'
+   if(!open.get(key)[k]||!l[k]||seen.has(key))return false
+   seen.add(key)
+  }else if(pane==='used'?l.op!=='活动核销':pane!=='all'&&!l.d)return false
+  const r=recordInfo(l)
+  return (!fil||fil===r.kind||fil===l.op)&&(!q||[l.name,l.id,l.op,r.kind,r.label,r.title,r.note,l.note].join(' ').toLowerCase().includes(q.toLowerCase()))
+ })
+}
+const changeAmount=m=>'<strong class="'+(m>0?'positive':m<0?'warn':'')+'">'+signed(m)+'</strong>'
+function explain(l){
+ const r=recordInfo(l)
+ if(l.op==='活动核销')return '占用 '+money(-l.h)+' 元，实际核销 '+money(l.u)+' 元'+(l.d?'，退回 '+money(l.d)+' 元。':'，没有结余。')
+ if(l.op==='财审计提')return '整单回执齐全后，'+wname(l.i)+(l.p<0?'冲减 ':'增加 ')+money(Math.abs(l.p))+' 元。'
+ if(l.op==='活动锁定')return '申请时已占用预算，审批通过后不再重复扣款。'
+ if(l.op==='审批调出')return '申请时已占用调拨款，审批通过后收款方到账。'
+ if(l.op==='调拨预占')return '已为调拨申请保留 '+money(l.h)+' 元，审批通过后收款方到账。'
+ if(l.op==='活动预占')return '申请活动时占用 '+money(l.h)+' 元，待核销或驳回后结算。'
+ if(l.op==='驳回释放')return '申请被驳回，释放原先占用的 '+money(l.d)+' 元。'
+ if(r.o)return '签收回执已齐，本钱包按财审时的分配比例记账。'
+ return r.note
+}
+function statementItem(l){
+ const r=recordInfo(l),k=pane
+ let title=r.label,note=l.id
+ if(k==='pending'){
+  title=l.p<0?'待冲减':'待入池'
+  note+=left(r.o)?' · 还有 '+left(r.o)+' 箱待发货':' · 回执 '+received(r.o)+' / '+r.o.batches.length+' 批'
+ }else if(k==='held'){
+  title=r.a?'活动占用':'调拨占用'
+  note+=' · '+(r.a||r.t).st
+ }else if(k==='used'){
+  title='活动核销';note+=l.d?' · 结余退回 '+money(l.d)+' 元':' · 无结余'
+ }else if(l.op==='活动核销'&&l.d)note+=' · 实际核销 '+money(l.u)+' 元'
+ if(k==='all'&&l.p&&!l.d)note+=' · 待生效 '+signed(l.p)+' 元'
+ const heading=info(r.title+' · '+title,note)
+ const amount=k==='pending'?changeAmount(l.p):k==='held'?money(l.h):k==='used'?money(l.u):l.d?changeAmount(l.d):'<span class="muted">未变动</span>'
+ const open=r.o?link('入池详情','entry',l.b+':'+l.id):link('查看详情','statementDetail',l.id+'|'+l.key)
+ return [heading,...selectedAccount()<0?[l.name]:[],l.time,amount,...k===''||k==='all'?[money(l.after)]:[],open]
+}
+function recordTrail(rows){
+ return '<ol class="recordTrail">'+rows.map(l=>{
+  const r=recordInfo(l)
+  const amount=l.d?changeAmount(l.d)+' 元':'未变动'
+  return '<li><div class="split"><b>'+esc(r.label)+'</b><small>'+esc(l.time)+'　'+esc(l.by)+'</small></div><p>'+esc(explain(l))+'</p><div class="balanceLine"><span>可用余额 '+money(l.before)+' → '+money(l.after)+'</span><span>'+amount+'</span></div></li>'
+ }).join('')+'</ol>'
+}
+function showStatementDetail(id){
+ const [ref,key]=id.split('|')
+ const list=S.logs.filter(l=>l.id===ref&&l.key===+key).reverse()
+ if(!list.length)return
+ const r=recordInfo(list[0])
+ modal(r.title,info(ref,list[0].name+'　·　'+r.note)+recordTrail(list))
+}
+function documentStatement(rows){
+ if(!rows.length)return empty('没有找到这笔单据的记录。')
+ const r=recordInfo(rows[0]),keys=[...new Set(rows.map(l=>l.key))].sort((a,z)=>a-z)
+ const head='<div class="block">'+info(r.title,scope+'　·　'+r.note)+'</div>'
+ if(!r.o)return head+keys.map(key=>{
+  const list=rows.filter(l=>l.key===key).reverse()
+  return card(list[0].name,pad(recordTrail(list)))
+ }).join('')
+ const label=r.o.done?(r.o.t.net<0?'签收冲减':'签收入池'):'待整单签收'
+ return head+card(label,table('分配钱包|#本次份额|#可用余额变动前|#可用余额变动后',keys.map(key=>{
+  const l=rows.find(x=>x.key===key)
+  return [l.name,changeAmount(r.o.done?l.d:l.p),money(l.before),money(l.after)]
+ })),badge(flowState(r.o)))
 }
 function logs(){
- const rows=ledgerRows(),back=historyViews.length?'':go(6,'查看钱包 →')
- return (scope?row(tag(scope.startsWith('w')?wname(branch().indexOf(+scope.slice(1))):scope,'b')+go(10,'清除关联筛选')):'')+
- filters('单号、组织、事项',[...new Set(S.logs.map(l=>l.op))])+card('资金流水　'+tag(rows.length+' 条','b'),table('关联单号 / 时间|组织钱包|事项|#可用变动前|#可用变化|#可用变动后|#待生效变化|#占用变化|#核销变化|操作人',rows.map(l=>[(l.id.startsWith('SO-')?link('流水详情','entry',l.b+':'+l.id)+'<small>'+flowNo(l)+' · '+l.id+'<br>'+l.time+'</small>':info(l.id,l.time)),l.name,l.op,money(l.before),signed(l.d),money(l.after),signed(l.p),signed(l.h),signed(l.u),l.by])),back)
+ const rows=ledgerRows()
+ if(isDocument())return documentStatement(rows)
+ const i=selectedAccount(),w=i>=0?wallet(i):null
+ const views=statementCategories.map(([key,name,title,field])=>{
+  const amount=w?w[field]:sum(branch(),n=>S.wallets[n][field])
+  return btn('<span>'+name+'</span><strong>'+cash(amount)+'</strong>','statementView','statPick',key).replace('type="button"','aria-pressed="'+(key===pane)+'" type="button"')
+ }).join('')
+ const picker='<label class="accountPicker">查看钱包<select id="accountPicker" aria-label="查看钱包">'+opt([...branch().map((v,j)=>[j,wname(j)]),[-1,'全部钱包（含共用）']],i)+'</select></label>'
+ const title=statementCategories.find(x=>x[0]===pane)?.[2]||'全部记账记录'
+ const moneyCol=({pending:'预计变动',held:'占用金额',used:'核销金额'})[pane]||'可用变动'
+ const col='业务 / 单号|'+(i<0?'钱包|':'')+'记录时间|#'+moneyCol+(!pane||pane==='all'?'|#变动后余额':'')+'|操作'
+ const opFilter=pane==='all'?'<select name="sel" aria-label="筛选记账事项"><option value="">全部事项</option>'+opt([...new Set(S.logs.filter(l=>i<0?branch().includes(l.key):l.key===branch()[i]).map(l=>l.op))].map(x=>[x,x]),fil)+'</select>':''
+ const search='<form id="filter" class="filters">'+opFilter+'<input name="query" value="'+esc(q)+'" aria-label="查询单号、客户或活动" placeholder="单号、客户或活动"><button>查询</button>'+((q||fil)?link('清除','clear'):'')+'</form>'
+ const emptyText=q||fil?'未找到匹配记录，请更换关键词或清除查询。':({pending:'没有待生效的订单。',held:'当前没有占用资金的活动或调拨。',used:'尚无核销记录。'})[pane]||'暂无余额变动。'
+ const summary=!pane&&w&&!q&&rows.length?'<div class="accountSum"><span>期初 '+money(w.start)+'</span><span>＋ 增加 '+money(sum(rows,l=>Math.max(0,l.d)))+'</span><span>− 减少 '+money(sum(rows,l=>Math.max(0,-l.d)))+'</span><b>＝ 当前可用 '+money(w.a)+' 元</b></div>':''
+ return '<section class="statement"><div class="split accountTools">'+picker+
+ link(pane==='all'?'返回余额变动':'全部记账记录','statementView',pane==='all'?'':'all')+'</div>'+
+ '<div class="statGroup block" role="group" aria-label="按资金状态查看">'+views+'</div>'+
+ '<section class="card block"><div class="ct"><h2>'+title+'<small>共 '+rows.length+' 笔</small></h2>'+search+'</div>'+
+ table(col,rows.map(statementItem),emptyText)+summary+'</section></section>'
 }
+
+
 function run(fn){
  const undo=JSON.stringify(S),old=[page,b,focusId],prev=snapshot()
  try{
@@ -2043,6 +2188,12 @@ function handle(action,id=''){
  if(action==='dismiss'){msg='';return render(false)}
  if(action==='clear'){q=fil=filterFrom=filterTo='';render(false);return}
  if(action==='back')return back()
+ if(action==='statementDetail')return showStatementDetail(id)
+ if(action==='statementView'){
+  pane=id;q=fil='';render(false)
+  document.querySelector('.statPick[aria-pressed=true]')?.focus({preventScroll:true})
+  return
+ }
  if(action==='pending')return nav(11,'',{wallet:+id,keep:true})
  if(action==='entries')return nav(11,'',{keep:page!==11,status:id})
  if(action==='entry'){
@@ -2117,10 +2268,18 @@ function handle(action,id=''){
 }
 try{S=JSON.parse(localStorage.getItem(key));if(!S)seed()}catch{seed()}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(el&&el.dataset.a!=='omDiscard')handle(el.dataset.a,el.dataset.id||'')})
-document.addEventListener('change',e=>{if(e.target.id==='sector'){b=+e.target.value;nav(page===4?3:page>=11?11:page)}if(e.target.id==='role'){role=+e.target.value;nav(0)}})
+document.addEventListener('change',e=>{if(e.target.id==='accountPicker'){
+  const k=+e.target.value;scope=k<0?'wall':'w'+branch()[k];q=fil='';render(false);$('accountPicker').focus({preventScroll:true})
+ }
+ if(e.target.id==='sector'){
+  const i=page===10&&!isDocument()?selectedAccount():null
+  b=+e.target.value
+  if(i!=null)return nav(10,i<0?'wall':'w'+branch()[i],{pane})
+  nav(page===4?3:page>=11?11:page)
+ }if(e.target.id==='role'){role=+e.target.value;nav(0)}})
 $('shade').onclick=()=>menu(false)
 document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)})
-render()
+if(location.hash==='#statement')nav(10);else render()
 
 })()
 }

@@ -418,6 +418,9 @@
     const mappingForm = $('mapping-form');
     const entryPage = $('entry-page');
     const entryRows = $('entry-rows');
+    const createDialog = $('create-dialog');
+    const createForm = $('create-form');
+    const createRows = $('create-rows');
     let mappings = readMappings();
     let activeCustomer = '';
     const editSnapshots = new Map();
@@ -534,8 +537,8 @@
       else control.removeAttribute('aria-invalid');
     }
 
-    function clearDuplicateErrors() {
-      for (const control of entryRows.querySelectorAll('[data-duplicate]')) {
+    function clearDuplicateErrors(container = entryRows) {
+      for (const control of container.querySelectorAll('[data-duplicate]')) {
         delete control.dataset.duplicate;
         setFieldError(control);
       }
@@ -622,7 +625,7 @@
           const match = items[activeIndex] || (items.length === 1 ? items[0] : null);
           if (match) {
             select(match.dataset.product);
-            updateSaveState();
+            input.dispatchEvent(new Event('change', { bubbles: true }));
           }
         }
       });
@@ -633,17 +636,14 @@
         const option = event.target.closest('[data-product]');
         if (option) {
           select(option.dataset.product);
-          updateSaveState();
+          input.dispatchEvent(new Event('change', { bubbles: true }));
         }
       });
       select(initialProduct);
     }
 
-    function updateEntryRows() {
-      const count = entryRows.children.length;
-      $('entry-columns').hidden = count === 0;
-      $('edit-empty').hidden = count > 0;
-      for (const [index, row] of [...entryRows.children].entries()) {
+    function updateRowActions(container) {
+      for (const [index, row] of [...container.children].entries()) {
         row.setAttribute('aria-label', '第 ' + (index + 1) + ' 条关联');
         const saved = Boolean(row.dataset.id);
         const editing = row.classList.contains('is-editing');
@@ -653,17 +653,24 @@
           cancel: saved && editing && !deleted,
           delete: saved && !deleted,
           undo: saved && deleted,
-          remove: !saved
+          remove: !saved && container.children.length > 1
         };
         for (const button of row.querySelectorAll('[data-action]')) {
           button.hidden = !visible[button.dataset.action];
           button.setAttribute('aria-label', button.textContent + '第 ' + (index + 1) + ' 条关联');
         }
       }
+    }
+
+    function updateEntryRows() {
+      const count = entryRows.children.length;
+      $('entry-columns').hidden = count === 0;
+      $('edit-empty').hidden = count > 0;
+      updateRowActions(entryRows);
       updateSaveState();
     }
 
-    function addEntryRow(values = {}, moveFocus = false, replacing = null) {
+    function addEntryRow(values = {}, { container = entryRows, replacing = null } = {}) {
       const row = $('entry-row-template').content.firstElementChild.cloneNode(true);
       row.classList.toggle('is-editing', !values.id);
       const rowId = ++entryRowId;
@@ -703,13 +710,12 @@
         updateTime.hidden = false;
       }
       if (replacing) replacing.replaceWith(row);
-      else entryRows.append(row);
+      else container.append(row);
       attachProductPicker(row, values.product ?? '');
       sku.addEventListener('input', () => {
-        clearDuplicateErrors();
+        clearDuplicateErrors(container);
         setFieldError(sku);
       });
-      if (moveFocus) sku.focus();
       return row;
     }
 
@@ -724,7 +730,7 @@
           nextFocus = row.querySelector('[data-field="sku"]');
           break;
         case 'cancel': {
-          const restored = addEntryRow(editSnapshots.get(row.dataset.id), false, row);
+          const restored = addEntryRow(editSnapshots.get(row.dataset.id), { replacing: row });
           nextFocus = restored.querySelector('[data-action="edit"]');
           break;
         }
@@ -735,10 +741,6 @@
         case 'undo':
           row.removeAttribute('data-deleted');
           nextFocus = row.querySelector('[data-action="delete"]');
-          break;
-        case 'remove':
-          row.remove();
-          nextFocus = $('add-row');
           break;
         default:
           return;
@@ -757,9 +759,13 @@
         editSnapshots.set(record.id, record);
         addEntryRow(record);
       }
+      showCustomerSummary(bindings);
+      updateEntryRows();
+    }
+
+    function showCustomerSummary(bindings) {
       const productCount = new Set(bindings.map(row => row.product)).size;
       $('entry-summary').textContent = '已关联 ' + productCount + ' 个商品 · ' + bindings.length + ' 条关联';
-      updateEntryRows();
     }
 
     function readEntryDraft(row, customer) {
@@ -797,6 +803,7 @@
     }
 
     function showRoute(moveFocus = true) {
+      if (createDialog.open) createDialog.close();
       const route = new URLSearchParams(location.hash.slice(1));
       const legacyId = route.get('edit');
       const legacyRecord = legacyId ? mappings.find(row => row.id === legacyId) : null;

@@ -124,7 +124,8 @@
     .create-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 16px; border-bottom: 1px solid var(--line); }
     .create-header h2 { font-size: 19px; line-height: 26px; }
     .create-header p { margin-top: 4px; color: var(--muted); font-size: 13px; }
-    .create-dialog .entry-grid { grid-template-columns: minmax(150px, 1.45fr) minmax(112px, .95fr) minmax(125px, 1.05fr) minmax(90px, .6fr) 48px; }
+    .create-dialog .entry-grid { grid-template-columns: minmax(150px, 1.45fr) minmax(112px, .95fr) minmax(125px, 1.05fr) minmax(90px, .6fr) var(--create-action-width, 0px); }
+    .create-dialog:has(#create-rows .entry-row:nth-child(2)) { --create-action-width: 48px; }
     .create-dialog .entry-columns { display: grid; border-top: 0; }
     .create-dialog .entry-row { border-top: 0; border-bottom: 1px solid var(--line); }
     .create-dialog .entry-actions { grid-column: auto; justify-content: flex-start; }
@@ -324,7 +325,7 @@
         <div><h2 id="create-title">新增商品关联</h2><p id="create-customer"></p></div>
         <button class="text-btn" id="close-create" aria-label="关闭新增关联弹窗" type="button">关闭</button>
       </header>
-      <div class="entry-grid entry-columns" aria-hidden="true"><span>系统商品</span><span>第三方 SKU 编号</span><span>第三方商品名称<span class="optional">选填</span></span><span>状态</span><span>操作</span></div>
+      <div class="entry-grid entry-columns" aria-hidden="true"><span>系统商品</span><span>第三方 SKU 编号</span><span>第三方商品名称<span class="optional">选填</span></span><span>状态</span><span id="create-operations" hidden>操作</span></div>
       <div id="create-rows"></div>
       <p class="form-error" id="create-error" role="alert" hidden></p>
       <footer class="entry-footer">
@@ -649,6 +650,8 @@
     }
 
     function updateRowActions(container) {
+      const canRemove = container.children.length > 1;
+      if (container === createRows) $('create-operations').hidden = !canRemove;
       for (const [index, row] of [...container.children].entries()) {
         row.setAttribute('aria-label', '第 ' + (index + 1) + ' 条关联');
         const saved = Boolean(row.dataset.id);
@@ -659,7 +662,7 @@
           cancel: saved && editing && !deleted,
           delete: saved && !deleted,
           undo: saved && deleted,
-          remove: !saved && container.children.length > 1
+          remove: !saved && canRemove
         };
         for (const button of row.querySelectorAll('[data-action]')) {
           button.hidden = !visible[button.dataset.action];

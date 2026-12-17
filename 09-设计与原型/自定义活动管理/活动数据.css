@@ -73,8 +73,8 @@
   border: 1px solid var(--line);
   border-radius: 8px;
 }
-.report-toolbar { justify-content: flex-start; padding: 16px; border-bottom: 1px solid var(--line); }
-.report-toolbar label { display: grid; gap: 4px; }
+.report-toolbar { justify-content: flex-start; gap: 12px 16px; padding: 16px; border-bottom: 1px solid var(--line); }
+.report-toolbar label { display: grid; gap: 4px; min-width: 0; }
 .report-toolbar label[hidden] { display: none; }
 .report-toolbar .report-search { flex: 1 1 200px; }
 .report-toolbar select { min-width: 132px; }

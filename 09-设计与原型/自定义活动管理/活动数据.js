@@ -3,6 +3,12 @@
   const byId = id => document.getElementById('report-' + id);
   const filters = byId('filters');
   const { keyword, type, state } = filters.elements;
+  const customerFilters = [
+    { field: 'customerCategory', all: '全部类别' },
+    { field: 'salesSector', all: '全部板块' },
+    { field: 'salesRegion', all: '全部销售区域' },
+    { field: 'responsibleRegion', all: '全部负责区域' }
+  ].map(filter => ({ ...filter, select: filters.elements[filter.field] }));
   const source = byId('source');
   const dialog = byId('detail');
   const storageKey = 'activity-multi-records-v1';
@@ -71,13 +77,29 @@
   ];
 
   // 扩展样本保持固定，便于反复核对客户合计、筛选结果和期间去重。
-  const sampleCustomers = [
-    ['示例沪上商贸', 165], ['示例苏南食品', 122], ['示例钱塘商贸', 128],
-    ['示例皖江食品', 64], ['示例闽南商贸', 85], ['示例赣北食品', 53],
-    ['示例齐鲁商贸', 116], ['示例津门食品', 71], ['示例中原供应链', 105],
-    ['示例荆楚商贸', 99], ['示例湘江食品', 77], ['示例蓉城商贸', 140],
-    ['示例山城食品', 112], ['示例关中商贸', 62], ['示例春城食品', 56]
-  ];
+  const sampleProfiles = new Map([
+    ['示例华东经销商', '经销商', '休食', '华东大区', '江苏省区'],
+    ['示例华南经销商', '经销商', '餐饮', '华南大区', '广东省区'],
+    ['示例华北经销商', '经销商', '休食', '华北大区', '京津区域'],
+    ['示例西南经销商', '经销商', '餐饮', '西南大区', '四川省区'],
+    ['示例华中经销商', '经销商', '大客', '华中大区', '湖北省区'],
+    ['示例沪上商贸', '系统客户', '大客', '华东大区', '上海区域', 165],
+    ['示例苏南食品', '经销商', '休食', '华东大区', '江苏省区', 122],
+    ['示例钱塘商贸', '系统客户', '大客', '华东大区', '浙江省区', 128],
+    ['示例皖江食品', '经销商', '休食', '华东大区', '安徽省区', 64],
+    ['示例闽南商贸', '系统客户', '餐饮', '华南大区', '福建省区', 85],
+    ['示例赣北食品', '经销商', '餐饮', '华东大区', '江西省区', 53],
+    ['示例齐鲁商贸', '经销商', '休食', '华北大区', '山东省区', 116],
+    ['示例津门食品', '系统客户', '大客', '华北大区', '京津区域', 71],
+    ['示例中原供应链', '系统客户', '大客', '华中大区', '河南省区', 105],
+    ['示例荆楚商贸', '经销商', '休食', '华中大区', '湖北省区', 99],
+    ['示例湘江食品', '经销商', '餐饮', '华中大区', '湖南省区', 77],
+    ['示例蓉城商贸', '系统客户', '大客', '西南大区', '四川省区', 140],
+    ['示例山城食品', '经销商', '餐饮', '西南大区', '重庆区域', 112],
+    ['示例关中商贸', '经销商', '休食', '西北大区', '陕西省区', 62],
+    ['示例春城食品', '系统客户', '餐饮', '西南大区', '云南省区', 56]
+  ].map(([name, customerCategory, salesSector, salesRegion, responsibleRegion, scale]) =>
+    [name, { customerCategory, salesSector, salesRegion, responsibleRegion, scale }]));
   const campaigns = [
     { name: '社区门店周末试吃', type: '试吃活动', budget: 2_100 },
     { name: '连锁系统会员日', type: '特价活动', budget: 4_600 },
@@ -91,7 +113,8 @@
   ];
   const sampleStages = ['posted', 'partial', 'posted', 'unsettled', 'posted', 'pending', 'other'];
   const sampleDate = (month, day) => '2026-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0');
-  for (const [index, [name, scale]] of sampleCustomers.entries()) {
+  const generatedCustomers = [...sampleProfiles].filter(([, profile]) => profile.scale);
+  for (const [index, [name, { scale }]] of generatedCustomers.entries()) {
     for (const [round, month] of [9, 10, 11, 12].entries()) {
       const campaign = campaigns[(index + round * 2) % campaigns.length];
       const key = String(7 + index * 4 + round).padStart(3, '0');
@@ -143,6 +166,7 @@
     }
   }
   let records = [];
+  let profiles = new Map();
   let customer = null;
   let customerKeyword = '';
 
@@ -161,9 +185,18 @@
         !application.items.every(item => Number.isFinite(item?.budget) && item.budget >= 0)) {
       throw new Error('活动申请数据不完整');
     }
+    const snapshot = document.createElement('template');
+    snapshot.innerHTML = typeof application.html === 'string' ? application.html : '';
+    const fields = [...snapshot.content.querySelectorAll('.basic-grid .basic-field')];
+    const jurisdiction = fields.find(field => field.firstElementChild?.textContent.includes('经销商归属省区/城市'));
+    const profile = {
+      salesSector: snapshot.content.querySelector('input[name="center"][checked]')?.value,
+      responsibleRegion: jurisdiction?.querySelector('input')?.value.split(/[/／]/)[0].trim()
+    };
     return [{
       id: application.id,
       customer: application.dealer || '客户未填写',
+      profile,
       name: '自定义活动',
       type: '自定义活动',
       requested: sum(application.items.map(item => Math.round(item.budget * 100))),
@@ -294,10 +327,17 @@
     return tr;
   }
 
+  function profileValue(name, field) {
+    return profiles.get(name)?.[field] || '未登记';
+  }
+
   function render() {
     const key = keyword.value.trim().toLocaleLowerCase('zh-CN');
     const isDetail = customer !== null;
-    const scoped = records.filter(row => isDetail ? row.customer === customer : row.customer.toLocaleLowerCase('zh-CN').includes(key));
+    const selectedFilters = customerFilters.filter(({ select }) => select.value);
+    const scoped = records.filter(row => isDetail ? row.customer === customer :
+      row.customer.toLocaleLowerCase('zh-CN').includes(key) &&
+      selectedFilters.every(({ field, select }) => profileValue(row.customer, field) === select.value));
     const totals = summarize(scoped);
     byId('application-total').textContent = currency(totals.requested);
     byId('posting-total').textContent = currency(totals.posted);
@@ -378,12 +418,19 @@
         error.textContent = '无法读取本机申请记录。请检查浏览器是否允许本地存储，或切换至演示数据。';
         error.hidden = false;
       }
+      profiles = new Map(records.map(row => [row.customer, row.profile]));
     } else {
       records = sample;
+      profiles = sampleProfiles;
       byId('source-note').textContent = '演示数据 · 金额单位为人民币元';
     }
     const isDetail = customer !== null;
     const activities = isDetail ? records.filter(row => row.customer === customer) : [];
+    for (const { field, all, select } of customerFilters) {
+      const values = [...new Set([...profiles.keys()].map(name => profileValue(name, field)))];
+      setOptions(select, values.map(value => [value, value]), all);
+      select.disabled = !values.length;
+    }
     setOptions(type, [...new Set(activities.map(row => row.type))].map(label => [label, label]), '全部类型');
     setOptions(state, Object.entries(states).filter(([value]) => activities.some(row => row.state === value)), '全部状态');
     byId('breadcrumb').hidden = !isDetail;
@@ -394,6 +441,7 @@
     byId('list-title').textContent = isDetail ? '活动明细' : '客户汇总';
     byId('search-label').textContent = isDetail ? '活动' : '客户';
     keyword.placeholder = isDetail ? '输入活动名称或申请单号' : '输入客户名称';
+    for (const label of filters.querySelectorAll('[data-customer-filter]')) label.hidden = isDetail;
     for (const label of filters.querySelectorAll('[data-activity-filter]')) label.hidden = !isDetail;
     const labels = isDetail ? ['活动 / 申请单号', '上账状态', '上账期间'] : ['客户', '活动数'];
     labels.push('申请费用（元）', '实际上账（元）', '期间销售额（元）', '期间退款额（元）', '费效比');
@@ -410,6 +458,9 @@
     keyword.value = '';
     type.value = '';
     state.value = '';
+    if (customer === null) {
+      for (const { select } of customerFilters) select.value = '';
+    }
     render();
   }
 
@@ -426,6 +477,7 @@
     keyword.value = '';
     type.value = '';
     state.value = '';
+    for (const { select } of customerFilters) select.value = '';
     history.replaceState(null, '', summaryHash());
     refresh();
   });

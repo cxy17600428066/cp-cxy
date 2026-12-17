@@ -87,6 +87,10 @@ function persist(submit){try{load();if(!ids.length)throw Error(&#x27;请选择�
   <section class="report-panel" aria-labelledby="report-list-title">
     <form class="report-toolbar" id="report-filters">
       <label class="report-search"><span id="report-search-label">客户</span><input name="keyword" type="search" placeholder="输入客户名称"></label>
+      <label data-customer-filter>客户类别<select name="customerCategory"><option value="">全部类别</option></select></label>
+      <label data-customer-filter>销售板块<select name="salesSector"><option value="">全部板块</option></select></label>
+      <label data-customer-filter>销售区域<select name="salesRegion"><option value="">全部销售区域</option></select></label>
+      <label data-customer-filter>负责区域<select name="responsibleRegion"><option value="">全部负责区域</option></select></label>
       <label data-activity-filter hidden>活动类型<select name="type"><option value="">全部类型</option></select></label>
       <label data-activity-filter hidden>上账状态<select name="state"><option value="">全部状态</option></select></label>
       <div class="report-actions"><button class="report-primary" type="submit">查询</button><button type="reset">重置</button></div>

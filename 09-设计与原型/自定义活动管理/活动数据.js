@@ -69,6 +69,79 @@
     { id: 'TK-SAMPLE-003', customer: '示例华东经销商', date: '2026-11-20', amount: 51_000 },
     { id: 'TK-SAMPLE-004', customer: '示例华南经销商', date: '2026-11-19', amount: 29_000 }
   ];
+
+  // 扩展样本保持固定，便于反复核对客户合计、筛选结果和期间去重。
+  const sampleCustomers = [
+    ['示例沪上商贸', 165], ['示例苏南食品', 122], ['示例钱塘商贸', 128],
+    ['示例皖江食品', 64], ['示例闽南商贸', 85], ['示例赣北食品', 53],
+    ['示例齐鲁商贸', 116], ['示例津门食品', 71], ['示例中原供应链', 105],
+    ['示例荆楚商贸', 99], ['示例湘江食品', 77], ['示例蓉城商贸', 140],
+    ['示例山城食品', 112], ['示例关中商贸', 62], ['示例春城食品', 56]
+  ];
+  const campaigns = [
+    { name: '社区门店周末试吃', type: '试吃活动', budget: 2_100 },
+    { name: '连锁系统会员日', type: '特价活动', budget: 4_600 },
+    { name: '核心门店端架陈列', type: '陈列活动', budget: 3_800 },
+    { name: '社区团购增量奖励', type: '自定义活动', budget: 5_200 },
+    { name: '组合装满额赠送', type: '买赠活动', budget: 3_300 },
+    { name: '重点商品门店试销', type: '新品试销', budget: 2_700 },
+    { name: '商圈门店限时直降', type: '特价活动', budget: 3_500 },
+    { name: '平台优惠券费用支持', type: '自定义活动', budget: 4_800 },
+    { name: '重点门店堆头陈列', type: '陈列活动', budget: 4_200 }
+  ];
+  const sampleStages = ['posted', 'partial', 'posted', 'unsettled', 'posted', 'pending', 'other'];
+  const sampleDate = (month, day) => '2026-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+  for (const [index, [name, scale]] of sampleCustomers.entries()) {
+    for (const [round, month] of [9, 10, 11, 12].entries()) {
+      const campaign = campaigns[(index + round * 2) % campaigns.length];
+      const key = String(7 + index * 4 + round).padStart(3, '0');
+      const state = sampleStages[(index + round * 2) % sampleStages.length];
+      const requested = (campaign.budget + scale * 14 + ((index + 2) * (round + 1) * 173) % 2_600) * 100;
+      const start = 2 + (index + round) % 5;
+      const end = month === 12 ? 15 + index % 3 : 18 + (index * 3 + round) % 8;
+      const middle = Math.floor((start + end) / 2);
+      const postings = [];
+      if (state === 'posted' || state === 'partial') {
+        const full = state === 'posted';
+        const settled = requested * (full ? 81 + index % 13 : 35 + index % 16) / 100;
+        const split = full && (index + round) % 3 === 0;
+        const first = split ? Math.round(settled * 0.55) : settled;
+        postings.push({
+          id: 'SZ-SAMPLE-' + key + '-01',
+          start: sampleDate(month, start),
+          end: sampleDate(month, split ? middle + 1 : full ? end : middle),
+          amount: first
+        });
+        if (split) {
+          postings.push({
+            id: 'SZ-SAMPLE-' + key + '-02',
+            start: sampleDate(month, middle),
+            end: sampleDate(month, end),
+            amount: settled - first
+          });
+        }
+      }
+      sample.push({
+        id: 'HD-SAMPLE-' + key, customer: name, name: campaign.name, type: campaign.type,
+        requested, state, postings,
+        payment: state === 'other' ? (index % 2 ? '对公付款' : '账扣') : '经销商上账'
+      });
+
+      const orderDays = month === 12 ? [3, 6, 10, 14, 17] : [2, 5, 9, 14, 18, 23, 27];
+      for (const [orderIndex, day] of orderDays.entries()) {
+        const transactionKey = key + '-' + (orderIndex + 1);
+        const paid = (scale * 58 + ((index + 3) * (round + 2) * (orderIndex + 4) * 311) % 7_900) * 100;
+        orders.push({ id: 'DD-SAMPLE-' + transactionKey, customer: name, date: sampleDate(month, day), amount: paid });
+        if ((index + round + orderIndex * 2) % 7 === 0) {
+          const refundDay = Math.min(orderDays.at(-1), day + 2);
+          refunds.push({
+            id: 'TK-SAMPLE-' + transactionKey, customer: name, date: sampleDate(month, refundDay),
+            amount: paid * (3 + (index + orderIndex) % 10) / 100
+          });
+        }
+      }
+    }
+  }
   let initialized = false;
   let records = [];
   let customer = null;

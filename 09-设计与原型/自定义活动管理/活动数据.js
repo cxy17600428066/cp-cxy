@@ -321,7 +321,7 @@
     setOptions(state, Object.entries(states).filter(([value]) => activities.some(row => row.state === value)), '全部状态');
     byId('breadcrumb').hidden = !isDetail;
     byId('title').textContent = isDetail ? customer : '客户活动汇总';
-    byId('description').textContent = isDetail ? '汇总上方显示该客户全部活动的累计数据。' : '查看每位客户的累计活动费用与上账期间订单数据。';
+    byId('description').textContent = isDetail ? '上方指标按该客户的全部活动汇总。' : '查看每位客户的累计活动费用与上账期间订单数据。';
     byId('metrics').setAttribute('aria-label', isDetail ? '客户全部活动汇总' : '客户汇总指标');
     byId('list-title').textContent = isDetail ? '活动明细' : '客户汇总';
     byId('search-label').textContent = isDetail ? '活动' : '客户';

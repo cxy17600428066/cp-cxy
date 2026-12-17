@@ -81,21 +81,32 @@
 .report-actions { display: flex; gap: 8px; align-self: end; }
 .report-list-heading { padding: 16px; }
 .report-list-heading > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.report-scroll-hint { display: none; }
 .report-scroll { overflow: auto; }
 .report-table { width: 100%; border-collapse: collapse; text-align: left; }
-.report-table th, .report-table td { padding: 12px 16px; vertical-align: middle; }
+.report-table th, .report-table td { padding: 12px; vertical-align: middle; }
 .report-table thead { background: #f4f7fb; }
 .report-table th { font-weight: 600; white-space: nowrap; }
 .report-table td { border-bottom: 1px solid #e7ecf2; }
 .report-table tbody tr:last-child td { border-bottom: 0; }
 .report-table tbody tr:hover { background: #f9fbfe; }
 .report-table .report-number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.report-table .report-activity { min-width: 156px; }
-.report-table .report-secondary { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; }
+.report-table .report-activity { min-width: 180px; }
+.report-table .report-customer { min-width: 128px; }
+.report-table .report-secondary { display: block; color: var(--muted); font-size: 12px; }
 .report-table .report-period { min-width: 112px; }
 .report-table .report-empty { padding: 32px 16px; text-align: center; }
 .report-empty button { margin-top: 8px; }
-#activity-data .report-link { border-color: transparent; color: #135eab; white-space: nowrap; }
+#activity-data .report-link {
+  min-height: 32px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: #135eab;
+  font-weight: 600;
+  text-align: left;
+}
+#activity-data .report-link:hover { text-decoration: underline; }
 .report-state {
   display: inline-block;
   border-radius: 4px;
@@ -133,6 +144,7 @@
 
 @media (max-width: 1080px) {
   .report-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .report-scroll-hint { display: block; width: 100%; }
 }
 @media (max-width: 640px) {
   .layout { grid-template-rows: auto 1fr; }

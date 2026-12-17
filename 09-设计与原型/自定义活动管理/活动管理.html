@@ -92,13 +92,14 @@ function persist(submit){try{load();if(!ids.length)throw Error(&#x27;请选择�
     <div class="report-list-heading">
       <div><h2 id="report-list-title">客户活动明细</h2><span id="report-count" class="report-muted" role="status"></span></div>
       <span class="report-muted" id="report-source-note"></span>
+      <p class="report-muted report-scroll-hint">左右滑动表格可查看金额。</p>
     </div>
     <div class="report-scroll" tabindex="0" role="region" aria-label="客户活动明细表格">
       <table class="report-table" aria-labelledby="report-list-title">
         <thead><tr>
           <th scope="col">活动 / 申请单号</th><th scope="col">客户</th><th scope="col">上账状态</th><th scope="col">上账期间</th>
           <th scope="col" class="report-number">申请费用（元）</th><th scope="col" class="report-number">实际上账（元）</th>
-          <th scope="col" class="report-number">期间销售额（元）</th><th scope="col" class="report-number">期间退款额（元）</th><th scope="col">操作</th>
+          <th scope="col" class="report-number">期间销售额（元）</th><th scope="col" class="report-number">期间退款额（元）</th>
         </tr></thead>
         <tbody id="report-rows"></tbody>
       </table>

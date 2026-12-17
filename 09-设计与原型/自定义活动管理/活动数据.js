@@ -142,6 +142,11 @@
     const postings = byId('detail-postings');
     postings.replaceChildren();
     if (row.postings.length) {
+      const scroll = document.createElement('div');
+      scroll.className = 'report-scroll';
+      scroll.tabIndex = 0;
+      scroll.setAttribute('role', 'region');
+      scroll.setAttribute('aria-label', '上账记录表格');
       const table = document.createElement('table');
       table.className = 'report-table';
       table.setAttribute('aria-label', '上账记录');
@@ -156,7 +161,8 @@
         const entry = body.insertRow();
         entry.append(element('td', posting.id), element('td', range(posting)), element('td', amount(posting.amount), 'report-number'));
       }
-      postings.append(table);
+      scroll.append(table);
+      postings.append(scroll);
     } else {
       const note = row.state === 'unavailable' ? '本机记录来自已确认的申请快照。上账、订单及退款数据尚未接入。' : '暂无已确认上账记录。';
       postings.append(element('p', note, 'report-muted report-detail-note'));
@@ -167,22 +173,19 @@
   function makeRow(row, sales, refund) {
     const tr = document.createElement('tr');
     const activity = element('td', '', 'report-activity');
-    activity.append(element('strong', row.name), element('span', row.id + ' · ' + row.type, 'report-secondary'));
+    const button = element('button', row.name, 'report-link');
+    button.type = 'button';
+    button.setAttribute('aria-label', '查看详情 ' + row.name + ' ' + row.id);
+    button.addEventListener('click', () => openDetail(row));
+    activity.append(button, element('span', row.id + ' · ' + row.type, 'report-secondary'));
     const status = document.createElement('td');
     const badge = element('span', states[row.state], 'report-state');
     badge.dataset.state = row.state;
     status.append(badge);
-    const detail = document.createElement('td');
-    const button = element('button', '查看详情', 'report-link');
-    button.type = 'button';
-    button.setAttribute('aria-label', '查看详情 ' + row.name + ' ' + row.id);
-    button.addEventListener('click', () => openDetail(row));
-    detail.append(button);
-    tr.append(activity, element('td', row.customer), status, element('td', periodLabel(row), 'report-period'));
+    tr.append(activity, element('td', row.customer, 'report-customer'), status, element('td', periodLabel(row), 'report-period'));
     for (const value of [row.requested, postedAmount(row), sales, refund]) {
       tr.append(element('td', amount(value), 'report-number'));
     }
-    tr.append(detail);
     return tr;
   }
 
@@ -202,7 +205,7 @@
     tbody.replaceChildren(...selected.map((row, index) => makeRow(row, totalTransactions([sales[index]]), totalTransactions([returned[index]]))));
     if (selected.length) return;
     const cell = tbody.insertRow().insertCell();
-    cell.colSpan = 9;
+    cell.colSpan = 8;
     cell.className = 'report-empty';
     if (!byId('error').hidden) {
       cell.textContent = '本机申请暂时无法显示。';

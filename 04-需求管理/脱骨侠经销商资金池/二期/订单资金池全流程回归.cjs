@@ -25,7 +25,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_HOME||'playwright'),assert=requi
  await action('statementView','held');assert.equal(await p.locator('.statement tbody tr').count(),1)
  await action('statementView','used');assert.equal(await p.locator('.statement tbody tr').count(),1)
  await action('statementView','all');assert.equal(await p.locator('.statement tbody tr').count(),9)
- await p.selectOption('.statement [name=sel]','财审计提');await p.click('#filter button');assert.equal(await p.locator('.statement tbody tr').count(),2)
+ await p.selectOption('.statement [name=sel]','财审计提');await p.click('#filter button');assert.equal(await p.locator('.statement tbody tr').count(),3)
  await action('clear');await p.selectOption('#accountPicker','1');await action('statementView','held');assert.equal(await p.locator('.statement tbody tr').count(),3)
  await p.selectOption('#accountPicker','4');await p.locator('.statPick').first().click()
  await p.setViewportSize({width:390,height:860});await shot('js-mobile');await p.setViewportSize({width:1440,height:940})

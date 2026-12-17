@@ -11,7 +11,7 @@ const oa=async(x='通过')=>{await nav(7);await click('oa');await click(x)}
 const state=()=>p.evaluate(()=>{checkAll();let {a,w,l,u}=P();return [a,w,l,u].map(x=>x/100)})
 const eq=async(...n)=>{assert.deepEqual(await state(),n)}
 const snap=async s=>process.env.SAVE_SCREENSHOTS&&p.screenshot({path:s+'.png'})
-await p.goto(url);await scene(4);await eq(48000,0,12000,0)
+await p.goto(url+'#legacy');await scene(4);await eq(48000,0,12000,0)
 assert.match(await p.innerText('#calcout'),/19,500.00/)
 await click('p2place');await sub();await eq(48000,0,12000,0)
 await click('p2order');await click('p2ship');await fill('n0',0);await p.locator('dialog [type=submit]').click();assert.match(await p.innerText('#error'),/至少发货/);await fill('n0',20);await sub()

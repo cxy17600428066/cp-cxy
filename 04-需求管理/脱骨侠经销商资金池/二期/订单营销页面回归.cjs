@@ -9,7 +9,7 @@ const balances=()=>p.evaluate(()=>{checkAll();return [P(),...aut().grants.map(g=
 const submit=()=>L('#kaForm button[type=submit]').click(),confirm=()=>L('#dialog [type=submit]').click()
 const loadOrder=()=>act('omNew')
 try{
-await p.goto(require('url').pathToFileURL(path.resolve(target)).href)
+await p.goto(require('url').pathToFileURL(path.resolve(target)).href+'#legacy')
 for(let j=0;j<4;j++){
  await L('#sector').selectOption(String(j));assert.equal(await L('.omOrder').count(),7)
  let detailCount=await p.evaluate(()=>{let n=0;for(const sale of aut().sales){omDetail(sale);const text=$('dialog').innerText;if(/NaN|undefined|null/.test(text)||!text.includes(money(sale.pay)))throw Error(sale.id);$('dialog').close();n++}return n});assert.equal(detailCount,7)

@@ -14,7 +14,7 @@ const href=require('node:url').pathToFileURL(path.resolve(process.argv[2]||path.
  const snap=async i=>{if(process.env.SAVE_SCREENSHOTS)await p.screenshot({path:'sample'+i+'.png'})}
  const scene=async index=>{await p.locator('header [data-a="scene"]').click();await p.locator('dialog [data-a="selectScene"][data-id="'+index+'"]').click();await sub()}
  try{
-  await p.goto(href)
+  await p.goto(href+'#legacy')
   assert.deepEqual(errors,[])
   assert.equal(await p.evaluate(()=>S.k),5)
   for(let k=0;k<4;k++){

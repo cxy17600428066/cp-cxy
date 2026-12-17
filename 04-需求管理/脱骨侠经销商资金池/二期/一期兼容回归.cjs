@@ -13,7 +13,7 @@ const eq=async(...n)=>{assert.deepEqual(await state(),n)}
 const execute=async m=>{await click('act');await click('execute');await fill('total',m);await sub();await oa()}
 const claim=async()=>{await click('act');await click('claim');await sub();await oa()}
 const close=async()=>{await click('act');await click('closeAct');await sub()}
-await p.goto(url);await scene(0);await eq(20000,0,10000,0);await oa();await execute(4000);await execute(3000);await claim();await eq(20000,0,5800,4200);await close();await nav(3);assert.equal(await p.evaluate(()=>available(sec().plans[0])),580000)
+await p.goto(url+'#legacy');await scene(0);await eq(20000,0,10000,0);await oa();await execute(4000);await execute(3000);await claim();await eq(20000,0,5800,4200);await close();await nav(3);assert.equal(await p.evaluate(()=>available(sec().plans[0])),580000)
 await click('plan');await click('terminate');await sub();await oa();await eq(25800,0,0,4200);
 console.log('PASS 策略只锁一次、执行两单合并核销、活动结案、策略结清')
 await scene(1);await click('transfer');await sub();await oa();await click('fromProject');await sub();await oa();await eq(0,0,20000,0);await execute(15000);await claim();await close();await eq(0,0,0,15000);assert.equal(await p.evaluate(()=>S.pools[2].a),7700000);console.log('PASS 补差专项退回5000')

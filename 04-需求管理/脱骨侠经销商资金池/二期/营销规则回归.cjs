@@ -2,7 +2,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_HOME||'playwright'),url=require(
 ;(async()=>{
 const w=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true}),p=await w.newPage()
 try{
-await p.goto(url)
+await p.goto(url+'#legacy')
 p.on('console',m=>console.log(m.text()))
 await p.evaluate(()=>{
 const verify=(ok,name='')=>{if(!ok)throw Error(name||'规则校验失败')},eq=(a,b)=>verify(a===b,'获取 '+a+'，应为 '+b)

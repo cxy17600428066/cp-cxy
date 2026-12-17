@@ -77,6 +77,14 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-width:680px){.rail button{flex:1 1 28%}.journey{padding:16px}.inset{padding:0 12px 14px}.term{grid-template-columns:1fr 1fr}.term label:first-child{grid-column:span 2}.filters input{max-width:100%}.progress{font-size:12px}.progress span{padding:8px 4px}.journey .split{gap:8px}.fields .two{grid-template-columns:1fr}.head .row{flex-wrap:wrap}#main .card td{padding-inline:10px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 
+
+.switches{display:flex;gap:4px;flex-wrap:wrap;align-items:center}.switches button{border:0;background:transparent;color:#46625c;font-weight:500;min-height:38px;padding:8px 14px}.switches button[aria-pressed=true]{background:#e1f3eb;color:#005344;font-weight:700;box-shadow:inset 0 -2px #087660}.switches button:hover{background:#edf5f2}.switches button span{font-size:12px}
+.scopeBar,.miniQuote{padding:16px 20px;background:#e5f4ed;border-radius:12px;color:#124e42}.scopeBar{display:flex;gap:16px;justify-content:space-between;align-items:center}.miniQuote strong{font-size:17px}.miniQuote summary,.optional summary{display:list-item;cursor:pointer;padding:10px 0;color:#00624d;font-weight:600}.miniQuote details[open]{background:white;border-radius:8px;padding:4px 12px;margin-top:12px}.optional>.omFormGrid{margin-top:12px}.optional{border-top:1px solid var(--line)}.omBody>.optional:first-child{border-top:none}.optional .omRequirements{margin:0}.bill{text-align:right;margin-top:16px}.ct .filters{margin:0;gap:8px;max-width:100%}.wallets td strong{font-size:15px}.wallets .pending{font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#568c81}#main .wallets .n .link{padding-inline:0;font-variant-numeric:tabular-nums}.wallets .tree{white-space:nowrap}
+.tasks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.task.card{padding:22px;justify-content:flex-start;text-align:left;gap:16px;white-space:normal;font-weight:500;color:#45665f}.task strong{display:block;font-size:26px;color:var(--ink);margin-top:4px}.task strong small{display:inline;font-weight:400;margin-left:6px}.task .arrow{margin-left:auto;font-size:20px}.taskIcon{border-radius:12px;background:#ddf3ea;width:44px;height:44px;display:grid;place-items:center;color:#09684f}.task:nth-child(2) .taskIcon{background:#fdf0da;color:#875406}.task:nth-child(3) .taskIcon{background:#e1f0fa;color:#245986}.task:nth-child(4) .taskIcon{background:#efebf9;color:#5b408a}.homeCols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.todo{display:flex;justify-content:space-between;width:100%;border:none;border-top:1px solid var(--line);padding:20px 22px;border-radius:0;font-weight:400}.todo b{color:#005c48}.tasks button:hover,.todo:hover{background:#f2faf7}
+@media(max-width:1140px){.tasks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.homeCols{grid-template-columns:minmax(0,1fr);gap:0}.tasks{gap:10px}.task.card{padding:16px;gap:8px}.taskIcon{height:32px;width:32px}.task .arrow{display:none}.task strong{font-size:20px}.switches button{padding:6px 10px;font-size:13px}.ct .filters input{width:100%}.wallets .tree{padding:0}.wallets .tree:before{display:none}.scopeBar{padding:12px;gap:8px;flex-wrap:wrap}.optional>.omFormGrid{grid-template-columns:1fr}.bill{text-align:left}}
+
+
 </style></head>
 <body><a class="skip" href="#main">跳至内容</a><div id="shade"></div><aside id="side" aria-label="主导航"></aside><div id="wrap"><header id="bar"></header><main id="main" tabindex="-1"></main></div><dialog aria-labelledby="mt" id="dialog"></dialog><noscript>请在浏览器启用 JavaScript 后查看业务演示。</noscript>
 <script>
@@ -1430,7 +1438,7 @@ function modal(name,fields,handler=null,submit='提交至 OA（模拟）',extra=
  $('frm').onsubmit=e=>{e.preventDefault();if(!handler)return;let data=Object.fromEntries(new FormData(e.target));run(()=>handler(data,e.target))}
 }
 const DAY='2026-12-17',PRODUCTS=['柠檬无骨鸡爪 200g','香辣无骨鸡爪 500g'],u2=['订单优惠','周期奖励','执行核销'],modeText=['共享预算','逐户独立','共享＋单户上限'],algoText=['固定金额','达标全额','超额部分','阶梯分段'],groups=['同组择优','按优先级互斥','允许叠加'];
-const people=()=>[cur(),['苏南汇食经贸','江宁食材配送','邻家好物社群','华东优选连锁'][b],['宁城零食专营','金陵餐饮商贸','团聚社区商贸','苏北商超系统'][b], names[b]+' · 浙里优选', names[b]+' · 粤味商贸']
+const people=()=>namesFor(b),namesFor=b=>[customers[b],['苏南汇食经贸','江宁食材配送','邻家好物社群','华东优选连锁'][b],['宁城零食专营','金陵餐饮商贸','团聚社区商贸','苏北商超系统'][b], names[b]+' · 浙里优选', names[b]+' · 粤味商贸']
 const badge2=(t,cl='')=>tag(t,cl),groupName=(c)=>people()[c]+' · '+wname(province(c))
 const omsSku=i=>['TGX-A02','TGX-B05'][i],cash=m=>'¥ '+money(m),addDays=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*86400000).toISOString().slice(0,10)
 const omsFields={id:'',buyer:'',from:'',to:'',benefit:'',status:'',window:'全部'}
@@ -1486,6 +1494,7 @@ function omFill(m){
  <div id="omError" role="alert" hidden></div><div class="omBar"><div id="omTotal" aria-live="polite"></div><div class="row">${btn('取消','omExit')}${btn('保存草稿','omSave')}<button type="submit" class="primary">核对并提交</button></div></div></form>`
  omEdit.proof=m.proof||'';omEdit.proofFor=m.proofFor||'';omEdit.preview=null
  const f=$('kaForm')
+ simplifyOrderForm(f)
  f.oninput=e=>{
   omEdit.dirty=true
   if(e.target.name==='client'){
@@ -1514,7 +1523,7 @@ function omRead(){
  d.proof=!d.system&&d.arrival?(file?.name||(key===omEdit.proofFor?omEdit.proof:'')):''
  d.proofFor=d.proof?key:''
  if(!d.proof)d.evidence=''
- d.expanded=f.querySelector('details').open
+ d.expanded=f.querySelector('.omRequirements').open
  return d
 }
 function omPaint(){
@@ -1538,7 +1547,7 @@ function omPaint(){
   }
   const quote=compute(+d.client,base,d.date)
   omEdit.preview=quote
-  $('omPreview').innerHTML=omSec('客户费用与预计入池　'+tag('以财审为准','b'),breakdown(quote,true))
+  $('omPreview').innerHTML=compactQuote(quote,$('omPreview').querySelector('details')?.open)
   $('omTotal').innerHTML='商品 <strong>'+cash(base)+'</strong>　应付 '+cash(base+cents(d.freight))+'　预计净入池 '+cash(quote.net)
  }catch(e){
   $('omPreview').innerHTML=tip(esc(e.message),'gold');$('omTotal').textContent='等待有效商品信息'
@@ -1549,6 +1558,7 @@ function omError(message){$('omError').hidden=false;$('omError').textContent=mes
 function omSubmit(){
  const f=$('kaForm'),d=omRead()
  try{
+  if(!f.checkValidity())f.querySelectorAll('details').forEach(x=>{if(x.querySelector(':invalid'))x.open=true})
   if(!f.reportValidity())return omError('请补全必填信息并检查商品售价、箱数和运费。')
   chk(d.receiver.trim()&&d.address.trim()&&d.region.trim(),'请填写收货人、区域和地址。')
   chk(/^1\d{10}$/.test(d.phone)||d.phone===profile(+d.client).phone,'请填写 11 位手机号码或保留客户档案中的模拟号码。')
@@ -1574,7 +1584,7 @@ function omAction(action,id){
  if(action==='omDelete')return modal('删除此草稿？',tip('只移除本机草稿 '+esc(id)+'，已提交订单和资金不变。','gold'),()=>{
   aut().omsDrafts=omsDrafts().filter(v=>v.id!==id);return '草稿已删除。'
  },'确认删除')
- if(action==='omLocate'){const e=$('omPreview');e.focus();e.scrollIntoView({block:'start'});return}
+ if(action==='omLocate'){const e=$('omPreview');if(e.querySelector('details'))e.querySelector('details').open=true;e.focus();e.scrollIntoView({block:'start'});return}
  if(action==='omAdd'||action==='omRemove'){
   const add=action==='omAdd',form=$('kaForm')
   if(add&&!form.elements['q'+id].valueAsNumber)form.elements['q'+id].value=1
@@ -1742,43 +1752,112 @@ const quick=()=>primary('新增订单','omNew'),newAct=()=>primary('申请活动
 function render(top=true){
  const allowed=city()?[0,3,5,8,9]:[0,1,2,3,5,6,7,8,9,10]
  if(!allowed.includes(page)&&page!==4)page=0
- const current=page===4?3:page
+ const current=page===4?(historyViews.at(-1)?.page===5?5:3):page
  $('side').innerHTML='<div class="logo"><div class="lg">'+icon(12)+'</div><div><b>脱骨侠</b><small>经销商营销工作台</small></div></div>'+allowed.map(i=>{
   const section={1:'规则管理',3:'订单管理',6:'资金管理',8:'营销与审批'}[i]
   return (section?'<div class="navcat">'+section+'</div>':'')+btn(icon([0,8,3,5,5,1,0,2,4,7,6][i])+pages[i]+(i===9&&openOA().length?'<span>'+openOA().length+'</span>':''),'go','',i).replace('type="button"',current===i?'aria-current="page" type="button"':'type="button"')+(i===3?btn(icon(10)+'新增订单','omNew'):'')
  }).join('')+'<div class="end">'+btn(icon(9)+'重置演示数据','reset')+'<div>本地演示 · 不发送真实审批</div></div>'
  $('bar').innerHTML='<button class="mobile" aria-label="展开菜单" data-a="menu">'+icon(11)+'</button><div class="crumb">销售资金池　/　<b>'+pages[page]+'</b></div><div class="right"><span class="demo">模拟数据</span><select id="sector" aria-label="归属中心">'+opt(centers.map(i=>[i,names[i]+'中心']),b)+'</select><select id="role" aria-label="演示角色">'+opt(roles,role)+'</select></div>'
- const adds=[quick(),primary('修改比例','rule'),'',quick(),go(3,'返回订单列表'),quick(),primary('资金调拨','move'),primary('新增调拨','move'),newAct(),'',btn('导出流水','download')]
- $('main').innerHTML='<div class="head split"><div><h1>'+pages[page]+'</h1><p class="desc">'+path()+'</p></div>'+row((page===0?btn('申请活动','activity'):'')+adds[page])+'</div>'+
+ const adds=[quick(),primary('修改比例','rule'),'',quick(),returnLink()||go(3,'返回订单列表'),returnLink(),'',primary('新增调拨','move'),newAct(),returnLink(),returnLink()+btn('导出流水','download')]
+ $('main').innerHTML='<div class="head split"><div><h1>'+pages[page]+'</h1><p class="desc">'+(page===5&&walletFilter!=null&&walletFilter<2?'三个中心 · '+wname(walletFilter):names[b]+'中心')+'</p></div>'+row((page===0?btn('申请活动','activity'):'')+adds[page])+'</div>'+
  (msg?'<div class="msg" role="status">'+esc(msg)+link('关闭','dismiss')+'</div>':'')+(saved?'':tip('浏览器未能保存演示数据，关闭页面后可能丢失。','gold'))+
- [home,rules,clients,orders,detail,orders,pools,transfers,activities,oaPage,logs][page]()+
+ [home,rules,clients,orders,detail,dispatch,pools,transfers,activities,oaPage,logs][page]()+
  '<small>脱骨侠　/　二期营销工作台　 ·　金额单位为元　 ·　模拟单据仅保存在本机　 ·　<a href="#legacy" target="_blank" rel="noopener">旧版归档</a></small>'
  if($('filter'))$('filter').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));q=d.query.trim();fil=d.sel||'';filterFrom=d.from||'';filterTo=d.to||'';render(false)}
  if(top)window.scrollTo(0,0)
 }
-function nav(i,id=''){
- page=+i;msg=q=fil=filterFrom=filterTo='';focusId=id;scope=page===10?id:'';menu(false);$('dialog').close();render();$('main').focus({preventScroll:true})
+
+let pane='',walletFilter=null,historyViews=[]
+const tabs=(options,active=pane)=>'<div class="switches" role="group" aria-label="切换内容">'+options.map(([key,label,count])=>btn(esc(label)+(count==null?'':'<span>'+count+'</span>'),'pane','',key).replace('type="button"','aria-pressed="'+(key===active)+'" type="button"')).join('')+'</div>'
+function snapshot(){
+ return {page,b,q,fil,filterFrom,filterTo,scope,focusId,pane,walletFilter,y:window.scrollY}
+}
+function back(){
+ const v=historyViews.pop()
+ if(!v)return nav(3)
+ ;({page,b,q,fil,filterFrom,filterTo,scope,focusId,pane,walletFilter}=v)
+ msg='';$('dialog').close();render(false);window.scrollTo(0,v.y);$('main').focus({preventScroll:true})
+}
+function nav(i,id='',options={}){
+ if(options.keep)historyViews.push(snapshot());else historyViews=[]
+ page=+i;b=options.center??b;pane=options.pane||'';walletFilter=options.wallet??null
+ msg=q=filterFrom=filterTo='';fil=options.status||'';focusId=id;scope=page===10?id:''
+ menu(false);$('dialog').close();render();$('main').focus({preventScroll:true})
+}
+const returnLink=()=>historyViews.length?link('← 返回'+pages[historyViews.at(-1).page],'back'):''
+const missing=o=>o.batches.some(x=>!x.proof)
+function home(){
+ const os=aut().orders,as=shownActs(),wait=os.filter(o=>o.t&&!o.done),done=os.filter(o=>o.done)
+ const tasks=[
+  ['待财审',os.filter(o=>!o.t).length,5,'audit'],
+  ['待发货',wait.filter(o=>left(o)).length,1,'ship'],
+  ['待传回执',wait.filter(missing).length,4,'proof'],
+  ['审批中',openOA().length,7,'oa']
+ ]
+ const work=[['待补足与申请',as.filter(a=>['待补足','已驳回'].includes(a.st)).length,'apply'],['待执行与核销',as.filter(a=>a.st==='执行中').length,'execute']]
+ const task=([name,n,i,k])=>btn('<span class="taskIcon">'+icon(i)+'</span><span>'+name+'<strong>'+n+'<small>笔</small></strong></span><span class="arrow">→</span>','task','card task',k)
+ return '<h2 class="block">订单与审批</h2><div class="tasks block">'+tasks.map(task).join('')+'</div>'+
+ '<div class="homeCols">'+card('活动待办',work.map(([name,n,k])=>btn('<span>'+name+'</span><b>'+n+' 笔　→</b>','task','todo',k)).join(''),go(8,'全部活动'))+
+ card('订单入池',btn('<span>待生效净额</span><b>'+cash(sum(wait,o=>o.t.net))+'　→</b>','go','todo',5)+btn('<span>已生效净额</span><b>'+cash(sum(done,o=>o.t.net))+'　→</b>','task','todo','done'),city()?'':go(6,'查看资金池'))+'</div>'
+}
+function pools(){
+ const kids=i=>({2:[3,4,5,6,7],3:[4,5],6:[7]})[i]||[]
+ const sub=i=>sum(kids(i),k=>wallet(k).a)
+ const groups=[['','全部钱包'],['local','销售组织'],['shared','公司与市场部']]
+ let ids=pane==='shared'?[0,1]:pane==='local'?[2,3,4,5,6,7]:[0,1,2,3,4,5,6,7]
+ return '<section class="card block wallets"><div class="ct">'+tabs(groups)+'<small>下级汇总仅供查看，不计入本级可用。</small></div>'+
+ table('钱包|#本级可用|#下级可用汇总|#待生效|#预占及锁定|#已核销|操作',ids.map(i=>{
+  const w=wallet(i),has=outstanding(i).length>0
+  return ['<b class="tree lvl'+(i<3?0:[3,6].includes(i)?1:2)+'">'+wname(i)+'</b>','<strong>'+cash(w.a)+'</strong>',kids(i).length?link(money(sub(i)),'children',i):'—',has?link(signed(w.p),'pending',i,'link pending'):'—',money(w.h),money(w.u),row(link('流水','walletLog',i)+(i<4||i===6?link('调拨','move',i):link('申请活动','activity',i)))]
+ }))+'</section>'
+}
+function outstanding(i){
+ const key=branch()[i]
+ return centers.flatMap(c=>S.sections[c].orders.filter(o=>o.t&&!o.done).flatMap(o=>{
+  const pos=o.t.route.findIndex(j=>(j<2?j:j+6*centers.indexOf(c))===key)
+  return pos<0||!o.t.share[pos]?[]:[{o,c,amount:o.t.share[pos]}]
+ }))
+}
+function dispatch(){
+ const filtered=walletFilter!=null
+ const list=filtered?outstanding(walletFilter):aut().orders.filter(o=>o.t).map(o=>({o,c:b,amount:o.t.net}))
+ const checks={'':o=>!o.done,ship:o=>left(o)>0,proof:missing,done:o=>o.done}
+ const choices=[['','待处理'],['ship','待发货'],['proof','待传回执'],...filtered?[]:[['done','已完成']]]
+ const shown=list.filter(({o,c})=>checks[pane](o)&&(o.id+buyersFor(c,o.c)+o.d.receiver+o.d.phone).includes(q))
+ const hint=filtered?'<div class="scopeBar block"><b>'+wname(walletFilter)+'　待生效 '+cash(wallet(walletFilter).p)+'</b>'+go(5,'清除钱包筛选')+'</div>':''
+ return hint+'<section class="card block"><div class="ct">'+tabs(choices.map(([k,n])=>[k,n,list.filter(({o})=>checks[k](o)).length]))+filters('订单号、客户、收货人')+'</div>'+
+ table('订单 / 客户|归属|发货进度|签收回执|#'+(filtered?'本钱包份额':'净入池')+'|操作',shown.map(({o,c,amount})=>{
+ const ship=left(o)>0,proof=missing(o),args=c+':'+o.id
+ return [link(o.id,'dispatchDetail',args)+'<small>'+buyersFor(c,o.c)+'</small>',names[c]+'中心 · '+wname(province(o.c)),(count(o.d)-left(o))+' / '+count(o.d)+' 箱',o.batches.length?received(o)+' / '+o.batches.length+' 批':'未发货',signed(amount),row((ship?link('发货','ship',o.id):'')+(proof?link('上传回执','proof',o.id):'')+(o.done?link('查看详情','dispatchDetail',args):''))]
+ }),q?'没有符合查询条件的订单。':'当前没有'+(choices.find(x=>x[0]===pane)?.[1]||'相关')+'订单。')+'</section>'
+}
+function buyersFor(c,k){return namesFor(c)[k]}
+function orders(){
+ const os=aut().orders.filter(o=>(o.id+people()[o.c]+o.d.phone+o.d.receiver).includes(q)&&(!fil||status(o)===fil)&&(!filterFrom||o.d.date>=filterFrom)&&(!filterTo||o.d.date<=filterTo))
+ const f=filters('单号、客户、收货人、电话',['待财审','待发货','部分发货','待回执','已生效']).replace('全部类型','全部状态').replace('<button>查询','<label>下单日期<input name="from" type="date" value="'+filterFrom+'"></label><label>至<input name="to" type="date" value="'+filterTo+'"></label><button>查询')
+ const list=tabs([['','正式订单',aut().orders.length],['draft','草稿',omsDrafts().length]])
+ if(pane==='draft')return card('订单草稿',table('草稿编号|客户|操作',omsDrafts().map(x=>[x.id,people()[x.m.client],link('继续编辑','omEdit',x.id)+link('删除','omDelete',x.id)]),'暂无草稿。'),list)
+ return f+'<section class="card block"><div class="ct">'+list+'<small>点击订单号查看详情</small></div>'+table('订单号 / 日期|经销商|#商品流水|#净入池|状态|操作',os.map(o=>{
+ const t=o.t||compute(o.c,goods(o.d),o.d.date)
+ return [link(o.id,'detail',o.id)+'<small>'+o.d.date+'</small>',info(people()[o.c],wname(province(o.c))),money(t.base),money(t.net)+'<small>'+(o.t?o.done?'已生效':'待生效':'预计')+'</small>',badge(status(o)),o.done||(!o.t&&city())?link('查看详情','detail',o.id):nextOrder(o)]
+ }),'没有匹配的订单，请调整筛选条件。')+'</section>'
+}
+function activities(){
+ const list=shownActs(),checks={'':()=>true,apply:a=>['待补足','已驳回'].includes(a.st),execute:a=>a.st==='执行中',oa:a=>a.st.includes('审批中'),closed:a=>a.st==='已核销'}
+ return '<section class="card block"><div class="ct">'+tabs([['','全部'],['apply','待补足与申请'],['oa','审批中'],['execute','执行中'],['closed','已核销']].map(([k,n])=>[k,n,list.filter(checks[k]).length]))+'</div>'+actTable(list.filter(checks[pane]))+'</section>'
 }
 const sumOrders=(os,k)=>sum(os,o=>o.t?.[k]||0)
-function home(){
- const os=aut().orders,wait=os.filter(o=>o.t&&!o.done),done=os.filter(o=>o.done),todo=os.filter(o=>!o.t)
- const trail=city()?[3,5,8,9]:[1,2,3,5,6,7,8,9,10]
- const steps=['','分配比例','客户条款','下单财审','','发货签收','钱包到账','缺口调拨','活动核销','OA 记录','查流水']
- return '<div class="journey block"><div class="split"><h2>订单与营销资金</h2><small>选择环节进入办理</small></div><div class="rail">'+trail.map((i,k)=>btn('<span>0'+(k+1)+'</span>'+steps[i],'go','',i)).join('')+'</div></div>'+
- kpis([['待财审订单',todo.length+' 笔','审核通过后计提'],['待生效净额',cash(sumOrders(wait,'net')),wait.length+' 笔待整单签收'],['已生效净额',cash(sumOrders(done,'net')),done.length+' 笔已入账'],city()?['我的活动',shownActs().length+' 笔','仅限本人提交']:['江苏省区可用',cash(prov().a),'已扣除调拨及活动占用']])+
- card('订单进度',orderTable(os.slice(0,4)),go(3))+
- '<div class="duo">'+card('活动进度',actTable(shownActs().slice(0,3),true),go(8))+card('等待 OA 结果',oaTable(openOA().slice(0,4),true),go(9))+'</div>'
-}
+
 function rules(){
  const r=aut().rule
  return '<div class="journey block"><div class="split"><div><small>当前商品流水计提比例　·　V'+r.version+'</small><strong>'+pct(r.rate)+'</strong></div><div>财审确认的商品流水 × '+pct(r.rate)+' − 有效客户费用<br><small>净额分至以下五个钱包，整单回执齐全才生效</small></div></div></div>'+
  card('净入池金额分配',pad('<div class="weights">'+r.weights.map((n,i)=>'<i style="flex:'+n+';background:'+['#13483e','#117966','#368fb2','#d39736','#56ad91'][i]+'"></i>').join('')+'</div>')+
  table('归属钱包|分配范围|#当前占比|#净额 100 元分得',[...r.weights.map((n,i)=>[['公司池','市场部','所属中心','所属大区','所属省区'][i],i<2?'全公司共用':'本单归属',pct(n),cash(n)]),['合计','', '100%','100.00']]),tag('合计 100%'))+
- card('规则版本与审批',oaTable(aut().oa.filter(r=>r.kind==='计提规则'))+pad(tip('初始版本 V1 已生效。新版本由泛微 OA 审批通过后用于后续财审，历史订单不重算。')),go(2,'配置客户费用 →'))
+ row([link('规则审批记录 →','oaFilter','计提规则'),go(2,'客户费用 →')].join(''))
 }
 function clients(){
  return card('经销商费用条款',table('客户|'+fees.join('|')+'|操作',people().map((name,c)=>[info(name,wname(province(c))),...aut().terms[c].map(x=>x.r?'<b>'+pct(x.r)+'</b><small>'+x.a+'<br>至 '+x.z+'</small>':'—',),link('编辑条款','terms',c)])))+
- card('客户条款审批',oaTable(aut().oa.filter(r=>r.kind==='客户条款'))+pad(tip('四项可同时生效。各项独立乘以财审商品流水，按财审通过时间判断有效期。比例为 0 时不扣减。')),quick())
+ row(link('客户条款审批记录 →','oaFilter','客户条款'))
 }
 function breakdown(t,preview=false){
  return omPairs([['商品流水',cash(t.base)],['按 '+pct(t.rate)+' 计提',cash(t.gross)],['客户费用扣减',cash(t.deduct)],[preview?'预计净入池':'净入池金额',cash(t.net)]])+
@@ -1790,39 +1869,48 @@ function nextOrder(o){
  if(!o.t)return city()?tag('等待财审','g'):link('财务审核','audit',o.id)
  return (left(o)?link('发货','ship',o.id):'')+(o.batches.some(k=>!k.proof)?link('上传回执','proof',o.id):'')+(o.done&&!city()?link('查看流水','trace',o.id):'')
 }
-function orderTable(os){
- return table('订单 / 客户|商品信息|#商品流水|#净入池|回执进度|订单状态|操作',os.map(o=>{
- const t=o.t||compute(o.c,goods(o.d),o.d.date)
- return [link(o.id,'detail',o.id)+'<small>'+people()[o.c]+' · '+wname(province(o.c))+'<br>'+o.d.date+'</small>',PRODUCTS.filter((_,i)=>+o.d['q'+i]).join('<br>')+'<small>'+count(o.d)+' 箱 · '+omTerm(o.d)+'</small>',money(t.base)+'<small>'+(o.t?'财审确认':'订单预估')+'</small>',(t.net<0?'<b class="warn">'+signed(t.net)+'</b>':money(t.net))+'<small>'+(o.t?o.done?'已生效':'待生效':'预估')+' · 扣 '+money(t.deduct)+'</small>',received(o)+' / '+o.batches.length+' 批<small>未发 '+left(o)+' 箱</small>',badge(status(o)),row(link('详情','detail',o.id)+nextOrder(o))]
- }),'没有匹配的订单，请调整筛选条件。')
-}
-function orders(){
- const os=aut().orders.filter(o=>(page===3||o.t)&&(o.id+people()[o.c]+o.d.phone+o.d.receiver).includes(q)&&(!fil||status(o)===fil)&&(!filterFrom||o.d.date>=filterFrom)&&(!filterTo||o.d.date<=filterTo))
- const f=filters('单号、客户、收货人、电话',['待财审','待发货','部分发货','待回执','已生效'].slice(page===3?0:1)).replace('<button>查询','<label>下单日期<input name="from" type="date" value="'+filterFrom+'"></label><label>至<input name="to" type="date" value="'+filterTo+'"></label><button>查询')
- return f+card('订单明细　'+tag(os.length+' 笔','b'),orderTable(os),page===3?go(5,'发货与签收 →'):go(3,'全部订单 →'))+
- (page===3&&omsDrafts().length?card('订单草稿',table('草稿编号|客户|操作',omsDrafts().map(x=>[x.id,people()[x.m.client],link('继续编辑','omEdit',x.id)+link('删除','omDelete',x.id)]))):'')
-}
 function detail(){
  const o=find(aut().orders,focusId),d=o.d,t=o.t||compute(o.c,goods(d),d.date)
  const stages=['订单提交','财务审核','全部发货','回执齐全','钱包生效'],done=[true,!!o.t,!left(o),o.done,o.done]
- return card(o.id+'　'+badge(status(o)),pad('<div class="progress">'+stages.map((n,i)=>'<span class="'+(done[i]?'yes':'')+'">'+(done[i]?'✓ ':i+1+'　')+n+'</span>').join('')+'</div>'+omPairs([['经销商',people()[o.c]],['订单归属',wname(region(o.c))+' / '+wname(province(o.c))],['创建日期',d.date],['财审时间',o.t?.time.replace('T',' ')],['回执进度',received(o)+' / '+o.batches.length+' 批'],['收货人',d.receiver+' '+d.phone],['地址',d.region+' '+d.address],['到货要求',d.arrival||'工厂默认'],['发货主体',d.shipper],['随货要求',omLabels.filter((_,i)=>d['req'+i]==='是').join('、')],['到货凭证',d.proof],['备注',[d.special,d.memo,d.materials].filter(Boolean).join(' · ')],['订单应付',cash(goods(d)+cents(d.freight))]])),row(nextOrder(o)+(o.done&&!city()?go(6,'资金池 →')+primary('申请活动','activity','c'+o.c):'')))+
- card('商品与运费',table('商品|#单价|#数量 / 箱|#商品小计',PRODUCTS.flatMap((n,i)=>+d['q'+i]?[[n,money(cents(d['pr'+i])),d['q'+i],money(cents(d['pr'+i])*d['q'+i])]]:[])),tag('另收运费 '+cash(cents(d.freight)),'b'))+
- card(o.t?'财审计提与客户扣减':'客户营销与预计入池',pad(breakdown(t,!o.t)),badge(o.done?'已生效':o.t?'待整单回执':'以财审为准'))+
- card('发货与签收',table('发货批次|箱数|回执|操作',o.batches.map((k,i)=>[k.id,k.n,esc(k.proof||'未上传'),k.proof?tag('已签收'):link('上传回执','proof',o.id+'|'+i)]),'暂无发货记录。'),row(nextOrder(o)))+
- card('订单操作日志',table('时间|业务动作|说明',o.events.slice().reverse().map(r=>r.map(esc))))
+ const header=card(o.id+'　'+badge(status(o)),pad('<div class="progress">'+stages.map((n,i)=>'<span class="'+(done[i]?'yes':'')+'">'+(done[i]?'✓ ':i+1+'　')+n+'</span>').join('')+'</div>'+
+ omPairs([['经销商',people()[o.c]],['订单归属',wname(region(o.c))+' / '+wname(province(o.c))],['商品流水',cash(t.base)],[o.t?'净入池':'预计净入池',cash(t.net)]])),
+ row(nextOrder(o)+(o.done&&!city()?primary('申请活动','activity','c'+o.c):'')))
+ const sections=[
+  ['','订单资料',()=>omPairs([['创建日期',d.date],['收货人',d.receiver+' '+d.phone],['收货地址',d.region+' '+d.address],['到货要求',d.arrival||'工厂默认'],['发货主体',d.shipper],['随货要求',omLabels.filter((_,i)=>d['req'+i]==='是').join('、')],['到货凭证',d.proof],['备注',[d.special,d.memo,d.materials].filter(Boolean).join(' · ')]])+
+  table('商品|#单价|#数量 / 箱|#商品小计',PRODUCTS.flatMap((n,i)=>+d['q'+i]?[[n,money(cents(d['pr'+i])),d['q'+i],money(cents(d['pr'+i])*d['q'+i])]]:[]))+
+  '<div class="bill">另收运费 '+cash(cents(d.freight))+'　　<b>订单应付 '+cash(goods(d)+cents(d.freight))+'</b></div>'],
+  ['fees','计提与扣减',()=>'<p class="block">'+(o.t?'财审时间　'+t.time.replace('T',' '):'当前为预估金额')+'</p>'+breakdown(t,!o.t)],
+  ['delivery','发货与回执',()=>table('发货批次|箱数|回执|状态',o.batches.map(k=>[k.id,k.n,esc(k.proof||'—'),k.proof?tag('已签收'):tag('待上传','y')]),'暂无发货记录。')+tip('剩余 '+left(o)+' 箱未发货，已收回执 '+received(o)+' / '+o.batches.length+' 批。'+(o.done?'本单已生效。':'全部发货并收齐回执后一次生效。'))],
+  ['events','操作记录',()=>table('时间|业务动作|说明',o.events.slice().reverse().map(r=>r.map(esc)))]
+ ]
+ return header+'<section class="card block"><div class="ct">'+tabs(sections.map(([k,n])=>[k,n]))+'</div>'+pad((sections.find(([k])=>k===pane)||sections[0])[2]())+'</section>'
+}
+function compactQuote(t,open){
+ return '<div class="miniQuote"><div class="split"><span>计提 '+cash(t.gross)+'　−　扣减 '+cash(t.deduct)+'</span><strong>预计净入池 '+cash(t.net)+'</strong></div><details '+(open?'open':'')+'><summary>查看客户费用和分配明细</summary>'+breakdown(t,true)+'</details></div>'
+}
+function simplifyOrderForm(f){
+ const body=f.querySelector('.omBody'),cases=body.querySelector('.omCases'),grid=body.querySelector('.omFormGrid')
+ const fold=(label,el)=>{
+  const details=document.createElement('details')
+  details.className='optional'
+  details.innerHTML='<summary>'+label+'</summary>'
+  el.before(details);details.append(el);return details
+ }
+ fold('载入下单示例',cases)
+ const details=document.createElement('details')
+ details.className='optional omWide'
+ details.innerHTML='<summary>更多客户与配送要求</summary><div class="omFormGrid"></div>'
+ const extra=details.lastElementChild
+ for(const child of [...grid.children]){
+  if(child.matches('fieldset')||child.querySelector('[name="system"],[name="special"],[name="shipper"]'))extra.append(child)
+ }
+ grid.append(details)
+ const requirements=body.querySelector('.omRequirements')
+ extra.append(requirements,body.querySelector('[name=memo]').closest('label'))
+ requirements.classList.add('omWide')
+ if(requirements.open)details.open=true
 }
 
-function pools(){
- const all=branch().map((_,i)=>i)
- const kids=i=>({2:[3,4,5,6,7],3:[4,5],6:[7]})[i]||[]
- const sub=i=>sum(kids(i),k=>wallet(k).a)
- return kpis([['中心本级可用',cash(wallet(2).a),'仅中心自有钱包'],['中心下级汇总',cash(sub(2)),'2 个大区与 3 个省区 · 只读'],['华东本级可用',cash(wallet(3).a),'可直接拨至江苏或浙江'],['华东下级汇总',cash(sub(3)),'江苏与浙江 · 只读']])+
- card('组织钱包',table('钱包|#本级可用|#下级可用汇总|#待生效|#预占及锁定|#已核销|操作',all.map(i=>{
- const w=wallet(i)
- return ['<b class="tree lvl'+(i<3?0:[3,6].includes(i)?1:2)+'">'+wname(i)+'</b>',cash(w.a),kids(i).length?link(money(sub(i)),'children',i):'—',signed(w.p),money(w.h),money(w.u),link('流水','walletLog',i)+(i<4||i===6?link('调拨','move',i):link('申请活动','activity',i))]
- }))+pad(tip('公司和市场部由三个中心共用。下级汇总只统计各下属钱包的本级可用额，每个钱包只计一次。点击汇总查看明细。')),go(1,'分配规则 →'))+
- card('待生效订单',orderTable(aut().orders.filter(o=>o.t&&!o.done)),go(5,'处理回执 →'))
-}
 function transfers(){
  return card('资金调拨记录',table('调拨单 / 时间|调出 → 调入|#金额|用途|到账方式|状态|操作',aut().moves.map(t=>[info(t.id,t.time),wname(t.i)+' → '+wname(t.j),money(t.m),esc(t.reason),t.oa?link(t.oa,'oa',t.oa):'直属即时到账',badge(t.st),link('流水','trace',t.id)+(t.aid?link('返回活动','act',t.aid):'')]))+pad(tip('大区本级向直属省区即时调拨。公司、市场部、中心调拨通过泛微 OA 审批后到账。')),go(6,'查看钱包 →'))
 }
@@ -1839,11 +1927,7 @@ function actOptions(a){
 function actTable(as,short=false){
  return table(short?'活动 / 客户|状态|下一步':'活动 / 客户|活动单号|#预算|#已核销|状态|操作',as.map(a=>[link(esc(a.name),'act',a.id)+'<small>'+people()[a.c]+' · '+wname(province(a.c))+'</small>',...(short?[]:[a.id,money(a.m),a.st==='已核销'?money(a.actual):'—']),badge(a.st==='待补足'&&!need(a)?'可提交':a.st),actOptions(a)]),'暂无活动，点击申请活动开始。')
 }
-function activities(){
- const list=shownActs()
- return (city()?tip('仅展示本人提交的活动及审批进度。'):kpis([['省区可用合计',cash(sum([4,5,7],i=>wallet(i).a)),'按客户所属省区独立校验'],['活动占用',cash(sum([4,5,7],i=>wallet(i).h)),'申请中及执行中'],['已核销',cash(sum([4,5,7],i=>wallet(i).u)),'以最终审批金额为准'],['申请待补足',list.filter(a=>a.st==='待补足'&&need(a)).length+' 笔','调拨到账后继续申请']]))+
- card('活动申请与执行',actTable(list),go(9,'审批记录 →'))
-}
+
 function oaTable(list,short=false){
  return table(short?'审批事项|单号|状态':'OA 单号 / 提交时间|业务单据|审批事项|申请角色|#金额|状态|操作',list.map(r=>short?[r.kind,link(r.id,'oa',r.id),badge(r.st)]:[info(r.id,r.time),esc(r.target),r.kind,r.by,r.m==null?'—':money(r.m),badge(r.st),link(r.st==='审批中'&&!city()?'模拟回传':'详情','oa',r.id)]),'暂无审批记录。')
 }
@@ -1852,18 +1936,26 @@ function ledgerRows(){
  return S.logs.filter(l=>branch().includes(l.key)&&(!scope||scope===l.id||scope==='w'+l.key)&&(!fil||l.op===fil)&&(l.id+l.op+l.name+l.note).includes(q))
 }
 function logs(){
- const rows=ledgerRows(),back=scope.startsWith('SO-')?link('返回订单','detail',scope):go(6,'查看钱包 →')
+ const rows=ledgerRows(),back=historyViews.length?'':go(6,'查看钱包 →')
  return (scope?row(tag(scope.startsWith('w')?wname(branch().indexOf(+scope.slice(1))):scope,'b')+go(10,'清除关联筛选')):'')+
  filters('单号、组织、事项',[...new Set(S.logs.map(l=>l.op))])+card('资金流水　'+tag(rows.length+' 条','b'),table('关联单号 / 时间|组织钱包|事项|#可用变动前|#可用变化|#可用变动后|#待生效变化|#占用变化|#核销变化|操作人',rows.map(l=>[(l.b===b&&l.id.startsWith('SO-')?link(l.id,'detail',l.id)+'<small>'+l.time+'</small>':info(l.id,l.time)),l.name,l.op,money(l.before),signed(l.d),money(l.after),signed(l.p),signed(l.h),signed(l.u),l.by])),back)
 }
 function run(fn){
- const undo=JSON.stringify(S),old=[page,b,focusId]
+ const undo=JSON.stringify(S),old=[page,b,focusId],prev=snapshot()
  try{
   const result=fn()
   for(const w of S.wallets)chk(w.h>=0&&w.u>=0&&[w.a,w.p,w.h,w.u].every(Number.isSafeInteger),'金额校验失败。')
   chk(sum(S.wallets,w=>w.a+w.u+w.h-w.start)===sum(centers,i=>sumOrders(S.sections[i].orders.filter(o=>o.done),'net')),'资金账本不平，请重新核对本次操作。')
   try{localStorage.setItem(key,JSON.stringify(S));saved=true}catch{saved=false}
-  $('dialog').close();msg=result||'操作完成。';q=fil=scope=filterFrom=filterTo='';render()
+  $('dialog').close();msg=result||'操作完成。';if(old[0]!==page||page===0){
+   if(page===4){historyViews.push(prev);pane=prev.page===3&&find(aut().orders,focusId)?.t?'delivery':''}
+   else{historyViews=[];pane=''}
+   q=fil=scope=filterFrom=filterTo='';walletFilter=null
+  }
+  if(page===3&&result?.includes('草稿'))pane='draft'
+  if(page===8)pane=''
+  if(page===9){q=fil=''}
+  render()
  }catch(e){
   if(JSON.stringify(S)!==undo)S=JSON.parse(undo);[page,b,focusId]=old
   if($('dialog').open){$('error').hidden=false;$('error').textContent=e.message}else{msg=e.message;render(false)}
@@ -1919,17 +2011,31 @@ function transferForm(start,a){
 const uploader=(label,name)=>'<label>'+label+'<input name="file" type="file" accept=".png,.jpg,.jpeg,.pdf,.xlsx"></label><small>本地演示仅记录文件名，也可直接使用下方示例凭证。</small>'+input('演示凭证名称','proof',name)
 const proofName=(d,f)=>f.elements.file.files[0]?.name||d.proof.trim()
 function handle(action,id=''){
- const a=find(aut().acts,id),[oid,idx]=id.split('|'),o=find(aut().orders,oid)
+ const a=find(aut().acts,id),[oid,idx]=id.split('|'),orderCenter=page===5&&walletFilter!=null?centers.find(k=>find(S.sections[k].orders,oid))??b:b,o=find(S.sections[orderCenter].orders,oid)
  if(action==='go')return nav(id)
  if(action==='menu')return menu(true)
  if(action==='cancel')return $('dialog').close()
  if(action==='dismiss'){msg='';return render(false)}
- if(action==='clear')return nav(page)
+ if(action==='clear'){q=fil=filterFrom=filterTo='';render(false);return}
+ if(action==='back')return back()
+ if(action==='pending')return nav(5,'',{wallet:+id,keep:true})
+ if(action==='pane'){
+  pane=id;render(false)
+  document.querySelector('.switches [aria-pressed=true]')?.focus({preventScroll:true})
+  return
+ }
+ if(action==='dispatchDetail'){const [c,n]=id.split(':');return nav(4,n,{center:+c,keep:true,pane:'delivery'})}
+ if(action==='oaFilter'){nav(9,'',{keep:true});q=id;return render()}
+ if(action==='task'){
+  if(id==='audit')return nav(3,'',{status:'待财审'})
+  if(id==='oa')return nav(9,'',{status:'审批中'})
+  return nav(['execute','apply'].includes(id)?8:5,'',{pane:id})
+ }
  if(action==='reset')return modal('重置三个中心的演示记录？',tip('当前工作台的本地订单、条款、活动、审批和钱包将恢复为示例数据。旧版不受影响。','gold'),()=>{seed();page=0;return '已恢复模拟数据。'},'确认重置')
  if(action.startsWith('om'))return omAction(action,id)
- if(action==='detail')return nav(4,id)
- if(action==='trace')return nav(10,id)
- if(action==='walletLog')return nav(10,'w'+branch()[+id])
+ if(action==='detail')return nav(4,id,{keep:true})
+ if(action==='trace')return nav(10,id,{keep:true})
+ if(action==='walletLog')return nav(10,'w'+branch()[+id],{keep:true})
  if(action==='rule')return configure(null)
  if(action==='terms')return configure(+id)
  if(action==='children'){
@@ -1941,17 +2047,18 @@ function handle(action,id=''){
    audit(o,cents(d.base),d.time);page=4;focusId=id;return '财审通过，'+cash(o.t.net)+' 待生效。可继续分批发货。'
   },'确认审核通过')
   $('dialog').classList.add('omDetail')
-  const f=$('frm'),update=()=>{$('quote').innerHTML=f.elements.base.validity.valid&&f.elements.time.value?breakdown(compute(o.c,cents(f.elements.base.value),f.elements.time.value),true):tip('请填写财审商品流水与时间。','gold')}
+  const f=$('frm'),update=()=>{$('quote').innerHTML=f.elements.base.validity.valid&&f.elements.time.value?compactQuote(compute(o.c,cents(f.elements.base.value),f.elements.time.value),$('quote').querySelector('details')?.open):tip('请填写财审商品流水与时间。','gold')}
   f.oninput=update;return update()
  }
- if(action==='ship')return modal('发货 · '+id,pairs([['客户',people()[o.c]],['剩余箱数',left(o)],['本次批次',o.batches.length+1]])+input('发货数量（箱）','n',left(o),'number').replace('min="0.01"','min="1"').replace('step="0.01"','step="1"')+tip('填写少于剩余箱数的数量可分批发货。全部发完且各批回执齐全才入账。'),d=>{
-   ship(o,+d.n);page=4;focusId=id;return '已登记发货。可继续发货或上传本批回执。'
+ if(action==='ship')return modal('发货 · '+id,pairs([['客户',buyersFor(orderCenter,o.c)],['剩余箱数',left(o)],['本次批次',o.batches.length+1]])+input('发货数量（箱）','n',left(o),'number').replace('min="0.01"','min="1"').replace('step="0.01"','step="1"')+tip('填写少于剩余箱数的数量可分批发货。全部发完且各批回执齐全才入账。'),d=>{
+   ship(o,+d.n);if(page!==5){page=4;focusId=id;pane='delivery'}return '已登记发货。可继续发货或上传本批回执。'
  },'确认发货')
  if(action==='proof'){
   const pending=o.batches.flatMap((r,i)=>r.proof?[]:[[i,r.id+' · '+r.n+' 箱']])
   return modal('上传签收回执 · '+oid,select('发货批次','batch',pending,idx??pending[0][0])+uploader('选择回执','客户签收回执.jpg')+tip('尚未发货 '+left(o)+' 箱，已收回执 '+received(o)+' 份。'),(d,f)=>{
    const name=proofName(d,f);chk(name,'请选择文件或填写模拟凭证。')
-   receipt(o,+d.batch,name);focusId=oid;page=4
+   const previous=b;try{b=orderCenter;receipt(o,+d.batch,name)}finally{b=previous}
+   if(page!==5){focusId=oid;page=4;pane='delivery'}
    return o.done?'整单回执齐全，五个钱包合计生效 '+cash(o.t.net)+'。':'已登记签收，整单尚未完成，可用额不变。'
   },'确认上传')
  }

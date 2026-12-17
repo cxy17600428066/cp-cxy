@@ -142,7 +142,6 @@
       }
     }
   }
-  let initialized = false;
   let records = [];
   let customer = null;
   let customerKeyword = '';
@@ -352,21 +351,16 @@
     if (options.some(([value]) => value === selection)) select.value = selection;
   }
 
+  function summaryHash() {
+    return source.value === 'local' ? '#activity-data?source=local' : '#activity-data';
+  }
+
   function refresh() {
     const params = new URLSearchParams(location.hash.split('?')[1]);
     const nextCustomer = params.get('customer') || null;
-    const nextSource = params.get('source');
     const error = byId('error');
     error.hidden = true;
-    if (!initialized) {
-      initialized = true;
-      try {
-        if (readLocal().length) source.value = 'local';
-      } catch {
-        source.value = 'local';
-      }
-    }
-    if (nextSource === 'sample' || nextSource === 'local') source.value = nextSource;
+    source.value = params.get('source') === 'local' ? 'local' : 'sample';
     if (customer !== nextCustomer) {
       keyword.value = nextCustomer === null ? customerKeyword : '';
       type.value = '';
@@ -393,6 +387,7 @@
     setOptions(type, [...new Set(activities.map(row => row.type))].map(label => [label, label]), '全部类型');
     setOptions(state, Object.entries(states).filter(([value]) => activities.some(row => row.state === value)), '全部状态');
     byId('breadcrumb').hidden = !isDetail;
+    byId('breadcrumb').querySelector('a').href = summaryHash();
     byId('title').textContent = isDetail ? customer : '客户活动汇总';
     byId('description').textContent = isDetail ? '上方指标按该客户的全部活动汇总。' : '查看每位客户的累计活动费用与上账期间订单数据。';
     byId('metrics').setAttribute('aria-label', isDetail ? '客户全部活动汇总' : '客户汇总指标');
@@ -431,7 +426,7 @@
     keyword.value = '';
     type.value = '';
     state.value = '';
-    if (customer !== null) history.replaceState(null, '', '#activity-data');
+    history.replaceState(null, '', summaryHash());
     refresh();
   });
   window.addEventListener('storage', event => {

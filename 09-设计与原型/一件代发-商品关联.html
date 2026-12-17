@@ -118,6 +118,20 @@
     .entry-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 14px 16px; }
     .entry-count { margin-left: auto; color: var(--muted); font-size: 13px; }
     .entry-empty { padding: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+    body:has(.create-dialog[open]) { overflow: hidden; }
+    .create-dialog { width: min(920px, calc(100% - 32px)); max-width: 100%; max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: white; box-shadow: 0 16px 48px #1f345333; }
+    .create-dialog::backdrop { background: rgb(31 46 67 / 38%); }
+    .create-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 16px; border-bottom: 1px solid var(--line); }
+    .create-header h2 { font-size: 19px; line-height: 26px; }
+    .create-header p { margin-top: 4px; color: var(--muted); font-size: 13px; }
+    .create-dialog .entry-grid { grid-template-columns: minmax(150px, 1.45fr) minmax(112px, .95fr) minmax(125px, 1.05fr) minmax(90px, .6fr) 48px; }
+    .create-dialog .entry-columns { display: grid; border-top: 0; }
+    .create-dialog .entry-row { border-top: 0; border-bottom: 1px solid var(--line); }
+    .create-dialog .entry-actions { grid-column: auto; justify-content: flex-start; }
+    .create-dialog .entry-field-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .create-dialog .product-menu { position: static; width: 100%; margin-top: 4px; }
+    .create-dialog .entry-footer { border-top: 0; }
+    .create-dialog .form-error { margin: 10px 16px 0; }
     .btn-primary:disabled { color: #526174; border-color: var(--line); background: #e7edf6; }
     .product-picker { position: relative; }
     .product-menu { position: absolute; z-index: 1; inset: calc(100% + 5px) 0 auto auto; width: min(330px, calc(100vw - 64px)); min-width: 100%; border: 1px solid var(--control); border-radius: 6px; background: var(--white); box-shadow: 0 8px 22px #13223b22; }
@@ -195,6 +209,11 @@
       .btn { min-height: 40px; }
       .field input, .field select { height: 40px; }
       .with-icon > .icon { top: 12px; }
+      .create-dialog .entry-columns { display: none; }
+      .create-dialog .entry-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .create-dialog .entry-field-name { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+      .create-dialog .entry-actions { grid-column: 1 / -1; justify-content: flex-end; }
+      #entry-page .page-heading { flex-wrap: wrap; }
     }
     @media (max-width: 480px) {
       .modules { display: none; }
@@ -278,7 +297,10 @@
       </main>
       <main id="entry-page" aria-labelledby="mapping-title" hidden>
         <button class="btn" type="button" id="back-to-list"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg>返回客户列表</button>
-        <div class="page-heading"><div><h1 id="mapping-title" tabindex="-1"></h1><p id="entry-summary" role="status"></p></div></div>
+        <div class="page-heading">
+          <div><h1 id="mapping-title" tabindex="-1"></h1><p id="entry-summary" role="status"></p></div>
+          <button class="btn btn-primary" id="add-row" type="button" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>新增关联</button>
+        </div>
         <form id="mapping-form" novalidate>
           <section class="panel entry-panel" id="entry-panel" aria-labelledby="entry-products-title">
             <div class="entry-card-head"><h2 id="entry-products-title">关联商品</h2><p>同一客户的 SKU 编号只能关联一个系统商品。</p></div>
@@ -286,9 +308,8 @@
             <div id="entry-rows"></div>
             <p class="entry-empty" id="edit-empty" role="status" hidden>该客户还没有关联商品。点击「新增关联」开始绑定。</p>
             <footer class="entry-footer">
-              <button class="btn btn-query" id="add-row" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>新增关联</button>
               <span class="entry-count" id="entry-count" role="status"></span>
-              <button class="btn btn-primary" id="save-entry" type="submit" disabled>保存关联</button>
+              <button class="btn btn-primary" id="save-entry" type="submit" disabled>保存修改</button>
             </footer>
           </section>
           <p class="form-error" id="save-error" role="alert" hidden></p>
@@ -297,6 +318,23 @@
       <p class="storage-note" id="storage-note">客户状态、商品和关联记录使用示例数据。修改保存在当前浏览器。</p>
     </div>
   </div>
+  <dialog class="create-dialog" id="create-dialog" aria-labelledby="create-title" aria-describedby="create-customer">
+    <form id="create-form" novalidate>
+      <header class="create-header">
+        <div><h2 id="create-title">新增商品关联</h2><p id="create-customer"></p></div>
+        <button class="text-btn" id="close-create" aria-label="关闭新增关联弹窗" type="button">关闭</button>
+      </header>
+      <div class="entry-grid entry-columns" aria-hidden="true"><span>系统商品</span><span>第三方 SKU 编号</span><span>第三方商品名称<span class="optional">选填</span></span><span>状态</span><span>操作</span></div>
+      <div id="create-rows"></div>
+      <p class="form-error" id="create-error" role="alert" hidden></p>
+      <footer class="entry-footer">
+        <button class="btn btn-query" type="button" id="create-add-row"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>添加一行</button>
+        <span class="entry-count"></span>
+        <button class="btn" id="cancel-create" type="button">取消</button>
+        <button class="btn btn-primary" id="save-create" type="submit" disabled>保存新增</button>
+      </footer>
+    </form>
+  </dialog>
   <template id="entry-row-template">
     <div class="entry-grid entry-row" role="group">
       <div class="field product-field">

@@ -80,7 +80,7 @@
 .report-toolbar input { width: 100%; }
 .report-actions { display: flex; gap: 8px; align-self: end; }
 .report-list-heading { padding: 16px; }
-.report-list-heading h2 { display: inline-block; margin-right: 8px !important; }
+.report-list-heading > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
 .report-scroll { overflow: auto; }
 .report-table { width: 100%; border-collapse: collapse; text-align: left; }
 .report-table th, .report-table td { padding: 12px 16px; vertical-align: middle; }
@@ -135,6 +135,9 @@
   .report-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
+  .layout { grid-template-rows: auto 1fr; }
+  .layout > nav { flex-wrap: wrap; }
+  .layout > nav button { padding: 8px 12px; min-height: 40px; }
   #activity-data { padding: 16px; }
   .report-metrics { gap: 8px; margin: 16px 0; }
   .report-metric { padding: 12px; }

@@ -858,30 +858,14 @@
       }
     }
 
-    function submitMapping(event) {
-      event.preventDefault();
-      showError('save-error');
-      const latest = new Map(mappings.map(row => [row.id, row]));
-      const hasConflict = [...editSnapshots.values()].some(row => latest.get(row.id)?.updated !== row.updated);
-      if (hasConflict) {
-        showError('save-error', '该客户的关联已在其他页面更新，请返回列表后重新打开。');
-        return;
-      }
-
-      const entries = entryDrafts();
-      const deletions = new Set(entries.filter(draft => draft.deleted).map(draft => draft.original.id));
-      const drafts = entries.filter(draft => !draft.deleted && (draft.original || draftChanged(draft)));
-      const changed = drafts.filter(draftChanged);
-      if (!changed.length && !deletions.size) return;
-      const existing = mappings.filter(row => row.customer === activeCustomer && !editSnapshots.has(row.id));
-
+    function validateDrafts(changed, drafts, existing) {
       let firstError = null;
       for (const draft of changed) {
         const matches = row => row !== draft && row.sku === draft.sku &&
           (!draft.platform || !row.platform || draft.platform === row.platform);
         let skuError = '';
         if (!draft.sku) skuError = '请输入 SKU 编号。';
-        else if (existing.some(matches)) skuError = '该客户已绑定此 SKU，请刷新详情后查看。';
+        else if (existing.some(matches)) skuError = '该客户的关联中已有此 SKU，请检查编号。';
         const duplicateInForm = !skuError && drafts.some(matches);
         if (duplicateInForm) skuError = '本次录入中有重复的 SKU。';
         draft.fields.sku.toggleAttribute('data-duplicate', duplicateInForm);
@@ -894,21 +878,35 @@
           if (!firstError && message) firstError = control;
         }
       }
-      if (firstError) {
-        firstError.focus();
+      firstError?.focus();
+      return !firstError;
+    }
+
+    function submitMapping(event) {
+      event.preventDefault();
+      showError('save-error');
+      const latest = new Map(mappings.map(row => [row.id, row]));
+      const hasConflict = [...editSnapshots.values()].some(row => latest.get(row.id)?.updated !== row.updated);
+      if (hasConflict) {
+        showError('save-error', '该客户的关联已在其他页面更新，请返回列表后重新打开。');
         return;
       }
 
+      const entries = entryDrafts();
+      const deletions = new Set(entries.filter(draft => draft.deleted).map(draft => draft.original.id));
+      const drafts = entries.filter(draft => !draft.deleted);
+      const changed = drafts.filter(draftChanged);
+      if (!changed.length && !deletions.size) return;
+      const existing = mappings.filter(row => row.customer === activeCustomer && !editSnapshots.has(row.id));
+      if (!validateDrafts(changed, drafts, existing)) return;
+
       const updated = new Date().toISOString();
       const changes = new Map();
-      const added = [];
       for (const { fields, original, deleted, ...draft } of changed) {
-        const row = { ...draft, id: original?.id ?? 'mapping-' + crypto.randomUUID(), updated };
-        if (original) changes.set(row.id, row);
-        else added.push(row);
+        changes.set(original.id, { ...draft, id: original.id, updated });
       }
       const retained = mappings.filter(row => !deletions.has(row.id));
-      const next = [...added, ...retained.map(row => changes.get(row.id) ?? row)];
+      const next = retained.map(row => changes.get(row.id) ?? row);
       if (!saveMappings(next)) {
         showError('save-error', '无法保存到当前浏览器。请检查本地存储设置后重试，已填写的内容会保留。');
         $('save-error').scrollIntoView({ block: 'nearest' });
@@ -917,10 +915,62 @@
       loadCustomerBindings(activeCustomer);
       $('add-row').focus({ preventScroll: true });
       const saved = [];
-      if (added.length) saved.push('新增 ' + added.length + ' 条');
       if (changes.size) saved.push('更新 ' + changes.size + ' 条');
       if (deletions.size) saved.push('删除 ' + deletions.size + ' 条');
       notify('已保存关联，' + saved.join('、') + '。');
+    }
+
+    function createDrafts() {
+      return [...createRows.children].map(row => readEntryDraft(row, activeCustomer)).filter(draftChanged);
+    }
+
+    function updateCreateSaveState() {
+      $('save-create').disabled = createDrafts().length === 0;
+    }
+
+    function addCreateRow() {
+      const row = addEntryRow({}, { container: createRows });
+      updateRowActions(createRows);
+      return row;
+    }
+
+    function openCreateDialog() {
+      createRows.replaceChildren();
+      $('create-customer').textContent = '客户 · ' + activeCustomer;
+      showError('create-error');
+      const row = addCreateRow();
+      updateCreateSaveState();
+      createDialog.showModal();
+      row.querySelector('[data-field="sku"]').focus();
+    }
+
+    function submitCreate(event) {
+      event.preventDefault();
+      showError('create-error');
+      const drafts = createDrafts();
+      if (!drafts.length) return;
+      const existing = customerBindings(activeCustomer);
+      const pendingEdits = entryDrafts().filter(draft => !draft.deleted && draftChanged(draft));
+      if (!validateDrafts(drafts, drafts, [...existing, ...pendingEdits])) return;
+
+      const updated = new Date().toISOString();
+      const added = drafts.map(({ fields, original, deleted, ...draft }) => ({
+        ...draft, id: 'mapping-' + crypto.randomUUID(), updated
+      }));
+      if (!saveMappings([...added, ...mappings])) {
+        showError('create-error', '无法保存到当前浏览器。请检查本地存储设置后重试。');
+        $('create-error').scrollIntoView({ block: 'nearest' });
+        return;
+      }
+
+      for (const record of [...added].reverse()) {
+        editSnapshots.set(record.id, record);
+        entryRows.prepend(addEntryRow(record));
+      }
+      showCustomerSummary(customerBindings(activeCustomer));
+      updateEntryRows();
+      createDialog.close();
+      notify('已新增 ' + added.length + ' 条商品关联。');
     }
 
     $('search-customer').addEventListener('input', renderCustomers);
@@ -931,12 +981,26 @@
       showRoute();
     });
     $('back-to-list').addEventListener('click', backToCustomers);
-    $('add-row').addEventListener('click', () => {
-      addEntryRow({}, true);
-      updateEntryRows();
+    $('add-row').addEventListener('click', openCreateDialog);
+    $('close-create').addEventListener('click', () => createDialog.close());
+    $('cancel-create').addEventListener('click', () => createDialog.close());
+    $('create-add-row').addEventListener('click', () => addCreateRow().querySelector('[data-field="sku"]').focus());
+    createRows.addEventListener('click', event => {
+      const remove = event.target.closest('[data-action="remove"]');
+      if (!remove) return;
+      remove.closest('.entry-row').remove();
+      clearDuplicateErrors(createRows);
+      showError('create-error');
+      updateRowActions(createRows);
+      updateCreateSaveState();
+      $('create-add-row').focus();
     });
+    createForm.addEventListener('input', updateCreateSaveState);
+    createForm.addEventListener('change', updateCreateSaveState);
+    createForm.addEventListener('submit', submitCreate);
     entryRows.addEventListener('click', handleEntryAction);
     mappingForm.addEventListener('input', updateSaveState);
+    mappingForm.addEventListener('change', updateSaveState);
     mappingForm.addEventListener('submit', submitMapping);
     window.addEventListener('popstate', () => {
       if (!returningToCustomers && !canLeaveDetail()) {

@@ -7,6 +7,7 @@
   const dialog = byId('detail');
   const storageKey = 'activity-multi-records-v1';
   const number = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const percent = new Intl.NumberFormat('zh-CN', { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const amount = cents => cents == null ? '—' : number.format(cents / 100);
   const currency = cents => cents == null ? '—' : '¥' + amount(cents);
   const sum = values => values.reduce((total, value) => total + value, 0);
@@ -70,6 +71,8 @@
   ];
   let initialized = false;
   let records = [];
+  let customer = null;
+  let customerKeyword = '';
 
   function element(tag, text, className) {
     const node = document.createElement(tag);
@@ -116,22 +119,34 @@
     return sum(row.postings.map(posting => posting.amount));
   }
 
+  function summarize(rows) {
+    const postings = rows.map(postedAmount).filter(value => value !== null);
+    const requested = rows.length ? sum(rows.map(row => row.requested)) : null;
+    const posted = postings.length ? sum(postings) : null;
+    const sales = totalTransactions(rows.map(row => inPeriods(row, orders)));
+    const refund = totalTransactions(rows.map(row => inPeriods(row, refunds)));
+    const net = sales === null || refund === null ? null : sales - refund;
+    const efficiency = posted !== null && net > 0 ? percent.format(posted / net) : '—';
+    return { requested, posted, sales, refund, efficiency };
+  }
+
   function periodLabel(row) {
     if (!row.postings.length) return '—';
     if (row.postings.length === 1) return range(row.postings[0]);
     return row.postings.length + ' 个上账期间';
   }
 
-  function openDetail(row) {
+  function openDetail(row, totals) {
     byId('detail-title').textContent = row.name;
     byId('detail-reference').textContent = row.id + ' · ' + row.customer;
     const fields = [
       ['活动类型', row.type],
       ['上账状态', states[row.state]],
-      ['申请活动费用', currency(row.requested)],
-      ['实际上账费用', currency(postedAmount(row))],
-      ['上账期间订单销售额', currency(totalTransactions([inPeriods(row, orders)]))],
-      ['上账期间退款额', currency(totalTransactions([inPeriods(row, refunds)]))]
+      ['申请活动费用', currency(totals.requested)],
+      ['实际上账费用', currency(totals.posted)],
+      ['上账期间订单销售额', currency(totals.sales)],
+      ['上账期间退款额', currency(totals.refund)],
+      ['费效比', totals.efficiency]
     ];
     if (row.payment) fields.splice(2, 0, ['申请支付方式', row.payment]);
     byId('detail-fields').replaceChildren(...fields.map(([label, value]) => {
@@ -170,49 +185,84 @@
     dialog.showModal();
   }
 
-  function makeRow(row, sales, refund) {
+  function appendMetrics(tr, totals) {
+    for (const value of [totals.requested, totals.posted, totals.sales, totals.refund]) {
+      tr.append(element('td', amount(value), 'report-number'));
+    }
+    tr.append(element('td', totals.efficiency, 'report-number'));
+  }
+
+  function makeActivityRow(row) {
+    const totals = summarize([row]);
     const tr = document.createElement('tr');
     const activity = element('td', '', 'report-activity');
     const button = element('button', row.name, 'report-link');
     button.type = 'button';
     button.setAttribute('aria-label', '查看详情 ' + row.name + ' ' + row.id);
-    button.addEventListener('click', () => openDetail(row));
+    button.addEventListener('click', () => openDetail(row, totals));
     activity.append(button, element('span', row.id + ' · ' + row.type, 'report-secondary'));
     const status = document.createElement('td');
     const badge = element('span', states[row.state], 'report-state');
     badge.dataset.state = row.state;
     status.append(badge);
-    tr.append(activity, element('td', row.customer, 'report-customer'), status, element('td', periodLabel(row), 'report-period'));
-    for (const value of [row.requested, postedAmount(row), sales, refund]) {
-      tr.append(element('td', amount(value), 'report-number'));
-    }
+    tr.append(activity, status, element('td', periodLabel(row), 'report-period'));
+    appendMetrics(tr, totals);
+    return tr;
+  }
+
+  function makeCustomerRow(name, rows) {
+    const tr = document.createElement('tr');
+    const cell = element('td', '', 'report-customer');
+    const link = element('a', name, 'report-link');
+    link.href = '#activity-data?' + new URLSearchParams({ source: source.value, customer: name });
+    link.setAttribute('aria-label', '查看' + name + '的活动明细');
+    cell.append(link);
+    tr.append(cell, element('td', String(rows.length), 'report-number'));
+    appendMetrics(tr, summarize(rows));
     return tr;
   }
 
   function render() {
     const key = keyword.value.trim().toLocaleLowerCase('zh-CN');
-    const selected = records.filter(row => (!type.value || row.type === type.value) && (!state.value || row.state === state.value) &&
-      [row.id, row.customer, row.name].some(value => value.toLocaleLowerCase('zh-CN').includes(key)));
-    const sales = selected.map(row => inPeriods(row, orders));
-    const returned = selected.map(row => inPeriods(row, refunds));
-    const posted = selected.map(postedAmount).filter(value => value !== null);
-    byId('application-total').textContent = currency(selected.length ? sum(selected.map(row => row.requested)) : null);
-    byId('posting-total').textContent = currency(posted.length ? sum(posted) : null);
-    byId('sales-total').textContent = currency(totalTransactions(sales));
-    byId('refund-total').textContent = currency(totalTransactions(returned));
-    byId('count').textContent = '共 ' + selected.length + ' 张申请单';
+    const isDetail = customer !== null;
+    const scoped = records.filter(row => isDetail ? row.customer === customer : row.customer.toLocaleLowerCase('zh-CN').includes(key));
+    const totals = summarize(scoped);
+    byId('application-total').textContent = currency(totals.requested);
+    byId('posting-total').textContent = currency(totals.posted);
+    byId('sales-total').textContent = currency(totals.sales);
+    byId('refund-total').textContent = currency(totals.refund);
+    byId('efficiency').textContent = totals.efficiency;
+
+    let rows;
+    if (isDetail) {
+      const selected = scoped.filter(row => (!type.value || row.type === type.value) && (!state.value || row.state === state.value) &&
+        [row.id, row.name].some(value => value.toLocaleLowerCase('zh-CN').includes(key)));
+      byId('count').textContent = '显示 ' + selected.length + ' / ' + scoped.length + ' 张申请单';
+      rows = selected.map(makeActivityRow);
+    } else {
+      customerKeyword = keyword.value;
+      const grouped = new Map();
+      for (const row of scoped) {
+        if (!grouped.has(row.customer)) grouped.set(row.customer, []);
+        grouped.get(row.customer).push(row);
+      }
+      byId('count').textContent = '共 ' + grouped.size + ' 位客户';
+      rows = [...grouped].map(([name, activities]) => makeCustomerRow(name, activities));
+    }
     const tbody = byId('rows');
-    tbody.replaceChildren(...selected.map((row, index) => makeRow(row, totalTransactions([sales[index]]), totalTransactions([returned[index]]))));
-    if (selected.length) return;
+    tbody.replaceChildren(...rows);
+    if (rows.length) return;
     const cell = tbody.insertRow().insertCell();
-    cell.colSpan = 8;
+    cell.colSpan = byId('columns').cells.length;
     cell.className = 'report-empty';
     if (!byId('error').hidden) {
       cell.textContent = '本机申请暂时无法显示。';
     } else if (!records.length) {
       cell.textContent = '暂无本机申请记录。可在「活动执行填报」确认申请快照后查看。';
+    } else if (isDetail && !scoped.length) {
+      cell.textContent = '当前数据来源下没有该客户的活动记录。请返回客户汇总重新选择。';
     } else {
-      cell.append(element('p', '没有符合筛选条件的申请单。'));
+      cell.append(element('p', isDetail ? '没有符合筛选条件的申请单。' : '没有符合筛选条件的客户。'));
       const reset = element('button', '清除筛选');
       reset.type = 'button';
       reset.addEventListener('click', () => {
@@ -230,6 +280,9 @@
   }
 
   function refresh() {
+    const params = new URLSearchParams(location.hash.split('?')[1]);
+    const nextCustomer = params.get('customer') || null;
+    const nextSource = params.get('source');
     const error = byId('error');
     error.hidden = true;
     if (!initialized) {
@@ -239,6 +292,15 @@
       } catch {
         source.value = 'local';
       }
+    }
+    if (nextSource === 'sample' || nextSource === 'local') source.value = nextSource;
+    if (customer !== nextCustomer) {
+      keyword.value = nextCustomer === null ? customerKeyword : '';
+      type.value = '';
+      state.value = '';
+      customer = nextCustomer;
+      if (dialog.open) dialog.close();
+      byId('rows').closest('.report-scroll').scrollLeft = 0;
     }
     if (source.value === 'local') {
       byId('source-note').textContent = '本机申请快照 · 上账、订单及退款数据尚未接入';
@@ -253,8 +315,26 @@
       records = sample;
       byId('source-note').textContent = '演示数据 · 金额单位为人民币元';
     }
-    setOptions(type, [...new Set(records.map(row => row.type))].map(label => [label, label]), '全部类型');
-    setOptions(state, Object.entries(states).filter(([value]) => records.some(row => row.state === value)), '全部状态');
+    const isDetail = customer !== null;
+    const activities = isDetail ? records.filter(row => row.customer === customer) : [];
+    setOptions(type, [...new Set(activities.map(row => row.type))].map(label => [label, label]), '全部类型');
+    setOptions(state, Object.entries(states).filter(([value]) => activities.some(row => row.state === value)), '全部状态');
+    byId('breadcrumb').hidden = !isDetail;
+    byId('title').textContent = isDetail ? customer : '客户活动汇总';
+    byId('description').textContent = isDetail ? '汇总上方显示该客户全部活动的累计数据。' : '查看每位客户的累计活动费用与上账期间订单数据。';
+    byId('metrics').setAttribute('aria-label', isDetail ? '客户全部活动汇总' : '客户汇总指标');
+    byId('list-title').textContent = isDetail ? '活动明细' : '客户汇总';
+    byId('search-label').textContent = isDetail ? '活动' : '客户';
+    keyword.placeholder = isDetail ? '输入活动名称或申请单号' : '输入客户名称';
+    for (const label of filters.querySelectorAll('[data-activity-filter]')) label.hidden = !isDetail;
+    const labels = isDetail ? ['活动 / 申请单号', '上账状态', '上账期间'] : ['客户', '活动数'];
+    labels.push('申请费用（元）', '实际上账（元）', '期间销售额（元）', '期间退款额（元）', '费效比');
+    byId('columns').replaceChildren(...labels.map((label, index) => {
+      const firstNumeric = isDetail ? 3 : 1;
+      const heading = element('th', label, index >= firstNumeric ? 'report-number' : '');
+      heading.scope = 'col';
+      return heading;
+    }));
     render();
   }
 
@@ -274,9 +354,11 @@
     resetFilters();
   });
   source.addEventListener('change', () => {
+    customerKeyword = '';
     keyword.value = '';
     type.value = '';
     state.value = '';
+    if (customer !== null) history.replaceState(null, '', '#activity-data');
     refresh();
   });
   window.addEventListener('storage', event => {

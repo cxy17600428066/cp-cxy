@@ -85,6 +85,12 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-width:720px){.homeCols{grid-template-columns:minmax(0,1fr);gap:0}.tasks{gap:10px}.task.card{padding:16px;gap:8px}.taskIcon{height:32px;width:32px}.task .arrow{display:none}.task strong{font-size:20px}.switches button{padding:6px 10px;font-size:13px}.ct .filters input{width:100%}.wallets .tree{padding:0}.wallets .tree:before{display:none}.scopeBar{padding:12px;gap:8px;flex-wrap:wrap}.optional>.omFormGrid{grid-template-columns:1fr}.bill{text-align:left}}
 
 
+
+.entryView .entryHead,.entryView .entryFormula,.entryView .entryFoot{padding:16px 24px}.entryView .entryHead small{margin-top:4px}.entryView .entryHead>div:nth-child(2){text-align:right}.entryView .entryFormula{background:#e4f4ee;color:#14584a;border-radius:10px;margin:0 20px 4px;font-size:15px}.entryFormula strong{font-size:20px}.entryView>h3,.entryView .entryTitle{padding:16px 24px 12px}.entryFoot{border-top:1px solid var(--line)}.entryView .n{font-variant-numeric:tabular-nums}#main .entryView td,#main .entryView th{padding:9px 20px}.entryView .scroll{margin-inline:4px}.entryView .entryFoot{padding-block:8px}
+@media(max-width:720px){.entryView .entryHead,.entryView .entryFormula,.entryView .entryFoot,.entryView .entryTitle,.entryView>h3{padding:12px 16px}.entryView .entryHead>div:nth-child(2){text-align:left}.entryView .entryFormula{margin:0 12px;font-size:14px}.entryView .entryFormula strong{font-size:18px}.entryView .scroll{margin:0}}
+
+.entryFormula .calcGroup{display:flex;gap:6px 20px;align-items:center;flex-wrap:wrap}.calcGroup>span{white-space:nowrap}.calcGroup>span+span{border-left:1px solid #aecfc3;padding-left:20px}@media(max-width:850px){.calcGroup>span+span{padding-left:0;border:0}.entryFormula .calcGroup{flex-direction:column;align-items:start}.calcGroup>span{white-space:normal}}
+
 </style></head>
 <body><a class="skip" href="#main">跳至内容</a><div id="shade"></div><aside id="side" aria-label="主导航"></aside><div id="wrap"><header id="bar"></header><main id="main" tabindex="-1"></main></div><dialog aria-labelledby="mt" id="dialog"></dialog><noscript>请在浏览器启用 JavaScript 后查看业务演示。</noscript>
 <script>
@@ -1480,7 +1486,7 @@ function omFill(m){
  <div id="omGift${i}"></div><div id="omNet${i}"></div>${btn('移除','omRemove','link',i)}</div>`).join('')
  const section=(s,body)=>omSec(s,'<div class="omFormGrid">'+body+'</div>')
  $('kaDrawer').innerHTML=`<form id="kaForm" novalidate>
- <div class="ct"><h2 id="kaTitle">${omEdit.id?'编辑订单草稿':'新增订单'}　${tag(names[b]+' · 经销 / KA','b')}</h2><div class="row">${btn('查看预计入池 ↓','omLocate','link')}${btn('关闭','omExit')}</div></div>
+ <div class="ct"><h2 id="kaTitle">${omEdit.id?'编辑订单草稿':'新增订单'}　${tag(names[b]+' · 经销 / KA','b')}</h2><div class="row">${btn('关闭','omExit')}</div></div>
  <div class="omBody"><div class="omCases"><div class="split"><b>下单场景示例</b><small>选择后载入客户、收货和商品信息</small></div><div>${presets.map(([a,h],i)=>btn(`<b>0${i+1}　${a}</b><small>${h}</small>`,'omPreset','',i)).join('')}</div></div>
  ${section('客户信息填写',
  `<label><span>客户名称 *</span><select name="client">${opt(people().map((_,i)=>groupName(i)),m.client)}</select></label>`+field('system','系统名称','text','readonly placeholder="非系统客户"')+omRadios(0,m.req0)+field('receiver','收货人员 *','text','required maxlength="40"')+field('phone','手机号码 *','tel','required maxlength="11"')+field('region','收货区域 *','text','required maxlength="80"')+field('address','收货地址 *','text','required maxlength="120"','omWide')+field('date','订单创建日 *','date','required')+field('arrival','客户要求到货时间','datetime-local')+
@@ -1489,7 +1495,7 @@ function omFill(m){
  `<label>发货主体<select name="shipper">${opt(['卓希工厂','运营中心'].map(v=>[v,v]),m.shipper)}</select></label>`)}
  <details class="omRequirements" ${m.expanded?'open':''}><summary>收货与随货要求　<small>批次、检测报告、送货单及约仓</small></summary><div class="omFormGrid">${[4,5,6,7,8,12,9,10,11].map(i=>omRadios(i,m['req'+i])).join('')}${note('materials','需携带资料补充')}</div></details>
  <div class="omFormGrid">${note('memo','备注')}</div>
- ${omSec('商品清单',goods+`<div class="row" id="omMore"></div><div class="omOptions">${field('freight','另收运费 / 元','number','min="0" step="0.01" required')}</div><small>商品金额用于预估，运费另计。客户费用在资金池中扣减，不重复抵减订单应付。</small>`)}
+ ${omSec('商品清单',goods+`<div class="row" id="omMore"></div><div class="omOptions">${field('freight','另收运费 / 元','number','min="0" step="0.01" required')}</div><small>商品金额按单价与数量计算，运费另计。</small>`)}
  <section id="omPreview" tabindex="-1"></section></div>
  <div id="omError" role="alert" hidden></div><div class="omBar"><div id="omTotal" aria-live="polite"></div><div class="row">${btn('取消','omExit')}${btn('保存草稿','omSave')}<button type="submit" class="primary">核对并提交</button></div></div></form>`
  omEdit.proof=m.proof||'';omEdit.proofFor=m.proofFor||'';omEdit.preview=null
@@ -1545,10 +1551,9 @@ function omPaint(){
    $('omGift'+i).textContent=d.active[i]?'商品小计':''
    $('omNet'+i).textContent=cash(cents(d['pr'+i])*d['q'+i])
   }
-  const quote=compute(+d.client,base,d.date)
-  omEdit.preview=quote
-  $('omPreview').innerHTML=compactQuote(quote,$('omPreview').querySelector('details')?.open)
-  $('omTotal').innerHTML='商品 <strong>'+cash(base)+'</strong>　应付 '+cash(base+cents(d.freight))+'　预计净入池 '+cash(quote.net)
+  omEdit.preview=base
+  $('omPreview').textContent=''
+  $('omTotal').innerHTML='商品 '+cash(base)+'　运费 '+cash(cents(d.freight))+'　应付 <strong>'+cash(base+cents(d.freight))+'</strong>'
  }catch(e){
   $('omPreview').innerHTML=tip(esc(e.message),'gold');$('omTotal').textContent='等待有效商品信息'
  }
@@ -1566,8 +1571,8 @@ function omSubmit(){
   chk(!d.arrival||d.system||d.proof,'请为经销商指定时间上传到货要求凭证。')
   const file=f.elements.upload.files[0]
   chk(!file||(/\.(png|jpe?g|pdf)$/i.test(file.name)&&file.size>0&&file.size<=2*1024*1024),'凭证须为有效的 PNG、JPG 或 PDF，且不超过 2 MB。')
-  chk(omEdit.preview,'请先核对商品清单和试算结果。')
-  modal('核对订单及营销信息',pairs([['客户',people()[d.client]],['收货信息',d.receiver+' · '+d.region+' '+d.address],['商品流水预估',cash(goods(d))],['另收运费',cash(cents(d.freight))],['预计净入池',cash(omEdit.preview.net)]])+tip('提交后进入待财审。确认商品流水和审核时间后才生成待生效金额。'),()=>{
+  chk(omEdit.preview,'请先核对商品清单与应付金额。')
+  modal('核对订单',pairs([['客户',people()[d.client]],['收货信息',d.receiver+' · '+d.region+' '+d.address],['商品金额',cash(goods(d))],['另收运费',cash(cents(d.freight))],['订单应付',cash(goods(d)+cents(d.freight))]])+tip('提交后进入待财审。'),()=>{
     const o=createOrder(d);aut().omsDrafts=omsDrafts().filter(t=>t.id!==omEdit.id)
     $('kaDrawer').close();page=4;focusId=o.id
     return '订单已提交，可继续财务审核。'
@@ -1584,7 +1589,7 @@ function omAction(action,id){
  if(action==='omDelete')return modal('删除此草稿？',tip('只移除本机草稿 '+esc(id)+'，已提交订单和资金不变。','gold'),()=>{
   aut().omsDrafts=omsDrafts().filter(v=>v.id!==id);return '草稿已删除。'
  },'确认删除')
- if(action==='omLocate'){const e=$('omPreview');if(e.querySelector('details'))e.querySelector('details').open=true;e.focus();e.scrollIntoView({block:'start'});return}
+
  if(action==='omAdd'||action==='omRemove'){
   const add=action==='omAdd',form=$('kaForm')
   if(add&&!form.elements['q'+id].valueAsNumber)form.elements['q'+id].value=1
@@ -1598,7 +1603,7 @@ function omAction(action,id){
   return run(()=>{
    const key=omEdit.id||newid('DRAFT')
    aut().omsDrafts=[{id:key,m:d},...omsDrafts().filter(t=>t.id!==key)]
-   $('kaDrawer').close();page=3;return key+' 已保存为本地草稿，未占用营销额度。'
+   $('kaDrawer').close();page=3;return key+' 已保存为本地草稿。'
   })
  }
  if(action==='omPreset'||action==='omExit'){
@@ -1652,13 +1657,13 @@ function createOrder(d){
  aut().orders.unshift(o);return o
 }
 const left=o=>count(o.d)-sum(o.batches,l=>l.n),received=o=>o.batches.filter(l=>l.proof).length
-const status=o=>o.done?'已生效':!o.t?'待财审':left(o)?o.batches.length?'部分发货':'待发货':'待回执'
+const status=o=>o.done?'已签收':!o.t?'待财审':left(o)?o.batches.length?'部分发货':'待发货':'待回执'
 function audit(o,base,time){
  chk(!o.t&&time.slice(0,10)>=o.d.date,'财审时间不能早于订单创建日。')
  chk(base>0&&base<=10000000000,'请核对商品流水。')
  o.t=compute(o.c,base,time)
  o.t.share.forEach((m,i)=>post(o.t.route[i],o.id,'财审计提',0,m))
- o.events.push([time.replace('T',' '),'财审通过','商品流水 '+cash(base)+' · 净入池 '+cash(o.t.net)])
+ o.events.push([time.replace('T',' '),'财审通过','商品流水 '+cash(base)])
 }
 function ship(o,n){
  chk(o.t&&Number.isInteger(n)&&n>0&&n<=left(o),'发货数量应介于 1 和剩余箱数之间。')
@@ -1740,7 +1745,7 @@ function seed(){
  b=0
 }
 
-const pages=['业务总览','计提与分配','客户费用','订单列表','订单详情','发货与签收','资金池','资金调拨','活动与核销','泛微 OA 记录','资金流水']
+const pages=['业务总览','计提与分配','客户费用','订单列表','订单详情','发货与签收','资金池','资金调拨','活动与核销','泛微 OA 记录','资金流水','入池流水','流水详情']
 const link=(text,op,id='',cl='link')=>btn(text,op,cl,id),primary=(text,op,id)=>link(text,op,id,'primary')
 const badge=s=>tag(s,/驳回|冲减/.test(s)?'r':/审批中|待|部分/.test(s)?'y':/执行/.test(s)?'b':'')
 const pad=s=>'<div class="inset">'+s+'</div>',row=s=>'<div class="row">'+s+'</div>'
@@ -1751,17 +1756,17 @@ const openOA=()=>shownOA().filter(r=>r.st==='审批中')
 const quick=()=>primary('新增订单','omNew'),newAct=()=>primary('申请活动','activity')
 function render(top=true){
  const allowed=city()?[0,3,5,8,9]:[0,1,2,3,5,6,7,8,9,10]
- if(!allowed.includes(page)&&page!==4)page=0
- const current=page===4?(historyViews.at(-1)?.page===5?5:3):page
+ if(!allowed.includes(page)&&page!==4&&(city()||![11,12].includes(page)))page=0
+ const current=page>=11?6:page===4?(historyViews.at(-1)?.page===5?5:3):page
  $('side').innerHTML='<div class="logo"><div class="lg">'+icon(12)+'</div><div><b>脱骨侠</b><small>经销商营销工作台</small></div></div>'+allowed.map(i=>{
   const section={1:'规则管理',3:'订单管理',6:'资金管理',8:'营销与审批'}[i]
   return (section?'<div class="navcat">'+section+'</div>':'')+btn(icon([0,8,3,5,5,1,0,2,4,7,6][i])+pages[i]+(i===9&&openOA().length?'<span>'+openOA().length+'</span>':''),'go','',i).replace('type="button"',current===i?'aria-current="page" type="button"':'type="button"')+(i===3?btn(icon(10)+'新增订单','omNew'):'')
  }).join('')+'<div class="end">'+btn(icon(9)+'重置演示数据','reset')+'<div>本地演示 · 不发送真实审批</div></div>'
- $('bar').innerHTML='<button class="mobile" aria-label="展开菜单" data-a="menu">'+icon(11)+'</button><div class="crumb">销售资金池　/　<b>'+pages[page]+'</b></div><div class="right"><span class="demo">模拟数据</span><select id="sector" aria-label="归属中心">'+opt(centers.map(i=>[i,names[i]+'中心']),b)+'</select><select id="role" aria-label="演示角色">'+opt(roles,role)+'</select></div>'
- const adds=[quick(),primary('修改比例','rule'),'',quick(),returnLink()||go(3,'返回订单列表'),returnLink(),'',primary('新增调拨','move'),newAct(),returnLink(),returnLink()+btn('导出流水','download')]
- $('main').innerHTML='<div class="head split"><div><h1>'+pages[page]+'</h1><p class="desc">'+(page===5&&walletFilter!=null&&walletFilter<2?'三个中心 · '+wname(walletFilter):names[b]+'中心')+'</p></div>'+row((page===0?btn('申请活动','activity'):'')+adds[page])+'</div>'+
+ $('bar').innerHTML='<button class="mobile" aria-label="展开菜单" data-a="menu">'+icon(11)+'</button><div class="crumb">'+(page>=11?'资金池　/　':'销售资金池　/　')+'<b>'+pages[page]+'</b></div><div class="right"><span class="demo">模拟数据</span><select id="sector" aria-label="归属中心">'+opt(centers.map(i=>[i,names[i]+'中心']),b)+'</select><select id="role" aria-label="演示角色">'+opt(roles,role)+'</select></div>'
+ const adds=[quick(),primary('修改比例','rule'),'',quick(),returnLink()||go(3,'返回订单列表'),returnLink(),primary('入池流水','entries'),primary('新增调拨','move'),newAct(),returnLink(),returnLink()+btn('导出流水','download'),returnLink()||go(6,'返回资金池'),returnLink()||link('返回入池流水','entries')]
+ $('main').innerHTML='<div class="head split"><div><h1>'+pages[page]+'</h1><p class="desc">'+(page===11&&walletFilter!=null&&walletFilter<2?'三个中心 · '+wname(walletFilter):names[b]+'中心')+'</p></div>'+row((page===0?btn('申请活动','activity'):'')+adds[page])+'</div>'+
  (msg?'<div class="msg" role="status">'+esc(msg)+link('关闭','dismiss')+'</div>':'')+(saved?'':tip('浏览器未能保存演示数据，关闭页面后可能丢失。','gold'))+
- [home,rules,clients,orders,detail,dispatch,pools,transfers,activities,oaPage,logs][page]()+
+ [home,rules,clients,orders,detail,dispatch,pools,transfers,activities,oaPage,logs,entries,entryDetail][page]()+
  '<small>脱骨侠　/　二期营销工作台　 ·　金额单位为元　 ·　模拟单据仅保存在本机　 ·　<a href="#legacy" target="_blank" rel="noopener">旧版归档</a></small>'
  if($('filter'))$('filter').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));q=d.query.trim();fil=d.sel||'';filterFrom=d.from||'';filterTo=d.to||'';render(false)}
  if(top)window.scrollTo(0,0)
@@ -1798,7 +1803,7 @@ function home(){
  const task=([name,n,i,k])=>btn('<span class="taskIcon">'+icon(i)+'</span><span>'+name+'<strong>'+n+'<small>笔</small></strong></span><span class="arrow">→</span>','task','card task',k)
  return '<h2 class="block">订单与审批</h2><div class="tasks block">'+tasks.map(task).join('')+'</div>'+
  '<div class="homeCols">'+card('活动待办',work.map(([name,n,k])=>btn('<span>'+name+'</span><b>'+n+' 笔　→</b>','task','todo',k)).join(''),go(8,'全部活动'))+
- card('订单入池',btn('<span>待生效净额</span><b>'+cash(sum(wait,o=>o.t.net))+'　→</b>','go','todo',5)+btn('<span>已生效净额</span><b>'+cash(sum(done,o=>o.t.net))+'　→</b>','task','todo','done'),city()?'':go(6,'查看资金池'))+'</div>'
+ (city()?card('订单跟进',btn('待发货　'+wait.filter(o=>left(o)).length+' 笔','task','todo','ship')+btn('已签收　'+done.length+' 笔','task','todo','done')):card('订单入池',btn('<span>待生效净额</span><b>'+cash(sum(wait,o=>o.t.net))+'　→</b>','entries','todo','待生效')+btn('<span>已生效净额</span><b>'+cash(sum(done,o=>o.t.net))+'　→</b>','entries','todo','已生效'),go(6,'查看资金池')))+'</div>'
 }
 function pools(){
  const kids=i=>({2:[3,4,5,6,7],3:[4,5],6:[7]})[i]||[]
@@ -1819,27 +1824,25 @@ function outstanding(i){
  }))
 }
 function dispatch(){
- const filtered=walletFilter!=null
- const list=filtered?outstanding(walletFilter):aut().orders.filter(o=>o.t).map(o=>({o,c:b,amount:o.t.net}))
+ const list=aut().orders.filter(o=>o.t).map(o=>({o,c:b}))
  const checks={'':o=>!o.done,ship:o=>left(o)>0,proof:missing,done:o=>o.done}
- const choices=[['','待处理'],['ship','待发货'],['proof','待传回执'],...filtered?[]:[['done','已完成']]]
+ const choices=[['','待处理'],['ship','待发货'],['proof','待传回执'],['done','已完成']]
  const shown=list.filter(({o,c})=>checks[pane](o)&&(o.id+buyersFor(c,o.c)+o.d.receiver+o.d.phone).includes(q))
- const hint=filtered?'<div class="scopeBar block"><b>'+wname(walletFilter)+'　待生效 '+cash(wallet(walletFilter).p)+'</b>'+go(5,'清除钱包筛选')+'</div>':''
- return hint+'<section class="card block"><div class="ct">'+tabs(choices.map(([k,n])=>[k,n,list.filter(({o})=>checks[k](o)).length]))+filters('订单号、客户、收货人')+'</div>'+
- table('订单 / 客户|归属|发货进度|签收回执|#'+(filtered?'本钱包份额':'净入池')+'|操作',shown.map(({o,c,amount})=>{
+ return '<section class="card block"><div class="ct">'+tabs(choices.map(([k,n])=>[k,n,list.filter(({o})=>checks[k](o)).length]))+filters('订单号、客户、收货人')+'</div>'+
+ table('订单 / 客户|归属|发货进度|签收回执|操作',shown.map(({o,c})=>{
  const ship=left(o)>0,proof=missing(o),args=c+':'+o.id
- return [link(o.id,'dispatchDetail',args)+'<small>'+buyersFor(c,o.c)+'</small>',names[c]+'中心 · '+wname(province(o.c)),(count(o.d)-left(o))+' / '+count(o.d)+' 箱',o.batches.length?received(o)+' / '+o.batches.length+' 批':'未发货',signed(amount),row((ship?link('发货','ship',o.id):'')+(proof?link('上传回执','proof',o.id):'')+(o.done?link('查看详情','dispatchDetail',args):''))]
+ return [link(o.id,'dispatchDetail',args)+'<small>'+buyersFor(c,o.c)+'</small>',names[c]+'中心 · '+wname(province(o.c)),(count(o.d)-left(o))+' / '+count(o.d)+' 箱',o.batches.length?received(o)+' / '+o.batches.length+' 批':'未发货',row((ship?link('发货','ship',o.id):'')+(proof?link('上传回执','proof',o.id):'')+(o.done?link('查看详情','dispatchDetail',args):''))]
  }),q?'没有符合查询条件的订单。':'当前没有'+(choices.find(x=>x[0]===pane)?.[1]||'相关')+'订单。')+'</section>'
 }
 function buyersFor(c,k){return namesFor(c)[k]}
 function orders(){
  const os=aut().orders.filter(o=>(o.id+people()[o.c]+o.d.phone+o.d.receiver).includes(q)&&(!fil||status(o)===fil)&&(!filterFrom||o.d.date>=filterFrom)&&(!filterTo||o.d.date<=filterTo))
- const f=filters('单号、客户、收货人、电话',['待财审','待发货','部分发货','待回执','已生效']).replace('全部类型','全部状态').replace('<button>查询','<label>下单日期<input name="from" type="date" value="'+filterFrom+'"></label><label>至<input name="to" type="date" value="'+filterTo+'"></label><button>查询')
+ const f=filters('单号、客户、收货人、电话',['待财审','待发货','部分发货','待回执','已签收']).replace('全部类型','全部状态').replace('<button>查询','<label>下单日期<input name="from" type="date" value="'+filterFrom+'"></label><label>至<input name="to" type="date" value="'+filterTo+'"></label><button>查询')
  const list=tabs([['','正式订单',aut().orders.length],['draft','草稿',omsDrafts().length]])
  if(pane==='draft')return card('订单草稿',table('草稿编号|客户|操作',omsDrafts().map(x=>[x.id,people()[x.m.client],link('继续编辑','omEdit',x.id)+link('删除','omDelete',x.id)]),'暂无草稿。'),list)
- return f+'<section class="card block"><div class="ct">'+list+'<small>点击订单号查看详情</small></div>'+table('订单号 / 日期|经销商|#商品流水|#净入池|状态|操作',os.map(o=>{
- const t=o.t||compute(o.c,goods(o.d),o.d.date)
- return [link(o.id,'detail',o.id)+'<small>'+o.d.date+'</small>',info(people()[o.c],wname(province(o.c))),money(t.base),money(t.net)+'<small>'+(o.t?o.done?'已生效':'待生效':'预计')+'</small>',badge(status(o)),o.done||(!o.t&&city())?link('查看详情','detail',o.id):nextOrder(o)]
+ return f+'<section class="card block"><div class="ct">'+list+'<small>点击订单号查看详情</small></div>'+table('订单号 / 日期|经销商|#商品金额|#订单应付|状态|操作',os.map(o=>{
+ const base=goods(o.d)
+ return [link(o.id,'detail',o.id)+'<small>'+o.d.date+'</small>',info(people()[o.c],wname(province(o.c))),money(base),money(base+cents(o.d.freight)),badge(status(o)),o.done||(!o.t&&city())?link('查看详情','detail',o.id):nextOrder(o)]
  }),'没有匹配的订单，请调整筛选条件。')+'</section>'
 }
 function activities(){
@@ -1859,34 +1862,56 @@ function clients(){
  return card('经销商费用条款',table('客户|'+fees.join('|')+'|操作',people().map((name,c)=>[info(name,wname(province(c))),...aut().terms[c].map(x=>x.r?'<b>'+pct(x.r)+'</b><small>'+x.a+'<br>至 '+x.z+'</small>':'—',),link('编辑条款','terms',c)])))+
  row(link('客户条款审批记录 →','oaFilter','客户条款'))
 }
-function breakdown(t,preview=false){
- return omPairs([['商品流水',cash(t.base)],['按 '+pct(t.rate)+' 计提',cash(t.gross)],['客户费用扣减',cash(t.deduct)],[preview?'预计净入池':'净入池金额',cash(t.net)]])+
- table('费用类型|有效期|比例|判定|#本单扣减',t.rows.map((x,i)=>[fees[i],x.r?x.a+' 至 '+x.z:'—',pct(x.r),tag(x.status,x.status==='有效'?'':'g'),money(x.m)]))+
- (city()?'':table('归属钱包|分配比例|#'+(preview?'预估份额':'本单份额'),t.share.map((m,i)=>[wname(t.route[i]),pct(t.weights[i]),signed(m)])))+
- tip((preview?'按所选日期预估，财审时重新计算。':'沿用财审时的 V'+t.version+' 规则及客户条款。')+(t.net<0?'扣减超过计提，整单签收后冲减原钱包。':'整单回执齐全后一次生效。'),t.net<0?'gold':'')
+
+// 每张已财审的订单对应一笔入池流水。五个钱包的记账分录共用该流水。
+const flowNo=o=>'RK-'+o.id.slice(3)
+const flowState=o=>o.done?'已生效':'待生效'
+function entries(){
+ const list=walletFilter==null?aut().orders.filter(o=>o.t).map(o=>({o,c:b})):outstanding(walletFilter)
+ const sequence=new Map()
+ S.logs.forEach((l,i)=>{if(l.op==='财审计提'&&!sequence.has(l.id))sequence.set(l.id,i)})
+ const shown=list.filter(({o,c})=>(!fil||flowState(o)===fil)&&(flowNo(o)+o.id+buyersFor(c,o.c)+names[c]).toLowerCase().includes(q.toLowerCase())).sort((x,y)=>sequence.get(x.o.id)-sequence.get(y.o.id))
+ const walletView=walletFilter!=null
+ const heading=walletView?wname(walletFilter)+' · 待生效 '+cash(wallet(walletFilter).p):'入池流水'
+ return filters('流水号、订单号或客户',walletView?[]:['待生效','已生效']).replace('全部类型','全部状态')+
+ card(heading+'　'+tag(shown.length+' 笔','b'),table('流水号 / 财审时间|经销商 / 来源订单|#商品流水|#净入池'+(walletView?'|#本钱包份额':'')+'|状态|操作',shown.map(({o,c,amount})=>{
+  const id=c+':'+o.id
+  return [link(flowNo(o),'entry',id)+'<small>'+o.t.time.replace('T',' ')+'</small>',info(buyersFor(c,o.c),names[c]+'中心 · '+o.id),money(o.t.base),'<b class="'+(o.t.net<0?'warn':'positive')+'">'+signed(o.t.net)+'</b>',...(walletView?[signed(amount)]:[]),badge(flowState(o)),link('流水详情','entry',id)]
+ }),'暂无符合条件的流水。订单财审通过后会自动生成入池流水。'),walletView?link('查看本中心全部','entries'):'')
 }
+function entryDetail(){
+ const o=find(aut().orders,focusId),t=o.t
+ const time=o.events.find(r=>r[1]==='整单生效')?.[0]
+ const state=o.done?'回执齐全，五个钱包已同步记账。':(o.batches.length?'已收 '+received(o)+' / '+o.batches.length+' 批回执。':'尚未发货。')+'整单回执齐全后一次生效。'
+ const head='<div class="split entryHead"><div><h2>'+flowNo(o)+'　'+badge(flowState(o))+'</h2><small>'+people()[o.c]+'　·　来源订单 '+o.id+'</small></div><div><small>财审通过　'+t.time.replace('T',' ')+'　·　规则 V'+t.version+'</small>'+(time?'<small>生效时间　'+esc(time)+'</small>':'')+'</div></div>'
+ const formula='<div class="split entryFormula"><span>商品流水 '+cash(t.base)+' × '+pct(t.rate)+'　｜　计提 '+cash(t.gross)+'　−　扣减 '+cash(t.deduct)+'</span><strong class="'+(t.net<0?'warn':'')+'">净入池 '+cash(t.net)+'</strong></div>'
+ const deductions=table('费用类型|有效期|#比例|财审时判定|#本单扣减',t.rows.map((x,i)=>[fees[i],x.r?x.a+' 至 '+x.z:'—',pct(x.r),tag(x.status,x.status==='有效'?'':'g'),money(x.m)]))
+ const split=table('归属钱包|#分配比例|#'+(o.done?'已生效金额':'待生效金额'),t.share.map((m,i)=>[wname(t.route[i]),pct(t.weights[i]),'<b class="'+(m<0?'warn':'')+'">'+signed(m)+'</b>']))
+ return '<section class="card block entryView">'+head+formula+
+ '<h3>客户费用扣减</h3>'+deductions+
+ '<div class="split entryTitle"><h3>钱包分配</h3><small>'+state+'</small></div>'+split+
+ '<div class="split entryFoot"><small>'+(t.net<0?'扣减超过计提，按原分配比例冲减。':'按财审时有效的客户条款计算。')+'</small>'+link('查看钱包记账记录 →','trace',o.id)+'</div></section>'
+}
+
 function nextOrder(o){
  if(!o.t)return city()?tag('等待财审','g'):link('财务审核','audit',o.id)
- return (left(o)?link('发货','ship',o.id):'')+(o.batches.some(k=>!k.proof)?link('上传回执','proof',o.id):'')+(o.done&&!city()?link('查看流水','trace',o.id):'')
+ return (left(o)?link('发货','ship',o.id):'')+(o.batches.some(k=>!k.proof)?link('上传回执','proof',o.id):'')
 }
 function detail(){
- const o=find(aut().orders,focusId),d=o.d,t=o.t||compute(o.c,goods(d),d.date)
- const stages=['订单提交','财务审核','全部发货','回执齐全','钱包生效'],done=[true,!!o.t,!left(o),o.done,o.done]
+ const o=find(aut().orders,focusId),d=o.d
+ const stages=['订单提交','财务审核','全部发货','回执齐全'],done=[true,!!o.t,!left(o),o.done]
  const header=card(o.id+'　'+badge(status(o)),pad('<div class="progress">'+stages.map((n,i)=>'<span class="'+(done[i]?'yes':'')+'">'+(done[i]?'✓ ':i+1+'　')+n+'</span>').join('')+'</div>'+
- omPairs([['经销商',people()[o.c]],['订单归属',wname(region(o.c))+' / '+wname(province(o.c))],['商品流水',cash(t.base)],[o.t?'净入池':'预计净入池',cash(t.net)]])),
+ omPairs([['经销商',people()[o.c]],['订单归属',wname(region(o.c))+' / '+wname(province(o.c))],['商品金额',cash(goods(d))],['订单应付',cash(goods(d)+cents(d.freight))]])),
  row(nextOrder(o)+(o.done&&!city()?primary('申请活动','activity','c'+o.c):'')))
  const sections=[
   ['','订单资料',()=>omPairs([['创建日期',d.date],['收货人',d.receiver+' '+d.phone],['收货地址',d.region+' '+d.address],['到货要求',d.arrival||'工厂默认'],['发货主体',d.shipper],['随货要求',omLabels.filter((_,i)=>d['req'+i]==='是').join('、')],['到货凭证',d.proof],['备注',[d.special,d.memo,d.materials].filter(Boolean).join(' · ')]])+
   table('商品|#单价|#数量 / 箱|#商品小计',PRODUCTS.flatMap((n,i)=>+d['q'+i]?[[n,money(cents(d['pr'+i])),d['q'+i],money(cents(d['pr'+i])*d['q'+i])]]:[]))+
   '<div class="bill">另收运费 '+cash(cents(d.freight))+'　　<b>订单应付 '+cash(goods(d)+cents(d.freight))+'</b></div>'],
-  ['fees','计提与扣减',()=>'<p class="block">'+(o.t?'财审时间　'+t.time.replace('T',' '):'当前为预估金额')+'</p>'+breakdown(t,!o.t)],
-  ['delivery','发货与回执',()=>table('发货批次|箱数|回执|状态',o.batches.map(k=>[k.id,k.n,esc(k.proof||'—'),k.proof?tag('已签收'):tag('待上传','y')]),'暂无发货记录。')+tip('剩余 '+left(o)+' 箱未发货，已收回执 '+received(o)+' / '+o.batches.length+' 批。'+(o.done?'本单已生效。':'全部发货并收齐回执后一次生效。'))],
-  ['events','操作记录',()=>table('时间|业务动作|说明',o.events.slice().reverse().map(r=>r.map(esc)))]
+
+  ['delivery','发货与回执',()=>table('发货批次|箱数|回执|状态',o.batches.map(k=>[k.id,k.n,esc(k.proof||'—'),k.proof?tag('已签收'):tag('待上传','y')]),'暂无发货记录。')+tip('剩余 '+left(o)+' 箱未发货，已收回执 '+received(o)+' / '+o.batches.length+' 批。'+(o.done?'本单已签收。':'请按发货批次上传签收回执。'))],
+  ['events','操作记录',()=>table('时间|业务动作|说明',o.events.filter(r=>r[1]!=='整单生效').reverse().map(r=>r[1]==='财审通过'?[esc(r[0]),r[1],'商品流水 '+cash(o.t.base)]:r.map(esc)))]
  ]
  return header+'<section class="card block"><div class="ct">'+tabs(sections.map(([k,n])=>[k,n]))+'</div>'+pad((sections.find(([k])=>k===pane)||sections[0])[2]())+'</section>'
-}
-function compactQuote(t,open){
- return '<div class="miniQuote"><div class="split"><span>计提 '+cash(t.gross)+'　−　扣减 '+cash(t.deduct)+'</span><strong>预计净入池 '+cash(t.net)+'</strong></div><details '+(open?'open':'')+'><summary>查看客户费用和分配明细</summary>'+breakdown(t,true)+'</details></div>'
 }
 function simplifyOrderForm(f){
  const body=f.querySelector('.omBody'),cases=body.querySelector('.omCases'),grid=body.querySelector('.omFormGrid')
@@ -1933,12 +1958,12 @@ function oaTable(list,short=false){
 }
 function oaPage(){return filters('OA 单号、事项、业务单号',['审批中','已通过','已驳回'])+card('审批结果同步',oaTable(shownOA().filter(r=>(r.id+r.target+r.kind).includes(q)&&(!fil||r.st===fil)))+pad(tip('业务系统只记录审批信息。这里模拟泛微 OA 返回最终结果，不会发送真实申请。')))}
 function ledgerRows(){
- return S.logs.filter(l=>branch().includes(l.key)&&(!scope||scope===l.id||scope==='w'+l.key)&&(!fil||l.op===fil)&&(l.id+l.op+l.name+l.note).includes(q))
+ return S.logs.filter(l=>branch().includes(l.key)&&(!scope||scope===l.id||scope==='w'+l.key)&&(!fil||l.op===fil)&&(l.id+(l.id.startsWith('SO-')?flowNo(l):'')+l.op+l.name+l.note).includes(q))
 }
 function logs(){
  const rows=ledgerRows(),back=historyViews.length?'':go(6,'查看钱包 →')
  return (scope?row(tag(scope.startsWith('w')?wname(branch().indexOf(+scope.slice(1))):scope,'b')+go(10,'清除关联筛选')):'')+
- filters('单号、组织、事项',[...new Set(S.logs.map(l=>l.op))])+card('资金流水　'+tag(rows.length+' 条','b'),table('关联单号 / 时间|组织钱包|事项|#可用变动前|#可用变化|#可用变动后|#待生效变化|#占用变化|#核销变化|操作人',rows.map(l=>[(l.b===b&&l.id.startsWith('SO-')?link(l.id,'detail',l.id)+'<small>'+l.time+'</small>':info(l.id,l.time)),l.name,l.op,money(l.before),signed(l.d),money(l.after),signed(l.p),signed(l.h),signed(l.u),l.by])),back)
+ filters('单号、组织、事项',[...new Set(S.logs.map(l=>l.op))])+card('资金流水　'+tag(rows.length+' 条','b'),table('关联单号 / 时间|组织钱包|事项|#可用变动前|#可用变化|#可用变动后|#待生效变化|#占用变化|#核销变化|操作人',rows.map(l=>[(l.id.startsWith('SO-')?link('流水详情','entry',l.b+':'+l.id)+'<small>'+flowNo(l)+' · '+l.id+'<br>'+l.time+'</small>':info(l.id,l.time)),l.name,l.op,money(l.before),signed(l.d),money(l.after),signed(l.p),signed(l.h),signed(l.u),l.by])),back)
 }
 function run(fn){
  const undo=JSON.stringify(S),old=[page,b,focusId],prev=snapshot()
@@ -2011,14 +2036,20 @@ function transferForm(start,a){
 const uploader=(label,name)=>'<label>'+label+'<input name="file" type="file" accept=".png,.jpg,.jpeg,.pdf,.xlsx"></label><small>本地演示仅记录文件名，也可直接使用下方示例凭证。</small>'+input('演示凭证名称','proof',name)
 const proofName=(d,f)=>f.elements.file.files[0]?.name||d.proof.trim()
 function handle(action,id=''){
- const a=find(aut().acts,id),[oid,idx]=id.split('|'),orderCenter=page===5&&walletFilter!=null?centers.find(k=>find(S.sections[k].orders,oid))??b:b,o=find(S.sections[orderCenter].orders,oid)
+ const a=find(aut().acts,id),[oid,idx]=id.split('|'),orderCenter=b,o=find(S.sections[orderCenter].orders,oid)
  if(action==='go')return nav(id)
  if(action==='menu')return menu(true)
  if(action==='cancel')return $('dialog').close()
  if(action==='dismiss'){msg='';return render(false)}
  if(action==='clear'){q=fil=filterFrom=filterTo='';render(false);return}
  if(action==='back')return back()
- if(action==='pending')return nav(5,'',{wallet:+id,keep:true})
+ if(action==='pending')return nav(11,'',{wallet:+id,keep:true})
+ if(action==='entries')return nav(11,'',{keep:page!==11,status:id})
+ if(action==='entry'){
+  const [center,orderId]=id.split(':')
+  if(!city()&&find(S.sections[center].orders,orderId)?.t)return nav(12,orderId,{center:+center,keep:true})
+  return
+ }
  if(action==='pane'){
   pane=id;render(false)
   document.querySelector('.switches [aria-pressed=true]')?.focus({preventScroll:true})
@@ -2043,14 +2074,12 @@ function handle(action,id=''){
   return modal(wname(+id)+' · 下级汇总',pairs([...ids.map(i=>[wname(i),cash(wallet(i).a)]),['下级可用合计',cash(sum(ids,i=>wallet(i).a))]])+tip('下级合计仅供查看，不能调出。'))
  }
  if(action==='audit'){
-  modal('财务审核 · '+id,info(people()[o.c],wname(region(o.c))+' / '+wname(province(o.c)))+two(num('财审商品流水（元）','base',goods(o.d)/100),input('财务审核通过时间','time',(o.d.date>DAY?o.d.date:DAY)+'T12:00','datetime-local'))+'<div id="quote"></div>',d=>{
-   audit(o,cents(d.base),d.time);page=4;focusId=id;return '财审通过，'+cash(o.t.net)+' 待生效。可继续分批发货。'
+  modal('财务审核 · '+id,info(people()[o.c],wname(region(o.c))+' / '+wname(province(o.c)))+two(num('财审商品流水（元）','base',goods(o.d)/100),input('财务审核通过时间','time',(o.d.date>DAY?o.d.date:DAY)+'T12:00','datetime-local')),d=>{
+   audit(o,cents(d.base),d.time);page=4;focusId=id;return '财审通过，可继续分批发货。'
   },'确认审核通过')
-  $('dialog').classList.add('omDetail')
-  const f=$('frm'),update=()=>{$('quote').innerHTML=f.elements.base.validity.valid&&f.elements.time.value?compactQuote(compute(o.c,cents(f.elements.base.value),f.elements.time.value),$('quote').querySelector('details')?.open):tip('请填写财审商品流水与时间。','gold')}
-  f.oninput=update;return update()
+  return
  }
- if(action==='ship')return modal('发货 · '+id,pairs([['客户',buyersFor(orderCenter,o.c)],['剩余箱数',left(o)],['本次批次',o.batches.length+1]])+input('发货数量（箱）','n',left(o),'number').replace('min="0.01"','min="1"').replace('step="0.01"','step="1"')+tip('填写少于剩余箱数的数量可分批发货。全部发完且各批回执齐全才入账。'),d=>{
+ if(action==='ship')return modal('发货 · '+id,pairs([['客户',buyersFor(orderCenter,o.c)],['剩余箱数',left(o)],['本次批次',o.batches.length+1]])+input('发货数量（箱）','n',left(o),'number').replace('min="0.01"','min="1"').replace('step="0.01"','step="1"')+tip('填写少于剩余箱数的数量可分批发货。请为每批发货分别上传回执。'),d=>{
    ship(o,+d.n);if(page!==5){page=4;focusId=id;pane='delivery'}return '已登记发货。可继续发货或上传本批回执。'
  },'确认发货')
  if(action==='proof'){
@@ -2059,7 +2088,7 @@ function handle(action,id=''){
    const name=proofName(d,f);chk(name,'请选择文件或填写模拟凭证。')
    const previous=b;try{b=orderCenter;receipt(o,+d.batch,name)}finally{b=previous}
    if(page!==5){focusId=oid;page=4;pane='delivery'}
-   return o.done?'整单回执齐全，五个钱包合计生效 '+cash(o.t.net)+'。':'已登记签收，整单尚未完成，可用额不变。'
+   return o.done?'回执齐全，整单已签收。':'已登记本批回执，整单尚未完成。'
   },'确认上传')
  }
  if(action==='move')return transferForm(id===''?3:+id)
@@ -2088,7 +2117,7 @@ function handle(action,id=''){
 }
 try{S=JSON.parse(localStorage.getItem(key));if(!S)seed()}catch{seed()}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(el&&el.dataset.a!=='omDiscard')handle(el.dataset.a,el.dataset.id||'')})
-document.addEventListener('change',e=>{if(e.target.id==='sector'){b=+e.target.value;nav(page===4?3:page)}if(e.target.id==='role'){role=+e.target.value;nav(0)}})
+document.addEventListener('change',e=>{if(e.target.id==='sector'){b=+e.target.value;nav(page===4?3:page>=11?11:page)}if(e.target.id==='role'){role=+e.target.value;nav(0)}})
 $('shade').onclick=()=>menu(false)
 document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)})
 render()

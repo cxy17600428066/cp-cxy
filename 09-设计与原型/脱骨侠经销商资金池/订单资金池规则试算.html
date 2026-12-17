@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>脱骨侠 · 订单资金池规则试算</title>
+<style>
+:root{--ink:#173934;--brand:#006958;--dim:#506a64;--line:#dbe6e1;--bg:#f3f6f4;--soft:#e7f4ee;--rust:#a13919}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);font:14px/1.6 "Microsoft YaHei",sans-serif;background:var(--bg);font-variant-numeric:tabular-nums}header{background:#103b34;color:white}header>div,main{max-width:1336px;margin:auto;padding:16px 32px}header b{color:#ffc679;font-size:19px;margin-right:16px}header span{color:#d2e6df;font-size:13px}main{padding-block:24px 56px}
+.row,.between,.tabs{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.between{justify-content:space-between}h1,h2,h3,p{margin:0}h1{font-size:26px}h2{font-size:17px}h3{font-size:15px}p,small,.muted,summary{color:var(--dim);font-size:13px}button,select,input{font:inherit;color:inherit;border:1px solid #becfc8;border-radius:8px;min-height:40px;background:white;max-width:100%;padding:8px 12px;min-width:0}select,input{width:100%}button,select,summary{cursor:pointer}button{font-weight:600}button:hover:enabled{background:var(--soft)}.primary{background:var(--brand);border-color:var(--brand);color:white}.primary:hover:enabled{background:#004e41}.tabs button{border-color:transparent;background:transparent}.tabs button[aria-pressed=true]{border-color:#97c7b7;color:#065c4d;background:#e3f3ed}button:disabled{color:#60756d;background:#eef3f0;cursor:default;border-color:#dfeae4}:focus-visible{outline:3px solid #d78526;outline-offset:2px}label{display:grid;gap:4px;min-width:0;font-size:13px;color:#415e57}input,select{font-size:14px;color:var(--ink)}.panel,.metrics{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}.panel+.panel,.top{margin-top:16px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);padding:0;overflow:hidden;margin:20px 0 16px}.metrics>div{padding:16px 24px;border-right:1px solid var(--line)}.metrics>div:last-child{background:#0b594d;color:white;border:0}.metrics>div:last-child small{color:#def5ed}.metrics strong{display:block;font-size:26px;overflow-wrap:anywhere}.layout{display:grid;grid-template-columns:1fr 1.28fr;gap:16px;align-items:start}.layout>div{min-width:0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}.mark{color:#07594c;background:var(--soft);border-radius:16px;padding:4px 12px;font-size:13px}.rule{border-top:1px solid var(--line);padding-top:16px;margin-top:16px}.hint{background:#eff6f3;padding:12px 16px;border-radius:8px;color:#365950;font-size:13px}.neg,#err,#terr{color:var(--rust)}#err:not(:empty),#terr:not(:empty){background:#fff2e8;padding:12px;border-radius:8px;margin-top:12px}
+table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{padding:10px 8px;font-size:13px;text-align:right;border-bottom:1px solid var(--line)}th{background:#f5f8f6;font-weight:500;color:var(--dim)}td:first-child,th:first-child{text-align:left}td input{width:76px;text-align:right;min-height:36px;padding:6px}tfoot td{font-weight:bold;background:#f0f7f3}td b{font-size:14px}.scroll{overflow:auto;margin-top:12px}summary{padding:10px 0;font-weight:bold;color:#106052}.terms{display:grid;grid-template-columns:minmax(92px,1fr) 1fr 1fr;gap:8px;align-items:center;padding:6px 0}.terms input{font-size:13px;padding:6px}.actions{padding:16px 0 0;display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}.actions .primary{flex:1}.bar{display:flex;gap:3px;margin:16px 0 0;height:8px;overflow:hidden;border-radius:8px}.bar i{display:block}.dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}.summary{display:grid;gap:12px;grid-template-columns:repeat(2,1fr)}.summary>div{border:1px solid var(--line);border-radius:12px;padding:12px}.summary strong{display:block;font-size:20px}.summary small{display:block}.linked{color:var(--brand);font-weight:bold}#log{max-height:370px}#proof{margin-top:12px}#progress{font-weight:500}#transfer{display:grid;grid-template-columns:1fr 1fr .7fr;gap:12px;margin:12px 0}.asset{padding:8px 12px;background:var(--soft);border-radius:8px;margin-top:8px}fieldset{border:0;margin:0;padding:0;min-width:0}fieldset[disabled] input,fieldset[disabled] select,input:disabled{background:#f5f7f5;color:#536660;opacity:1}dialog{padding:24px;border:none;border-radius:16px;width:min(450px,92vw);color:inherit}dialog::backdrop{background:#12282073}footer{margin-top:16px;font-size:13px;color:var(--dim)}[hidden]{display:none!important}
+@media(max-width:1110px){.layout{grid-template-columns:1fr}main{max-width:880px}.metrics>div{padding:12px 16px}}
+@media(max-width:650px){header>div,main{padding:12px}.metrics{grid-template-columns:1fr 1fr;gap:0}.metrics strong{font-size:21px}.metrics>div{padding:12px}.metrics>div:nth-child(-n+2){border-bottom:1px solid var(--line)}.panel{padding:14px}.grid{gap:10px}.tabs button{padding:6px 8px;font-size:13px}.terms{grid-template-columns:1fr 1fr}.terms>b{grid-column:span 2}#transfer{grid-template-columns:1fr 1fr}#transfer label:last-child{grid-column:span 2}.summary{grid-template-columns:1fr}h1{font-size:21px}td,th{padding:8px 5px;font-size:12px}td input{width:61px}.actions{justify-content:stretch}.actions button{flex:auto}header span{font-size:12px}.wide{grid-column:span 2}.summary strong{font-size:18px}}
+</style></head><body>
+<header><div class="between"><div><b>脱骨侠</b>线下经销商 · 销售资金池</div><span>规则评审　/　模拟数据</span></div></header>
+<main>
+<div class="between"><div><h1>订单资金池试算</h1><p>先扣客户费用，再分到五个钱包。整单签收回执齐全后，正负金额一次生效。</p></div><button id="reset">重新试算</button></div>
+<div class="metrics" id="metrics" aria-live="polite"></div>
+<div class="layout">
+<div><section class="panel"><fieldset id="form"><div class="between"><h2>01　订单和客户约定</h2><span class="mark">示例单 TX-001</span></div>
+<div class="tabs top" id="sets"><button data-set="0">仅返利</button><button data-set="1">四项同时扣减</button><button data-set="2">扣减超过计提</button></div>
+<div class="grid top">
+<label>归属中心<select id="center"><option>休食</option><option>餐饮</option><option>大客</option></select></label><label>示例客户<select id="client"></select></label>
+<label>财审商品流水（元）<input type="number" id="base" min="0.01" step="0.01" max="100000000" value="100" required></label>
+<label>计提比例（%）<input type="number" id="rate" min="0" step=".01" max="100" value="5" required></label>
+<label class="wide">财务审核通过时间<input type="datetime-local" id="day" required value="2026-12-17T10:00"></label>
+<label class="wide">本单签收回执<select id="pieces"><option value="2">分两批，需 2 份</option><option value="1">整单，需 1 份</option><option value="3">分三批，需 3 份</option></select></label>
+</div>
+<p class="top" id="path"></p>
+<div class="rule between"><h3>客户费用扣减</h3><small>各项均按原流水独立计算</small></div><p>按财审通过时间判断有效期，含起止日。切换客户会载入示例条款。</p>
+<div class="scroll"><table><thead><tr><th>费用项目</th><th>比例 %</th><th>有效期判断</th><th>扣减额</th></tr></thead><tbody id="cuts"></tbody></table></div>
+<details><summary>设置四项费用的起止日期</summary><div id="terms"></div><small>包含起止日。比例填 0 表示本单不扣该项。</small></details></fieldset>
+<div id="err" role="alert"></div><div class="hint" id="formula"></div></section>
+<section class="panel"><div class="between"><h2>02　财审与签收回执</h2><span id="status" class="mark"></span></div><div aria-live="polite" id="proof"></div>
+<div class="actions"><button class="primary" id="audit">模拟财务审核通过</button><button class="primary" id="upload" hidden>上传签收回执（模拟）</button></div></section></div>
+<div><section class="panel"><div class="between"><h2>03　五个钱包怎么分</h2><span class="mark" id="total"></span></div>
+<div class="bar" aria-hidden="true" id="bar"></div>
+<div class="scroll" tabindex="0"><table><thead><tr><th>归属钱包</th><th>分配 %</th><th>本单份额</th><th>待生效</th><th>当前可用</th></tr></thead><tbody id="wallets"></tbody><tfoot id="sum"></tfoot></table></div>
+<p class="top">分配比例和期初余额为演示值。合计仅包含上表五个钱包，不叠加下级汇总。</p></section>
+<section class="panel"><div class="between"><h2>04　本级与下级分别看</h2><span class="mark">汇总只读</span></div><div class="summary top" id="summary"></div>
+<details><summary>查看下属钱包明细与汇总算法</summary><div id="children"></div></details>
+<div class="rule"><h3>钱包调拨</h3>
+<div id="transfer"><label>调出钱包<select id="source"></select></label><label>调入钱包<select id="dest"></select></label><label>调拨金额（元）<input id="amt" type="number" min="0.01" step=".01" value="200" required></label></div>
+<p id="budget"></p><div id="terr" role="alert"></div>
+<div class="actions"><button id="send" class="primary">直接调拨</button><button id="deny" hidden>模拟驳回</button></div></div></section></div></div>
+<section class="panel top"><div class="between"><h2>资金流水</h2><small>按操作倒序排列 · 单位为元</small></div><div class="scroll" id="log" tabindex="0"></div></section>
+<footer>独立试算页。所有操作仅在当前页面模拟，不调用财务、泛微 OA 或回执系统。重新试算或刷新页面会清空本次记录。</footer>
+</main><dialog id="confirm"><h2>重新试算这笔订单？</h2><p class="top">将清空本次模拟的回执、调拨和流水，恢复示例余额。</p><div class="actions"><button id="back">取消</button><button id="again" class="primary">确认重置</button></div></dialog><script>
+
+
+'use strict'
+const $=id=>document.getElementById(id),fmt=n=>(n/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2}),show=n=>n==null?'—':`<span class="${n<0?'neg':''}">${fmt(n)}</span>`
+const sum=ns=>ns.reduce((a,b)=>a+b,0),val=id=>Math.round(100*Number($(id).value)),valid=id=>$(id).value!==''&&$(id).validity.valid,write=(id,t)=>$(id).innerHTML=t
+const names=['返利','搭赠','前后台差额扣减','价格抵扣'],colors=['#1b4641','#387c75','#4584ac','#e3a345','#169c71'],rates=[[1,0,0,0],[1,.5,.3,.2],[1,2,2,1]]
+const buyers=[['江苏悦食商贸','金陵休食专营'],['南京餐饮供应链','苏南食材配送'],['汇采连锁商贸','华东优选商超']]
+let money,step,docs,log,selected,order,transfer,pending,labels
+const field=(id,label,n)=>`<input aria-label="${label}比例（%）" id="${id}" type="number" required min="0" max="100" step="0.01" value="${n}">`
+const date=(id,label,v)=>`<label>${label}<input aria-label="${names[Number(id.slice(1))]+label}" required type="date" id="${id}" value="${v}"></label>`
+function init(){
+ money=[1000000,500000,200000,80000,10000,35000,60000,40000];docs=step=0;log=[];pending=null;transfer=0;order=null
+ $('form').disabled=false;$('source').disabled=$('dest').disabled=$('amt').disabled=false
+ $('center').selectedIndex=0;$('base').value=100;$('day').value='2026-12-17T10:00';$('rate').value=5;$('pieces').value='2';$('amt').value=200
+ write('cuts',names.map((n,i)=>`<tr><td>${n}</td><td>${field('r'+i,n,0)}</td><td id="valid${i}"></td><td id="cut${i}"></td></tr>`).join(''))
+ write('terms',names.map((n,i)=>`<div class="terms"><b>${n}</b>${date('a'+i,'开始日','2026-12-01')}${date('b'+i,'结束日','2026-12-31')}</div>`).join(''))
+ write('wallets',[10,10,20,20,40].map((n,i)=>`<tr><td id="label${i}"></td><td>${field('w'+i,['公司','市场部','中心','大区','省区'][i],n)}</td><td id="share${i}"></td><td id="wait${i}"></td><td id="available${i}"></td></tr>`).join(''))
+ $('terr').textContent='';$('form').querySelector('details').open=false
+ centerChanged();preset(0)
+}
+function centerChanged(){
+ const name=$('center').value
+ labels=['公司池（老板）','市场部',name+'中心','华东大区','江苏省区','浙江省区','华南大区','广东省区']
+ write('client',buyers[$('center').selectedIndex].map(c=>`<option>${c}</option>`).join(''))
+ write('source',[3,2,1,0].map(i=>`<option value="${i}">${labels[i]}</option>`).join(''))
+ updateTargets()
+ labels.slice(0,5).forEach((n,i)=>write('label'+i,`<i class="dot" style="background:${colors[i]}"></i>${n}`))
+ $('path').textContent='本单归属　'+labels.slice(2,5).join('  /  ')
+}
+function updateTargets(){
+ const i=+$('source').value, targets=i===1?[4,5,3,2,6,7]:i===3?[4,5]:[4,5,7]
+ write('dest',targets.map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join(''))
+}
+function preset(k){
+ selected=k;rates[k].forEach((r,i)=>{$('r'+i).value=r;$('a'+i).value='2026-12-01';$('b'+i).value='2026-12-31'})
+ draw()
+}
+function split(net,w){
+ const absolute=Math.abs(net),cols=w.map(x=>Math.floor(absolute*x/10000)),left=absolute-sum(cols)
+ const rank=w.map((v,i)=>[i,absolute*v%10000]).sort((a,b)=>b[1]-a[1]||a[0]-b[0])
+ for(let i=0;i<left;i++)cols[rank[i][0]]++
+ return cols.map(v=>net<0&&v?-v:v)
+}
+function calc(){
+ let issue=''
+ const base=val('base'),time=$('day').value,day=time.split('T')[0],w=Array.from({length:5},(_,i)=>val('w'+i))
+ if(!valid('base')||!valid('rate')||!valid('day'))issue='请填写有效财审日期、正数流水和 0 至 100 的计提比例。'
+ const fee=r=>Math.floor((base*r+5000)/10000),gross=fee(val('rate'))
+ const items=names.map((n,i)=>{
+  const a=$('a'+i).value,b=$('b'+i).value,r=val('r'+i)
+  const bad=!valid('r'+i)||!a||!b||a>b
+  if(bad&&!issue)issue='请检查「'+n+'」的比例和起止日期。'
+  const on=!bad&&a<=day&&day<=b&&r>0
+  const amount=on?fee(r):0
+  write('valid'+i,bad?'请检查':!r?'未设置':on?'<b class="linked">有效</b>':day<a?'未开始':'已到期')
+  write('cut'+i,show(!valid('base')||bad?null:amount))
+  return amount
+ })
+ const total=sum(w),net=gross-sum(items)
+ if(w.some((v,i)=>!valid('w'+i))||total!==10000)issue=issue||'五个分配比例合计必须为 100%，请调整后再审核。'
+ write('total','合计 '+(total/100).toFixed(2)+'%')
+ write('bar',total===10000?w.map((v,i)=>v?`<i style="flex:${v};background:${colors[i]}"></i>`:'').join(''):'')
+ $('err').textContent=issue
+ return issue?null:{gross,items,net,share:split(net,w),parts:+$('pieces').value,day:time.replace('T',' '),base}
+}
+function record(type,id,amount,info){
+ log.unshift([log.length+1,type,id,amount,info])
+}
+function draw(){
+ const t=order||calc(),ready=step===2
+ document.querySelectorAll('[data-set]').forEach(el=>el.setAttribute('aria-pressed',+el.dataset.set===selected))
+ const tiles=[['按比例计提',t?.gross,'财审商品流水 × 计提比例'],['四项扣减合计',t?sum(t.items):null,'按同一笔流水分别计算'],['本单净入池',t?.net,step===0?'试算，尚未记账':ready?'已生效':'已记账，待整单回执'],['本单已生效金额',ready?t.net:0,ready?'已计入五个钱包':'尚未改变可用余额']]
+ write('metrics',tiles.map(([k,m,s])=>`<div>${k}<strong>${m==null?'—':'¥ '+fmt(m)}</strong><small>${s}</small></div>`).join(''))
+ write('formula',t?`计提 ${fmt(t.gross)} − 扣减 ${fmt(sum(t.items))} = <b>${show(t.net)} 元</b>${t.net<0?'。回执齐全后，按原比例冲减各钱包。':''}`:'参数需调整，暂不生成分配结果。')
+ $('audit').hidden=step>0;$('audit').disabled=!t;$('upload').hidden=step!==1
+ $('status').textContent=['待财审','待回执','已生效'][step]
+ $('proof').textContent=!step?'财审通过时锁定客户条款与分配比例。上传回执时不再重新判断有效期。':'签收回执 '+docs+' / '+t.parts+' 份。'+(ready?'整单已生效，无需重复上传。':'还差 '+(t.parts-docs)+' 份，钱包可用额保持不变。')
+ for(let i=0;i<5;i++){
+  $('w'+i).disabled=step>0
+  write('share'+i,show(t?.share[i]));write('wait'+i,show(step===1?t.share[i]:0));write('available'+i,show(money[i]))
+ }
+ write('sum',`<tr><td>钱包合计</td><td>${t?'100%':'—'}</td><td>${show(t?.net)}</td><td>${show(step===1?t.net:0)}</td><td>${show(sum(money.slice(0,5)))}</td></tr>`)
+ write('summary',[2,3].map(i=>`<div><b>${labels[i]}</b><small>本级钱包可用</small><strong>${show(money[i])}</strong><small>下级可用汇总　${show(sum(money.slice(i+1,i===2?8:6)))}</small></div>`).join(''))
+ write('children',`<p>华东大区下级 = 江苏 ${show(money[4])} + 浙江 ${show(money[5])}</p><p>华南大区下级 = 广东 ${show(money[7])}</p><p>中心下级 = 华东本级 ${show(money[3])} + 华南本级 ${show(money[6])} + 三个省区 ${show(money[4]+money[5]+money[7])}。每个钱包只计一次。</p>`)
+ write('log',log.length?'<table><thead><tr><th>业务动作</th><th>关联单号</th><th>金额</th><th>说明</th></tr></thead><tbody>'+log.map(([no,s,id,m,v])=>`<tr><td>${no}　${s}</td><td>${id}</td><td>${show(m)}</td><td>${v}</td></tr>`).join('')+'</tbody></table>':'<p>模拟财审或调拨后，可查看各钱包的资金变动。</p>')
+ drawTransfer()
+}
+function drawTransfer(){
+ const i=+$('source').value
+ $('source').disabled=$('dest').disabled=$('amt').disabled=!!pending
+ $('budget').textContent=pending?pending.id+' · 等待泛微 OA 审批，演示中暂按预占处理。':'本级可用 '+fmt(money[i])+' 元。'+(i===3?'直属调拨即时到账，系统留痕。':'提交泛微 OA，审批通过后到账。')
+ $('center').disabled=transfer>0
+ if(transfer&&!step)$('budget').textContent+=' 本次演练已锁定组织，重新试算可切换中心。'
+ $('send').textContent=pending?'模拟 OA 通过并到账':i===3?'直接调拨至省区':'提交泛微 OA（模拟）'
+ $('deny').hidden=!pending
+}
+$('audit').onclick=()=>{
+ if(step)return
+ order=calc();if(!order)return
+ step=1;$('form').disabled=true
+ record('财务审核','TX-001',order.net,$('client').value+' · '+order.day+' · 商品流水 '+fmt(order.base)+' 元')
+ order.share.forEach((m,i)=>record('计入待生效','TX-001',m,labels[i]+' · 可用不变'))
+ draw();$('upload').focus({preventScroll:true})
+}
+$('upload').onclick=()=>{
+ if(step!==1)return
+ docs++;record('签收回执','TX-001',null,docs+' / '+order.parts+' 份 · 沿用 '+order.day+' 财审结果')
+ if(docs===order.parts){
+  step=2;order.share.forEach((m,i)=>{let before=money[i];money[i]+=m;record('回执齐全生效','TX-001',m,labels[i]+' 可用 '+fmt(before)+' → '+fmt(money[i]))})
+ }
+ draw()
+}
+function move(approved){
+ $('terr').textContent=''
+ if(pending){
+  const {i,j,m,id}=pending,k=approved?j:i,before=money[k]
+  money[k]+=m;record(approved?'OA 通过到账':'OA 驳回释放',id,m,labels[k]+' 可用 '+fmt(before)+' → '+fmt(money[k]))
+  pending=null
+ }else{
+  let i=+$('source').value,j=+$('dest').value,m=val('amt')
+  if(!valid('amt')||m>money[i]){$('terr').textContent='请填写大于 0 且不超过本级可用余额的金额。下级汇总不能调出。';return}
+  const id=(i===3?'DB-':'OA-')+(++transfer),before=money[i]
+  money[i]-=m
+  record(i===3?'大区直接调出':'调拨预占',id,-m,labels[i]+' → '+labels[j]+' · 调出方可用 '+fmt(before)+' → '+fmt(money[i]))
+  if(i===3){const a=money[j];money[j]+=m;record('直属省区到账',id,m,labels[j]+' 可用 '+fmt(a)+' → '+fmt(money[j]))}
+  else pending={i,j,m,id}
+ }
+ draw()
+}
+$('send').onclick=()=>move(true);$('deny').onclick=()=>move(false)
+$('transfer').oninput=e=>{if(e.target.id==='source')updateTargets();$('terr').textContent='';drawTransfer()}
+$('sets').onclick=e=>{if(e.target.dataset.set!=null)preset(+e.target.dataset.set)}
+document.addEventListener('input',e=>{
+ const id=e.target.id
+ if(step||!($('form').contains(e.target)||$('wallets').contains(e.target)))return
+ if(id==='center'){centerChanged();preset(0);return}
+ if(id==='client'){preset($('client').selectedIndex);return}
+ if(/^([rab])\d/.test(id))selected=-1
+ draw()
+})
+$('reset').onclick=()=>$('confirm').showModal()
+$('back').onclick=()=>$('confirm').close()
+$('again').onclick=()=>{$('confirm').close();init();window.scrollTo(0,0)}
+init()
+</script></body></html>

@@ -1,6 +1,6 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>活动管理</title><style>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>活动管理</title><link rel="stylesheet" href="活动数据.css"><style>
 *{box-sizing:border-box}body{margin:0;font:14px/1.6 "Microsoft YaHei",sans-serif;color:#263445;background:#f4f6f9}header{height:64px;display:flex;align-items:center;gap:32px;padding:0 24px;border-bottom:1px solid #dce3ec;background:#fff}header strong{font-size:18px}header span{color:#176bc5}.layout{display:grid;grid-template-columns:184px minmax(0,1fr);min-height:calc(100vh - 64px)}nav{background:#fff;border-right:1px solid #dce3ec;padding:24px 12px}nav p{margin:0 12px 16px;color:#586779}button{font:inherit}nav button{display:block;width:100%;padding:12px 16px;text-align:left;border:0;border-radius:4px;background:transparent;color:#263445;margin-bottom:8px;cursor:pointer}nav button[aria-current=page]{color:#176bc5;background:#edf5ff;font-weight:600}button:focus-visible{outline:2px solid #176bc5;outline-offset:2px}main{min-width:0}iframe{display:block;width:100%;height:calc(100vh - 64px);border:0;background:#f4f6f9}iframe[hidden]{display:none}.hint{padding:12px;font-size:12px;color:#586779}@media(max-width:640px){header{height:auto;min-height:64px;flex-wrap:wrap;gap:8px;padding:12px 16px}.layout{grid-template-columns:1fr}nav{padding:8px;display:flex;gap:8px;border-right:0;border-bottom:1px solid #dce3ec}nav p,.hint{display:none}nav button{width:auto;margin:0}iframe{height:calc(100vh - 125px)}}
-</style></head><body><header><strong>卓希综合管理系统</strong><span>CRM系统 / 活动管理</span></header><div class="layout"><nav aria-label="活动管理菜单"><p>费用管理</p><button type="button" aria-current="page" aria-controls="application" data-page="application">活动申请</button><button type="button" aria-controls="execution" data-page="execution">活动执行填报</button><button type="button" aria-controls="writeoff" data-page="writeoff">活动核销</button><div class="hint">切换菜单保留本次页面填写内容。当前为独立演示页面。</div></nav><main><iframe id="application" title="活动申请" srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;zh-CN&quot;&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;body style=&quot;margin:0&quot;&gt;&lt;div id=&quot;custom-activity&quot;&gt;
+</style></head><body><header><strong>卓希综合管理系统</strong><span>CRM系统 / 活动管理</span></header><div class="layout"><nav aria-label="活动管理菜单"><p>费用管理</p><button type="button" aria-current="page" aria-controls="application" data-page="application">活动申请</button><button type="button" aria-controls="execution" data-page="execution">活动执行填报</button><button type="button" aria-controls="writeoff" data-page="writeoff">活动核销</button><button type="button" aria-controls="activity-data" data-page="activity-data">活动数据查看</button><div class="hint">切换菜单保留本次页面填写内容。当前为独立演示页面。</div></nav><main><iframe id="application" title="活动申请" srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;zh-CN&quot;&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;body style=&quot;margin:0&quot;&gt;&lt;div id=&quot;custom-activity&quot;&gt;
 &lt;style&gt;
 #custom-activity{--p-bg:light-dark(#f4f6f9,#171c25);--p-panel:light-dark(#fff,#232b37);--p-ink:light-dark(#263445,#e7edf6);--p-sub:light-dark(#586779,#b3c0d1);--p-line:light-dark(#dce3ec,#465365);--p-blue:light-dark(#176bc5,#83bbff);--p-soft:light-dark(#edf5ff,#233e5c);--p-error:light-dark(#bc3434,#ffacac);font:14px/1.6 &#x27;Microsoft YaHei&#x27;,sans-serif;color:var(--p-ink);background:var(--p-bg);border:1px solid var(--p-line);border-radius:8px;overflow:hidden}
 #custom-activity *{box-sizing:border-box}#custom-activity header{padding:16px 24px;background:var(--p-panel);border-bottom:1px solid var(--p-line);display:flex;gap:24px;align-items:center;flex-wrap:wrap}#custom-activity header strong{font-size:16px}#custom-activity .crm{color:var(--p-blue);background:var(--p-soft);padding:4px 12px;border-radius:4px}#custom-activity .shell{display:grid;grid-template-columns:132px minmax(0,1fr)}#custom-activity aside{padding:24px 12px;background:var(--p-panel);border-right:1px solid var(--p-line)}#custom-activity aside div{padding:12px 8px}#custom-activity aside .active{background:var(--p-soft);color:var(--p-blue);border-radius:4px}#custom-activity main{padding:24px;min-width:0}#custom-activity .muted{color:var(--p-sub);font-size:12px}#custom-activity h1{font-size:22px;margin:8px 0}#custom-activity h2{font-size:15px;margin:0 0 16px;border-left:3px solid var(--p-blue);padding-left:8px}#custom-activity .heading{display:flex;justify-content:space-between;gap:16px;align-items:center}#custom-activity .status{background:var(--p-soft);color:var(--p-blue);padding:4px 12px;border-radius:4px}#custom-activity section{padding:24px;background:var(--p-panel);border:1px solid var(--p-line);border-radius:6px;margin-top:16px}#custom-activity .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}#custom-activity label{display:flex;flex-direction:column;gap:6px;min-width:0}#custom-activity input,#custom-activity select,#custom-activity textarea{width:100%;font:inherit;color:var(--p-ink);background:var(--p-panel);border:1px solid var(--p-line);border-radius:4px;padding:8px 10px;min-height:36px}#custom-activity textarea{min-height:80px;resize:vertical}#custom-activity input:focus-visible,#custom-activity textarea:focus-visible,#custom-activity select:focus-visible,#custom-activity button:focus-visible{outline:2px solid var(--p-blue);outline-offset:2px}#custom-activity .wide{grid-column:1/-1}#custom-activity em{color:var(--p-error);font-style:normal}#custom-activity .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}#custom-activity button{font:inherit;padding:8px 12px;border-radius:4px;border:1px solid var(--p-line);background:var(--p-panel);color:var(--p-ink)}#custom-activity .primary{background:var(--p-blue);color:light-dark(#fff,#15283d);border-color:var(--p-blue)}#custom-activity .link{color:var(--p-blue)}#custom-activity .delete{color:var(--p-error)}#custom-activity .summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;background:var(--p-soft);padding:16px;border-radius:4px;margin:16px 0}#custom-activity .summary b{display:block;font-size:19px;font-weight:500;font-variant-numeric:tabular-nums}#custom-activity .table-wrap{overflow-x:auto;margin-top:16px}#custom-activity table{width:100%;border-collapse:collapse;min-width:620px}#custom-activity th,#custom-activity td{text-align:left;padding:12px 8px;border-bottom:1px solid var(--p-line);vertical-align:top}#custom-activity th{font-size:12px;color:var(--p-sub);background:var(--p-bg);font-weight:500}#custom-activity td input{min-width:76px}#custom-activity td:first-child{min-width:130px}#custom-activity td select{min-width:125px}#custom-activity .check{display:flex;flex-direction:row;align-items:center;gap:8px}#custom-activity .check input{width:16px;min-height:16px}#custom-activity .footer{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-top:24px;padding:16px;background:var(--p-panel);border:1px solid var(--p-line);border-radius:6px}#custom-activity details{margin-top:16px}#custom-activity summary{color:var(--p-blue)}#custom-activity #feedback{margin-top:12px}#custom-activity [aria-invalid=true]{border-color:var(--p-error)}#custom-activity .error{color:var(--p-error)}#custom-activity .datepair{display:flex;gap:8px}#custom-activity small{color:var(--p-sub)}@media(max-width:800px){#custom-activity .shell{grid-template-columns:1fr}#custom-activity aside{display:none}#custom-activity .grid{grid-template-columns:repeat(2,minmax(0,1fr))}#custom-activity main{padding:16px}#custom-activity .summary{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){#custom-activity .grid{grid-template-columns:1fr}#custom-activity section{padding:16px}#custom-activity header{padding:16px;gap:12px}#custom-activity .datepair{flex-direction:column}}@media(prefers-reduced-motion:reduce){#custom-activity *{scroll-behavior:auto}}
@@ -61,6 +61,98 @@ function drawAmounts(){q(&#x27;#adjustments&#x27;).replaceChildren();(db.applica
 function render(){load();const app=db.application;if(!app){say(&#x27;请先在执行页面确认申请快照。&#x27;,true);return}const temp=document.createElement(&#x27;div&#x27;);temp.innerHTML=app.html;const inputs=temp.querySelectorAll(&#x27;.basic-grid input&#x27;);q(&#x27;#dealer&#x27;).value=app.dealer;q(&#x27;#system&#x27;).value=inputs[1]?.value||&#x27;&#x27;;q(&#x27;#owner&#x27;).value=inputs[5]?.value||&#x27;当前登录用户&#x27;;q(&#x27;#request&#x27;).value=app.id+&#x27;（自定义活动）&#x27;;q(&#x27;#dates&#x27;).textContent=(temp.querySelector(&#x27;#start&#x27;)?.value||&#x27;&#x27;)+&#x27; 至 &#x27;+(temp.querySelector(&#x27;#end&#x27;)?.value||&#x27;&#x27;);q(&#x27;#summary&#x27;).textContent=temp.querySelector(&#x27;textarea&#x27;)?.value||&#x27;—&#x27;;q(&#x27;#snapshot&#x27;).innerHTML=app.html;const rows=db.executions.filter(e=&gt;[&#x27;审核通过&#x27;,&#x27;已提交&#x27;].includes(e.status));const total=sum(rows.map(e=&gt;sum(e.lines)));q(&#x27;#company&#x27;).textContent=money(round(total*app.share/100));q(&#x27;#actual&#x27;).textContent=money(total);q(&#x27;#executions&#x27;).replaceChildren();const filtered=rows.filter(e=&gt;e.id.includes(q(&#x27;#keyword&#x27;).value.trim())&amp;&amp;(!q(&#x27;#status&#x27;).value||state(e.id)===q(&#x27;#status&#x27;).value));filtered.forEach((e,i)=&gt;{const tr=document.createElement(&#x27;tr&#x27;),cb=document.createElement(&#x27;input&#x27;);cb.type=&#x27;checkbox&#x27;;cb.setAttribute(&#x27;aria-label&#x27;,&#x27;选择&#x27;+e.id);cb.checked=ids.includes(e.id);cb.disabled=!!related(e.id);cb.onchange=()=&gt;{ids=cb.checked?[...new Set([...ids,e.id])]:ids.filter(id=&gt;id!==e.id);drawAmounts()};td(tr,&#x27;&#x27;).append(cb);td(tr,i+1);td(tr,e.id);td(tr,e.periodStart&amp;&amp;e.periodEnd?e.periodStart+&#x27; 至 &#x27;+e.periodEnd:&#x27;未记录（历史数据）&#x27;);td(tr,&#x27;自定义活动&#x27;);td(tr,inputs[1]?.value||&#x27;&#x27;);td(tr,app.items.map((item,i)=&gt;item.name+&#x27;：&#x27;+money(e.lines[i])).join(&#x27;；&#x27;));td(tr,money(sum(e.lines)));td(tr,e.submittedAt||&#x27;—&#x27;);td(tr,&#x27;审核通过&#x27;);td(tr,state(e.id));const b=document.createElement(&#x27;button&#x27;);b.type=&#x27;button&#x27;;b.textContent=&#x27;查看&#x27;;b.onclick=()=&gt;{const dlg=document.createElement(&#x27;dialog&#x27;);dlg.style.cssText=&#x27;max-width:650px;width:90%;padding:24px;border:1px solid #dce3ec&#x27;;const title=document.createElement(&#x27;h2&#x27;);title.textContent=e.id;const detail=document.createElement(&#x27;p&#x27;);detail.textContent=app.items.map((it,i)=&gt;it.name+&#x27;：&#x27;+money(e.lines[i])+&#x27;元&#x27;).join(&#x27;；&#x27;);const period=document.createElement(&#x27;p&#x27;);period.textContent=&#x27;执行数据所属期间：&#x27;+(e.periodStart&amp;&amp;e.periodEnd?e.periodStart+&#x27; 至 &#x27;+e.periodEnd:&#x27;未记录（历史数据）&#x27;);const note=document.createElement(&#x27;p&#x27;);note.textContent=&#x27;备注：&#x27;+(e.note||&#x27;无&#x27;);const close=document.createElement(&#x27;button&#x27;);close.textContent=&#x27;关闭&#x27;;close.onclick=()=&gt;dlg.remove();dlg.append(title,period,detail,note,close);document.body.append(dlg);dlg.showModal()};td(tr,&#x27;&#x27;).append(b);q(&#x27;#executions&#x27;).append(tr)});if(!filtered.length){const tr=document.createElement(&#x27;tr&#x27;);td(tr,&#x27;暂无符合条件的已审核执行记录&#x27;).colSpan=12;q(&#x27;#executions&#x27;).append(tr)}q(&#x27;#count&#x27;).textContent=&#x27;共 &#x27;+filtered.length+&#x27; 条&#x27;;drawAmounts()}
 function persist(submit){try{load();if(!ids.length)throw Error(&#x27;请选择至少一张执行单&#x27;);if(ids.some(id=&gt;related(id)))throw Error(&#x27;所选执行已被其他核销单占用，请刷新&#x27;);if(editing&amp;&amp;db.writeoffs.find(r=&gt;r.id===editing)?.status===&#x27;已提交&#x27;)throw Error(&#x27;已提交记录不可修改&#x27;);const lines=values();if(lines.some((l,i)=&gt;!Number.isFinite(l.adjust)||l.base+l.adjust&lt;0||(submit&amp;&amp;delta[i]===&#x27;&#x27;)))throw Error(&#x27;最终核销金额不得为负，请检查调整费用&#x27;);if(submit)lines.forEach((l,i)=&gt;{const used=sum(db.writeoffs.filter(r=&gt;r.status===&#x27;已提交&#x27;).map(r=&gt;r.lines[i].base+r.lines[i].adjust));if(used+l.base+l.adjust&gt;db.application.items[i].budget+.001)throw Error(&#x27;核销金额超过申请预算，请先补充审批&#x27;)});const id=editing||&#x27;HX-&#x27;+String(db.writeoffs.length+1).padStart(4,&#x27;0&#x27;),previous=db.writeoffs.find(r=&gt;r.id===id),record={id,status:submit?&#x27;已提交&#x27;:&#x27;草稿&#x27;,executionIds:[...ids],executionPeriods:selectedRows().map(e=&gt;({executionId:e.id,start:e.periodStart||null,end:e.periodEnd||null})),execution:ids.join(&#x27;、&#x27;),lines,note:q(&#x27;#note&#x27;).value,files:q(&#x27;#files&#x27;).files.length?Array.from(q(&#x27;#files&#x27;).files).map(f=&gt;f.name):previous?.files||[]};const index=db.writeoffs.findIndex(r=&gt;r.id===id);if(index&lt;0)db.writeoffs.push(record);else db.writeoffs[index]=record;localStorage.setItem(key,JSON.stringify(db));if(!submit){editing=id;say(&#x27;核销草稿已保存。&#x27;)}else{editing=null;ids=[];delta=[];q(&#x27;#note&#x27;).value=&#x27;&#x27;;q(&#x27;#files&#x27;).value=&#x27;&#x27;;say(&#x27;核销已提交，所选执行单不可重复核销。&#x27;)}render()}catch(e){say(e.message,true)}}q(&#x27;#draft&#x27;).onclick=()=&gt;persist(false);q(&#x27;#form&#x27;).onsubmit=e=&gt;{e.preventDefault();persist(true)};q(&#x27;#refresh&#x27;).onclick=render;q(&#x27;#search&#x27;).onclick=render;q(&#x27;#reset&#x27;).onclick=()=&gt;{q(&#x27;#keyword&#x27;).value=&#x27;&#x27;;q(&#x27;#status&#x27;).value=&#x27;&#x27;;render()};q(&#x27;details&#x27;).ontoggle=()=&gt;q(&#x27;#hint&#x27;).hidden=q(&#x27;details&#x27;).open;load();const draft=db.writeoffs.find(r=&gt;r.status===&#x27;草稿&#x27;);if(draft){editing=draft.id;ids=draft.executionIds||[draft.execution];delta=draft.lines.map(l=&gt;String(l.adjust));q(&#x27;#note&#x27;).value=draft.note||&#x27;&#x27;}render();window.refreshRecords=render;})();
 &lt;/script&gt;&lt;/body&gt;&lt;/html&gt;
-"></iframe></main></div><script>
-document.querySelectorAll('nav button').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(b=>b.removeAttribute('aria-current'));button.setAttribute('aria-current','page');document.querySelectorAll('main iframe').forEach(frame=>frame.hidden=frame.id!==button.dataset.page);document.title=button.textContent+' · 活动管理';document.getElementById(button.dataset.page).contentWindow.refreshRecords?.();if(button.dataset.page==='writeoff'){document.getElementById('writeoff').contentWindow.syncWriteoff?.()};if(button.dataset.page==='execution'){const win=document.getElementById('execution').contentWindow;if(win.syncApplicationSnapshot)win.syncApplicationSnapshot()}}));
+"></iframe>
+<section id="activity-data" aria-labelledby="report-title" hidden>
+  <div class="report-heading">
+    <div>
+      <h1 id="report-title" tabindex="-1">活动数据查看</h1>
+      <p class="report-muted">按客户和活动申请单核对费用、上账及期间订单数据。</p>
+    </div>
+    <label>数据来源
+      <select id="report-source">
+        <option value="sample">演示数据</option>
+        <option value="local">本机申请记录</option>
+      </select>
+    </label>
+  </div>
+  <div class="report-metrics" aria-label="筛选结果汇总">
+    <dl class="report-metric"><dt>申请活动费用</dt><dd id="report-application-total">—</dd></dl>
+    <dl class="report-metric"><dt>实际上账费用</dt><dd id="report-posting-total">—</dd></dl>
+    <dl class="report-metric"><dt>上账期间订单销售额</dt><dd id="report-sales-total">—</dd></dl>
+    <dl class="report-metric"><dt>上账期间退款额</dt><dd id="report-refund-total">—</dd></dl>
+  </div>
+  <p class="report-error" id="report-error" role="alert" hidden></p>
+  <section class="report-panel" aria-labelledby="report-list-title">
+    <form class="report-toolbar" id="report-filters">
+      <label class="report-search">客户或活动<input name="keyword" type="search" placeholder="输入客户名、活动名称或申请单号"></label>
+      <label>活动类型<select name="type"><option value="">全部类型</option></select></label>
+      <label>上账状态<select name="state"><option value="">全部状态</option></select></label>
+      <div class="report-actions"><button class="report-primary" type="submit">查询</button><button type="reset">重置</button></div>
+    </form>
+    <div class="report-list-heading">
+      <div><h2 id="report-list-title">客户活动明细</h2><span id="report-count" class="report-muted" role="status"></span></div>
+      <span class="report-muted" id="report-source-note"></span>
+    </div>
+    <div class="report-scroll" tabindex="0" role="region" aria-label="客户活动明细表格">
+      <table class="report-table" aria-labelledby="report-list-title">
+        <thead><tr>
+          <th scope="col">活动 / 申请单号</th><th scope="col">客户</th><th scope="col">上账状态</th><th scope="col">上账期间</th>
+          <th scope="col" class="report-number">申请费用（元）</th><th scope="col" class="report-number">实际上账（元）</th>
+          <th scope="col" class="report-number">期间销售额（元）</th><th scope="col" class="report-number">期间退款额（元）</th><th scope="col">操作</th>
+        </tr></thead>
+        <tbody id="report-rows"></tbody>
+      </table>
+    </div>
+  </section>
+  <details class="report-definitions">
+    <summary>统计口径</summary>
+    <dl>
+      <dt>申请活动费用</dt><dd>汇总申请单中的各项费用预算，包含我司和经销商承担部分。</dd>
+      <dt>实际上账费用</dt><dd>累计财务已确认入账的上账金额。同一申请单可分多笔上账。</dd>
+      <dt>期间订单销售额、退款额</dt><dd>按客户在各笔已确认上账记录的业务期间统计，起止日均计入。销售额按订单支付日期汇总有效订单实付金额，退款额按退款完成日期汇总成功退款金额。当前筛选结果的顶部汇总按订单号、退款单号分别去重。</dd>
+      <dt>金额显示</dt><dd>0.00 表示数据可用且金额为零。「—」表示暂无上账期间、数据未接入或无匹配记录。</dd>
+    </dl>
+  </details>
+  <dialog id="report-detail" aria-labelledby="report-detail-title">
+    <div class="report-detail-heading">
+      <div><h2 id="report-detail-title">活动数据详情</h2><p class="report-muted" id="report-detail-reference"></p></div>
+      <form method="dialog"><button autofocus>关闭</button></form>
+    </div>
+    <dl class="report-detail-list" id="report-detail-fields"></dl>
+    <h2>上账记录</h2>
+    <div id="report-detail-postings"></div>
+  </dialog>
+</section>
+</main></div>
+<script src="活动数据.js"></script>
+<script>
+ const activityTabs = [...document.querySelectorAll('nav button[data-page]')];
+ const activityPages = [...document.querySelectorAll('main > iframe, main > #activity-data')];
+ function showActivityPage(moveFocus = false) {
+   const active = activityTabs.find(button => '#' + button.dataset.page === location.hash) || activityTabs[0];
+   const name = active.dataset.page;
+   activityTabs.forEach(button => {
+     if (button === active) button.setAttribute('aria-current', 'page');
+     else button.removeAttribute('aria-current');
+   });
+   activityPages.forEach(page => { page.hidden = page.id !== name; });
+   document.title = active.textContent + ' · 活动管理';
+   document.querySelector('header span').textContent = name === 'activity-data' ? 'CRM系统 / 活动数据查看' : 'CRM系统 / 活动管理';
+   if (name === 'activity-data') {
+     window.activityReport?.refresh();
+     if (moveFocus) document.getElementById('report-title').focus();
+     return;
+   }
+   const frame = document.getElementById(name).contentWindow;
+   frame.refreshRecords?.();
+   if (name === 'writeoff') frame.syncWriteoff?.();
+   if (name === 'execution') frame.syncApplicationSnapshot?.();
+ }
+ activityTabs.forEach(button => button.addEventListener('click', () => {
+   const target = '#' + button.dataset.page;
+   if (location.hash !== target) history.pushState(null, '', target);
+   showActivityPage(true);
+ }));
+ window.addEventListener('hashchange', () => showActivityPage());
+ showActivityPage();
 </script></body></html>

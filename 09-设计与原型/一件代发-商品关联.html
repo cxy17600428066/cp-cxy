@@ -601,9 +601,15 @@
       });
       input.addEventListener('keydown', event => {
         if (event.isComposing) return;
-        if (event.key === 'Escape' && !menu.hidden) {
-          event.preventDefault();
-          close();
+        if (event.key === 'Escape') {
+          if (!menu.hidden) {
+            event.preventDefault();
+            close();
+          } else if (createDialog.open && createDialog.contains(input)) {
+            event.preventDefault();
+            createDialog.close();
+          }
+          return;
         }
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
           event.preventDefault();

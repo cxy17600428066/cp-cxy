@@ -31,7 +31,7 @@
   const sample = [
     {
       id: 'HD-SAMPLE-006', customer: '示例华东经销商', name: '双节团购奖励', type: '自定义活动',
-      requested: 1_280_000, state: 'posted',
+      requested: 1_280_000, companyCost: 1_200_000, state: 'posted',
       postings: [
         { id: 'SZ-SAMPLE-011', start: '2026-11-01', end: '2026-11-12', amount: 600_000 },
         { id: 'SZ-SAMPLE-012', start: '2026-11-10', end: '2026-11-20', amount: 580_000 }
@@ -39,28 +39,28 @@
     },
     {
       id: 'HD-SAMPLE-005', customer: '示例华南经销商', name: '连锁门店限时特价', type: '特价活动',
-      requested: 860_000, state: 'partial',
+      requested: 860_000, companyCost: 688_000, state: 'partial',
       postings: [{ id: 'SZ-SAMPLE-010', start: '2026-11-05', end: '2026-11-18', amount: 500_000 }]
     },
     {
       id: 'HD-SAMPLE-004', customer: '示例华东经销商', name: '重点门店陈列支持', type: '陈列活动',
-      requested: 650_000, state: 'posted',
+      requested: 650_000, companyCost: 617_500, state: 'posted',
       postings: [{ id: 'SZ-SAMPLE-009', start: '2026-11-12', end: '2026-11-24', amount: 600_000 }]
     },
     {
       id: 'HD-SAMPLE-003', customer: '示例华北经销商', name: '新品首周特价', type: '特价活动',
-      requested: 420_000, state: 'pending', postings: []
+      requested: 420_000, companyCost: 315_000, state: 'pending', postings: []
     },
     {
       id: 'HD-SAMPLE-002', customer: '示例西南经销商', name: '本地平台券补贴', type: '自定义活动',
-      requested: 360_000, state: 'unsettled', postings: []
+      requested: 360_000, companyCost: 288_000, state: 'unsettled', postings: []
     },
     {
       id: 'HD-SAMPLE-001', customer: '示例华中经销商', name: '社区团购服务费', type: '自定义活动',
-      requested: 180_000, state: 'other', payment: '对公付款', postings: []
+      requested: 180_000, companyCost: 144_000, state: 'other', payment: '对公付款', postings: []
     }
   ];
-  const orders = [
+  const purchaseOrders = [
     { id: 'DD-SAMPLE-001', customer: '示例华东经销商', date: '2026-10-31', amount: 480_000 },
     { id: 'DD-SAMPLE-002', customer: '示例华东经销商', date: '2026-11-01', amount: 1_650_000 },
     { id: 'DD-SAMPLE-003', customer: '示例华东经销商', date: '2026-11-12', amount: 2_846_000 },
@@ -120,6 +120,8 @@
       const key = String(7 + index * 4 + round).padStart(3, '0');
       const state = sampleStages[(index + round * 2) % sampleStages.length];
       const requested = (campaign.budget + scale * 14 + ((index + 2) * (round + 1) * 173) % 2_600) * 100;
+      const companyShare = state === 'posted' ? 94 + (index + round) % 7 : 60 + (index * 3 + round * 5) % 41;
+      const companyCost = Math.round(requested * companyShare / 100);
       const start = 2 + (index + round) % 5;
       const end = month === 12 ? 15 + index % 3 : 18 + (index * 3 + round) % 8;
       const middle = Math.floor((start + end) / 2);
@@ -146,7 +148,7 @@
       }
       sample.push({
         id: 'HD-SAMPLE-' + key, customer: name, name: campaign.name, type: campaign.type,
-        requested, state, postings,
+        requested, companyCost, state, postings,
         payment: state === 'other' ? (index % 2 ? '对公付款' : '账扣') : '经销商上账'
       });
 
@@ -154,7 +156,7 @@
       for (const [orderIndex, day] of orderDays.entries()) {
         const transactionKey = key + '-' + (orderIndex + 1);
         const paid = (scale * 58 + ((index + 3) * (round + 2) * (orderIndex + 4) * 311) % 7_900) * 100;
-        orders.push({ id: 'DD-SAMPLE-' + transactionKey, customer: name, date: sampleDate(month, day), amount: paid });
+        purchaseOrders.push({ id: 'DD-SAMPLE-' + transactionKey, customer: name, date: sampleDate(month, day), amount: paid });
         if ((index + round + orderIndex * 2) % 7 === 0) {
           const refundDay = Math.min(orderDays.at(-1), day + 2);
           refunds.push({
@@ -193,13 +195,17 @@
       salesSector: snapshot.content.querySelector('input[name="center"][checked]')?.value,
       responsibleRegion: jurisdiction?.querySelector('input')?.value.split(/[/／]/)[0].trim()
     };
+    const requested = sum(application.items.map(item => Math.round(item.budget * 100)));
+    const share = application.share;
+    const companyCost = Number.isFinite(share) && share >= 0 && share <= 100 ? Math.round(requested * share / 100) : null;
     return [{
       id: application.id,
       customer: application.dealer || '客户未填写',
       profile,
       name: '自定义活动',
       type: '自定义活动',
-      requested: sum(application.items.map(item => Math.round(item.budget * 100))),
+      requested,
+      companyCost,
       state: 'unavailable',
       payment: application.pay,
       postings: []
@@ -227,12 +233,13 @@
   function summarize(rows) {
     const postings = rows.map(postedAmount).filter(value => value !== null);
     const requested = rows.length ? sum(rows.map(row => row.requested)) : null;
+    const companyCost = rows.length && rows.every(row => row.companyCost !== null) ? sum(rows.map(row => row.companyCost)) : null;
     const posted = postings.length ? sum(postings) : null;
-    const sales = totalTransactions(rows.map(row => inPeriods(row, orders)));
+    const purchase = totalTransactions(rows.map(row => inPeriods(row, purchaseOrders)));
     const refund = totalTransactions(rows.map(row => inPeriods(row, refunds)));
-    const net = sales === null || refund === null ? null : sales - refund;
+    const net = purchase === null || refund === null ? null : purchase - refund;
     const efficiency = posted !== null && net > 0 ? percent.format(posted / net) : '—';
-    return { requested, posted, sales, refund, efficiency };
+    return { requested, companyCost, posted, purchase, refund, efficiency };
   }
 
   function periodLabel(row) {
@@ -248,8 +255,9 @@
       ['活动类型', row.type],
       ['上账状态', states[row.state]],
       ['申请活动费用', currency(totals.requested)],
+      ['我司承担金额', currency(totals.companyCost)],
       ['实际上账费用', currency(totals.posted)],
-      ['上账期间订单销售额', currency(totals.sales)],
+      ['上账期间进货额', currency(totals.purchase)],
       ['上账期间退款额', currency(totals.refund)],
       ['费效比', totals.efficiency]
     ];
@@ -291,7 +299,7 @@
   }
 
   function appendMetrics(tr, totals) {
-    for (const value of [totals.requested, totals.posted, totals.sales, totals.refund]) {
+    for (const value of [totals.requested, totals.companyCost, totals.posted, totals.purchase, totals.refund]) {
       tr.append(element('td', amount(value), 'report-number'));
     }
     tr.append(element('td', totals.efficiency, 'report-number'));
@@ -340,8 +348,9 @@
       selectedFilters.every(({ field, select }) => profileValue(row.customer, field) === select.value));
     const totals = summarize(scoped);
     byId('application-total').textContent = currency(totals.requested);
+    byId('company-total').textContent = currency(totals.companyCost);
     byId('posting-total').textContent = currency(totals.posted);
-    byId('sales-total').textContent = currency(totals.sales);
+    byId('purchase-total').textContent = currency(totals.purchase);
     byId('refund-total').textContent = currency(totals.refund);
     byId('efficiency').textContent = totals.efficiency;
 
@@ -436,7 +445,7 @@
     byId('breadcrumb').hidden = !isDetail;
     byId('breadcrumb').querySelector('a').href = summaryHash();
     byId('title').textContent = isDetail ? customer : '客户活动汇总';
-    byId('description').textContent = isDetail ? '上方指标按该客户的全部活动汇总。' : '查看每位客户的累计活动费用与上账期间订单数据。';
+    byId('description').textContent = isDetail ? '上方指标按该客户的全部活动汇总。' : '查看每位客户的累计活动费用与上账期间进货数据。';
     byId('metrics').setAttribute('aria-label', isDetail ? '客户全部活动汇总' : '客户汇总指标');
     byId('list-title').textContent = isDetail ? '活动明细' : '客户汇总';
     byId('search-label').textContent = isDetail ? '活动' : '客户';
@@ -444,7 +453,7 @@
     for (const label of filters.querySelectorAll('[data-customer-filter]')) label.hidden = isDetail;
     for (const label of filters.querySelectorAll('[data-activity-filter]')) label.hidden = !isDetail;
     const labels = isDetail ? ['活动 / 申请单号', '上账状态', '上账期间'] : ['客户', '活动数'];
-    labels.push('申请费用（元）', '实际上账（元）', '期间销售额（元）', '期间退款额（元）', '费效比');
+    labels.push('申请费用（元）', '我司承担金额（元）', '实际上账（元）', '期间进货额（元）', '期间退款额（元）', '费效比');
     byId('columns').replaceChildren(...labels.map((label, index) => {
       const firstNumeric = isDetail ? 3 : 1;
       const heading = element('th', label, index >= firstNumeric ? 'report-number' : '');

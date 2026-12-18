@@ -233,7 +233,7 @@
   function summarize(rows) {
     const postings = rows.map(postedAmount).filter(value => value !== null);
     const requested = rows.length ? sum(rows.map(row => row.requested)) : null;
-    const companyCost = rows.length && rows.every(row => row.companyCost !== null) ? sum(rows.map(row => row.companyCost)) : null;
+    const companyCost = rows.length && rows.every(row => Number.isFinite(row.companyCost)) ? sum(rows.map(row => row.companyCost)) : null;
     const posted = postings.length ? sum(postings) : null;
     const purchase = totalTransactions(rows.map(row => inPeriods(row, purchaseOrders)));
     const refund = totalTransactions(rows.map(row => inPeriods(row, refunds)));

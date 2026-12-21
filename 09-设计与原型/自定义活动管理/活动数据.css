@@ -84,7 +84,7 @@
 .report-toolbar input { width: 100%; }
 .report-toolbar-footer { display: flex; align-items: flex-end; gap: 8px; }
 .report-date-filter { display: grid; gap: 4px; min-width: 0; margin-right: auto; }
-.report-date-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 232px; max-width: 100%; }
+.report-date-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 256px; max-width: 100%; }
 .report-date-fields input { min-width: 0; }
 #activity-data input:disabled { background: #f4f7fb; color: var(--muted); }
 .report-date-error { color: #9e3030; font-size: 13px; }

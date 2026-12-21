@@ -150,6 +150,40 @@ body:has(.orderModal[open]){overflow:hidden}
  .orderModal .omFormGrid{grid-template-columns:minmax(0,1fr)}
  .orderModal .omLine{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+.feeTabs,.feeSearch,.costMetrics{margin-bottom:16px}
+.feeSearch .filters{display:flex;align-items:end;gap:12px;flex-wrap:wrap}
+.feeSearch label{display:flex;align-items:center;gap:8px;flex-direction:row;font-weight:400}
+.feeSearch [type=date]{width:152px;min-width:0}
+.costMetrics{display:grid;grid-template-columns:1.6fr repeat(3,minmax(0,1fr));overflow:hidden}
+.costMetrics:has(>div:nth-child(5)){grid-template-columns:1.8fr repeat(4,minmax(0,1fr))}
+.costMetrics>div{padding:20px 24px;display:flex;flex-direction:column;gap:8px;font-size:14px;color:#45635b;justify-content:flex-start}
+.costMetrics>div+div{border-left:1px solid var(--line)}
+.costMetrics strong{font-size:23px;line-height:1.3;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.costMetrics>div:first-child{background:#e2f3ec;color:#10594c}
+.costMetrics>div:first-child strong,.rebateCell{color:#006852}
+.costMetrics small{margin:0;color:#335d52}
+.costTable tr:has(>td:first-child>b){background:#f3f8f6}
+.costTable td,.costTable th{padding:16px}
+.feeTerm+.feeTerm{margin-top:8px}
+.feeGroup{border-top:1px solid var(--line);background:#f4f8f7}
+.costSource{border-top:1px solid var(--line)}
+.costSource summary{padding:16px 20px;cursor:pointer;line-height:24px}
+.costSource summary span{float:right;font-weight:600;color:#006852}
+.costSource summary:hover,.costSource[open] summary{background:#eef7f4}
+.costSource p{padding:0 20px;color:#46655c;font-size:13px}
+@media(max-width:1100px){.costMetrics>div{padding:16px}.costTable td,.costTable th{padding:12px}}
+@media(max-width:760px){
+ .costMetrics,.costMetrics:has(>div:nth-child(5)){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .costMetrics>div{padding:12px;gap:4px}.costMetrics strong{font-size:18px}
+ .costMetrics>div:nth-child(n+3){border-top:1px solid var(--line)}
+ .feeSearch .filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .feeSearch .filters input,.feeSearch .filters select{width:100%;min-width:0}
+ .feeSearch .filters label{display:grid;grid-template-columns:1fr;gap:4px;min-width:0}
+ .feeSearch [name=query],.feeSearch select{grid-column:span 2}
+ .costSource summary span{float:none;display:block;margin-top:4px}
+ .feeTabs{gap:8px}
+}
 </style></head>
 <body><a class="skip" href="#main">跳至内容</a><div id="shade"></div><aside id="side" aria-label="主导航"></aside><div id="wrap"><header id="bar"></header><main id="main" tabindex="-1"></main></div><dialog aria-labelledby="mt" id="dialog"></dialog><noscript>请在浏览器启用 JavaScript 后查看业务演示。</noscript>
 <script>
@@ -1682,6 +1716,22 @@ function omAction(action,id){
 
 // 订单资金池 · 同一份账本贯穿工作台的各模块
 const key='tgx-order-flow-20261217-v1',centers=[0,1,3],fees=['返利','搭赠','前后台差额扣减','价格抵扣']
+const feeNames=['月返','季返','年返',...fees.slice(1),'返利（未分期）']
+// 旧四项快照没有返利周期。只在读取时映射，历史订单和审批单保持原样。
+const feeParts=rows=>rows.length===4?[null,null,null,...rows.slice(1),rows[0]]:rows
+const rebateIndex=i=>i<3||i===6
+function activeTerms(c){
+ const existing=aut().terms[c],old=existing[0]
+ const rows=feeParts(existing).map(x=>x||{r:0,a:old.a,z:old.z})
+ return rows[6]?.r?rows:rows.slice(0,6)
+}
+function itemized(rows){
+ const parts=feeParts(rows),hasCycle=parts.some((v,i)=>rebateIndex(i)&&v?.r)
+ return parts.flatMap((x,i)=>{
+  if(!x||rebateIndex(i)&&!x.r&&(hasCycle||i!==(rows.length===4?6:0)))return []
+  return [{...x,label:rebateIndex(i)&&!x.r?'返利':feeNames[i]}]
+ })
+}
 // 沿用演示账本内的角色编号，财务仅保留为业务审批节点。
 const roles={0:'省区经理',1:'城市经理',3:'大区经理',4:'中心负责人',5:'市场部',6:'老板'}
 let S,b=0,page=0,role=0,msg='',q='',fil='',saved=true,focusId='',scope='',filterFrom='',filterTo=''
@@ -1720,7 +1770,7 @@ const goods=d=>total([0,1].map(i=>cents(d['pr'+i])*d['q'+i])),count=d=>+d.q0+ +d
 function compute(c,base,time){
  const {weights,rate,version}=aut().rule
  const day=time.slice(0,10),fee=r=>Math.floor((base*r+5000)/10000)
- const rows=aut().terms[c].map(x=>{
+ const rows=activeTerms(c).map(x=>{
   const status=!x.r?'未设置':day<x.a?'未开始':day>x.z?'已到期':'有效'
   return {...x,status,m:status==='有效'?fee(x.r):0}
  })
@@ -1815,7 +1865,7 @@ function targets(i){return i===6?[7]:i===3?[4,5]:i===2?[4,5,7]:i===1?[4,5,7,3,6,
 function seed(){
  S={serial:1000,sections:{},logs:[],wallets:[1000000,500000,...centers.flatMap(()=>[200000,80000,10000,35000,60000,40000])].map(a=>({a,p:0,h:0,u:0,start:a}))}
  for(b of centers){
-  S.sections[b]={orders:[],oa:[],moves:[],acts:[],omsDrafts:[],rule:{weights:[1000,1000,2000,2000,4000],rate:500,version:1},terms:[[100,0,0,0],[100,50,30,20],[100,200,200,100],[50,0,0,50],[0,50,100,0]].map(rs=>rs.map(r=>({r,a:'2026-01-01',z:'2026-12-31'})))}
+  S.sections[b]={orders:[],oa:[],moves:[],acts:[],omsDrafts:[],rule:{weights:[1000,1000,2000,2000,4000],rate:500,version:1},terms:[[100,0,0,0,0,0],[50,30,20,50,30,20],[0,0,100,200,200,100],[0,50,0,0,0,50],[0,0,0,50,100,0]].map(rs=>rs.map(r=>({r,a:'2026-01-01',z:'2026-12-31'})))}
   decide(request('计提规则',names[b]+'中心 V1',null,structuredClone(aut().rule)),true,'初始分配比例已核对')
   decide(request('客户条款',people()[1],null,{c:1,rows:structuredClone(aut().terms[1])}),true,'四项费用已核对')
   const sample=(c,n)=>createOrder({...omDefault(c),pr0:100,q0:n,q1:0})
@@ -1854,7 +1904,7 @@ function render(top=true){
  (msg?'<div class="msg" role="status">'+esc(msg)+link('关闭','dismiss')+'</div>':'')+(saved?'':tip('浏览器未能保存演示数据，关闭页面后可能丢失。','gold'))+
  (fundPage(page)?fundContent():[home,rules,clients,orders,detail,dispatch,null,transfers,activities,oaPage,null,null,null,termsEditor][page]())+
  '<small>脱骨侠　/　二期营销工作台　 ·　金额单位为元　 ·　模拟单据仅保存在本机　 ·　<a href="#legacy" target="_blank" rel="noopener">旧版归档</a></small>'
- if($('filter'))$('filter').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));q=d.query.trim();fil=d.sel||'';filterFrom=d.from||'';filterTo=d.to||'';render(false)}
+ if($('filter'))$('filter').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));if(page===2&&d.from&&d.to&&d.to<d.from){const to=e.target.elements.to;to.setCustomValidity('截止日期不能早于开始日期');to.reportValidity();e.target.oninput=()=>to.setCustomValidity('');return}q=d.query.trim();if(page!==2||pane!=='settings'){fil=d.sel||'';filterFrom=d.from||'';filterTo=d.to||'';}render(false)}
  if(page===13)mountEditor()
  if(top)window.scrollTo(0,0)
 }
@@ -1959,16 +2009,84 @@ function rules(){
  table('归属钱包|分配范围|#当前占比|#净额 100 元分得',[...r.weights.map((n,i)=>[['公司池','市场部','所属中心','所属大区','所属省区'][i],i<2?'全公司共用':'本单归属',pct(n),cash(n)]),['合计','', '100%','100.00']]),tag('合计 100%'))+
  row([link('规则审批记录 →','oaFilter','计提规则'),go(2,'客户费用 →')].join(''))
 }
+// 金额按财审快照归集，每单一次。回执只改变签收分组。
+function feeTotals(orders){
+ const values=feeNames.map(()=>0)
+ let signedRebate=0
+ for(const o of orders){
+  feeParts(o.t.rows).forEach((x,i)=>{
+   if(!x)return
+   values[i]+=x.m
+   if(o.done&&rebateIndex(i))signedRebate+=x.m
+  })
+ }
+ const rebate=values[0]+values[1]+values[2]+values[6]
+ return {values,rebate,signedRebate,total:total(values)}
+}
+function costOrders(){
+ return scopedOrders().filter(o=>{
+  if(!o.t)return false
+  const day=o.t.time.slice(0,10)
+  return (!filterFrom||day>=filterFrom)&&(!filterTo||day<=filterTo)&&(!fil||fil===(o.done?'已签收':'待签收'))
+ }).sort((x,y)=>y.t.time.localeCompare(x.t.time))
+}
+function costHeader(t){
+ const metric=(title,m,note='')=>'<div><span>'+title+'</span><strong>'+cash(m)+'</strong>'+(note?'<small>'+note+'</small>':'')+'</div>'
+ return '<section class="card costMetrics">'+metric('累计计提返利',t.rebate,'已签收 '+money(t.signedRebate)+'　待签收 '+money(t.rebate-t.signedRebate))+
+ [0,1,2,...(t.values[6]?[6]:[])].map(i=>metric(i===6?'未分期':feeNames[i],t.values[i])).join('')+'</section>'
+}
+function costSummary(list){
+ const ids=new Set(list.map(([c])=>c)),orders=costOrders().filter(o=>ids.has(o.c)),t=feeTotals(orders)
+ const field=(name,label,day)=>'<label>'+label+'<input name="'+name+'" value="'+day+'" type="date"></label>'
+ const search=filters('搜索客户或省区',['已签收','待签收']).replace('全部类型','全部签收状态').replace('<select',field('from','财审日期',filterFrom)+field('to','至',filterTo)+'<select').replace('aria-label="筛选"','aria-label="签收状态"')
+ const tableRows=list.map(([c])=>{
+  const rows=orders.filter(o=>o.c===c),v=feeTotals(rows)
+  const amount=(x)=>rows.length?money(x):'—'
+  return [info(people()[c],wname(province(c))+' · '+rows.length+' 笔财审订单'),'<b class="rebateCell">'+amount(v.rebate)+'</b>',...v.values.slice(3,6).map(amount),'<b>'+amount(v.total)+'</b>',row((rows.length?link('费用明细','feeDetail',c):'')+termAction(c))]
+ })
+ if(list.length&&orders.length)tableRows.push(['<b>合计</b>',...[t.rebate,...t.values.slice(3,6),t.total].map(n=>'<b>'+money(n)+'</b>'),''])
+ return '<div class="feeView"><div class="feeSearch">'+search+'</div>'+
+ (orders.length?costHeader(t):'')+
+ '<section class="card block costTable"><div class="ct"><h2>客户费用汇总</h2><small>按财审日期统计计提金额，未扣除已兑付金额。</small></div>'+
+ (list.length&&!orders.length?empty('当前范围内没有财审订单，请调整日期或签收状态。'):'')+
+ table('客户|#返利|#搭赠|#前后台差额扣减|#价格抵扣|#费用合计|操作',tableRows,'没有匹配的客户，请调整查询。')+'</section></div>'
+}
+function feeDetail(c){
+ if(page!==2||city()||!clientAllowed(c))return
+ const orders=costOrders().filter(o=>o.c===c)
+ if(!orders.length)return
+ const all=feeTotals(orders),done=feeTotals(orders.filter(o=>o.done))
+ const amounts=(x,y)=>[money(x-y),money(y),'<b>'+money(x)+'</b>']
+ const order=[0,1,2,...(all.values[6]?[6]:[]),3,4,5]
+ const details=[['<b>返利小计</b>',...amounts(all.rebate,done.rebate)],...order.map(i=>[(rebateIndex(i)?'　':'')+feeNames[i],...amounts(all.values[i],done.values[i])])]
+ details.push(['<b>费用合计</b>',...amounts(all.total,done.total)])
+ const records=orders.map(o=>{
+  const t=o.t,v=feeTotals([o])
+  const lines=itemized(t.rows).filter(x=>x.status==='有效').map(x=>[x.label,pct(x.r),money(x.m)])
+  return '<details class="costSource"><summary><b>'+esc(o.id)+'</b>　'+esc(t.time.slice(0,10))+'　'+(o.done?'已签收':'待签收')+'<span>返利 '+cash(v.rebate)+'　费用合计 '+cash(v.total)+'</span></summary>'+
+   '<p>财审时间 '+esc(t.time.replace('T',' '))+'　商品流水 '+cash(t.base)+'</p>'+table('有效条款|#比例|#计提金额',lines,'该单没有有效的客户费用。')+'</details>'
+ }).join('')
+ const period=filterFrom||filterTo?(filterFrom||'不限')+' 至 '+(filterTo||'不限'):'全部财审日期'
+ openFundDrawer(people()[c]+' · 费用明细','<section class="card block"><div class="ct"><h2>计提金额（元）</h2><small>'+period+' · '+(fil||'全部签收状态')+'</small></div>'+
+ table('费用类型|#待签收|#已签收|#合计',details)+'</section><section class="card block"><div class="ct"><h2>来源订单（'+orders.length+'）</h2><small>展开查看财审时的比例和金额</small></div>'+records+'</section>')
+}
+function termAction(c){
+ const pending=pendingTerms(c)
+ return pending?link('审批中 · 查看','oa',pending.id):link('编辑配置','terms',c)
+}
 function clients(){
  const list=availableClients().filter(([c,name])=>name.includes(q))
- return '<section class="card block"><div class="ct"><h2>经销商费用条款</h2>'+filters('搜索客户或省区')+'</div>'+
+ const nav=tabs([['','费用汇总'],['settings','费用配置']])
+ const content=pane!=='settings'?costSummary(list):'<section class="card block"><div class="ct"><h2>经销商费用条款</h2>'+filters('搜索客户或省区')+'</div>'+
  table('客户|'+fees.join('|')+'|操作',list.map(([c])=>{
-  const pending=pendingTerms(c)
-  return [info(people()[c],wname(province(c))),...aut().terms[c].map(x=>x.r?'<b>'+pct(x.r)+'</b><small>'+x.a+'<br>至 '+x.z+'</small>':'—'),pending?link('审批中 · 查看','oa',pending.id):link('编辑配置','terms',c)]
- }),'没有匹配的客户，请调整查询。')+'</section>'+row(link('客户条款审批记录 →','oaFilter','客户条款'))
+  const parts=feeParts(aut().terms[c]),line=(x,label='')=>x?.r?'<div class="feeTerm"><b>'+label+pct(x.r)+'</b><small>'+x.a+' 至 '+x.z+'</small></div>':''
+  const rebates=[0,1,2,6].map(i=>line(parts[i],feeNames[i]+' ')).join('')
+  return [info(people()[c],wname(province(c))),rebates||'—',...parts.slice(3,6).map(x=>line(x)||'—'),termAction(c)]
+  }),'没有匹配的客户，请调整查询。')+'</section>'
+ return '<div class="split feeTabs">'+nav+link('客户条款审批记录 →','oaFilter','客户条款')+'</div>'+content
 }
 const pendingTerms=c=>openOA().find(x=>x.kind==='客户条款'&&x.data.c===c)
-const parseTerms=c=>aut().terms[c].map(x=>({enabled:x.r>0,value:x.r?String(x.r/100):'',a:x.a,z:x.z}))
+const parseTerms=c=>activeTerms(c).map(x=>({enabled:x.r>0,value:x.r?String(x.r/100):'',a:x.a,z:x.z}))
 function termsEditor(){
  const editing=focusId!=='',c=editing?+focusId:null
  return '<form id="feesForm"><section class="card block"><div class="ct"><h2>'+(editing?'编辑配置':'新增配置')+'</h2>'+tag('审批通过后生效','b')+'</div><div class="inset clientChoose"><label>经销商<select required id="feeClient" '+(editing?'disabled':'')+'><option value="">请选择经销商</option>'+opt(availableClients(),c??'')+'</select></label><div id="feeOrg"></div></div></section>'+
@@ -1986,17 +2104,18 @@ function mountEditor(){
   const wait=pendingTerms(c)
   if(wait){$('feeBody').innerHTML=tip('该客户有一笔待审批的配置。'+link('查看审批','oa',wait.id));return}
   const data=drafts.get(c)||parseTerms(c)
-  $('feeBody').innerHTML='<section class="card block"><div class="ct"><h2>费用项目</h2><small>按财审通过时间判断有效期，各项按同一笔商品流水计算。</small></div>'+
-  '<div id="feeRows">'+data.map((x,i)=>'<div class="costRow"><label class="check"><input id="on'+i+'" type="checkbox" '+(x.enabled?'checked':'')+'>'+fees[i]+'</label><label>比例（%）<input type="number" name="r'+i+'" min="0.01" max="100" step="0.01" required value="'+esc(x.value)+'" placeholder="填写比例"></label>'+input('生效日','a'+i,x.a,'date')+input('截止日','z'+i,x.z,'date')+'</div>').join('')+'</div>'+
+  $('feeBody').innerHTML='<section class="card block"><div class="ct"><h2>返利配置</h2><small>月返、季返、年返可叠加，均按财审通过当日的商品流水独立计提。</small></div>'+
+  '<div id="feeRows">'+data.map((x,i)=>(i===3?'<div class="ct feeGroup"><h2>其他费用</h2></div>':i===6?'<div class="ct feeGroup"><h2>原有返利</h2><small>设置新周期时，请关闭未分期返利，避免重复扣减。</small></div>':'')+'<div class="costRow"><label class="check"><input id="on'+i+'" type="checkbox" '+(x.enabled?'checked':'')+'>'+feeNames[i]+'</label><label>比例（%）<input type="number" name="r'+i+'" min="0.01" max="100" step="0.01" required value="'+esc(x.value)+'" placeholder="填写比例"></label>'+input('生效日','a'+i,x.a,'date')+input('截止日','z'+i,x.z,'date')+'</div>').join('')+'</div>'+
   '<div class="costNote" aria-live="polite"></div></section><div class="actions costActions">'+btn('取消','leaveTerms')+'<button type="submit" class="primary">提交泛微 OA</button></div>'
   update()
  }
- function readRows(){return fees.map((_,i)=>({enabled:$('on'+i).checked,value:form.elements['r'+i].value,a:form.elements['a'+i].value,z:form.elements['z'+i].value}))}
+ function readRows(){return activeTerms(c).map((_,i)=>({enabled:$('on'+i).checked,value:form.elements['r'+i].value,a:form.elements['a'+i].value,z:form.elements['z'+i].value}))}
  function update(){
   if(!$('feeRows'))return
   const rows=readRows()
   rows.forEach((x,i)=>{for(const n of ['r','a','z'])form.elements[n+i].disabled=!x.enabled})
-  form.querySelector('.costNote').textContent='已启用 '+rows.filter(x=>x.enabled).length+' 项。关闭某项后，审批通过时将停止该项扣减。已财审订单不受影响。'
+  const d=DAY,rate=sum(rows.slice(0,3),x=>x.enabled&&x.a<=d&&x.z>=d?cents(x.value||0):0)
+  form.querySelector('.costNote').textContent='已启用 '+rows.filter(x=>x.enabled).length+' 项。'+(rows[6]?.enabled?'保留原有未分期返利。':'按演示日 '+d+' 试算，三种返利合计 '+pct(rate)+'。')+'审批通过后仅影响后续财审。'
  }
  picker.onchange=loadClient
  form.oninput=()=>{$('feeError').hidden=true;update()}
@@ -2005,11 +2124,14 @@ function mountEditor(){
   run(()=>{
    chk(clientAllowed(c)&&!pendingTerms(c),'请确认客户及审批状态。')
    const rows=readRows().map((x,i)=>{
-    if(!x.enabled)return {...aut().terms[c][i],r:0}
-    chk(x.a<=x.z,fees[i]+'的截止日不能早于生效日。')
+    if(!x.enabled)return {...activeTerms(c)[i],r:0}
+    chk(x.a<=x.z,feeNames[i]+'的截止日不能早于生效日。')
     return {a:x.a,z:x.z,r:cents(x.value)}
    })
-   chk(rows.some((x,i)=>{const y=aut().terms[c][i];return x.r!==y.r||x.a!==y.a||x.z!==y.z}),'配置没有变化，请修改后再提交。')
+   chk(!rows[6]?.r||!rows.slice(0,3).some(x=>x.r),'请先取消勾选原有的未分期返利，再按月、季、年配置。')
+   const before=activeTerms(c)
+   chk(rows.some((x,i)=>{const y=before[i];return x.r!==y.r||x.a!==y.a||x.z!==y.z}),'配置没有变化，请修改后再提交。')
+   if(rows.length===7&&!rows[6].r)rows.pop()
    const req=request('客户条款',people()[c],null,{c,rows})
    page=9;return req.id+' 已提交，审批通过前沿用原条款。'
   })
@@ -2045,7 +2167,7 @@ function entryDetail(o,c){
  const state=o.done?'回执齐全，已同步记账。':(o.batches.length?'已收 '+received(o)+' / '+o.batches.length+' 批回执。':'尚未发货。')+'整单回执齐全后一次生效。'
  const head='<div class="split entryHead"><div><h2>'+flowNo(o)+'　'+badge(flowState(o))+'</h2><small>'+buyersFor(c,o.c)+'　·　'+names[c]+'中心'+'　·　来源订单 '+o.id+'</small></div><div><small>财审通过　'+t.time.replace('T',' ')+'　·　规则 V'+t.version+'</small>'+(time?'<small>生效时间　'+esc(time)+'</small>':'')+'</div></div>'
  const formula='<div class="split entryFormula"><span>商品流水 '+cash(t.base)+' × '+pct(t.rate)+'　｜　计提 '+cash(t.gross)+'　−　扣减 '+cash(t.deduct)+'</span><strong class="'+(t.net<0?'warn':'')+'">净入池 '+cash(t.net)+'</strong></div>'
- const deductions=table('费用类型|有效期|#比例|财审时判定|#本单扣减',t.rows.map((x,i)=>[fees[i],x.r?x.a+' 至 '+x.z:'—',pct(x.r),tag(x.status,x.status==='有效'?'':'g'),money(x.m)]))
+ const deductions=table('费用类型|有效期|#比例|财审时判定|#本单扣减',itemized(t.rows).map(x=>[x.label,x.r?x.a+' 至 '+x.z:'—',pct(x.r),tag(x.status,x.status==='有效'?'':'g'),money(x.m)]))
  const split=table('归属钱包|#分配比例|#'+(o.done?'已生效金额':'待生效金额'),t.share.flatMap((m,i)=>permitted(t.route[i])?[[t.route[i]===2?names[c]+'中心':wname(t.route[i]),pct(t.weights[i]),'<b class="'+(m<0?'warn':'')+'">'+signed(m)+'</b>']]:[]))
  return '<section class="card block entryView">'+head+formula+
  '<h3>客户费用扣减</h3>'+deductions+
@@ -2362,7 +2484,7 @@ function configure(){
 }
 function showOA(r){
  const x=r.data,t=find(aut().moves,r.target),a=find(aut().acts,r.target)
- let extra=t?pairs([['调拨方向',wname(t.i)+' → '+wname(t.j)],['用途',t.reason]]):a?pairs([['活动',a.name],['经销商',people()[a.c]],['申请说明',a.desc],...(r.kind==='费用核销'?[['执行数据',x.detail],['上传凭证',x.proof]]:[])]):x.weights?pairs([['计提比例',pct(x.rate)],...x.weights.map((m,i)=>[['公司池','市场部','所属中心','所属大区','所属省区'][i],pct(m)])]):pairs(x.rows.map((v,i)=>[fees[i],v.r?pct(v.r)+' · '+v.a+' 至 '+v.z:'不扣减']))
+ let extra=t?pairs([['调拨方向',wname(t.i)+' → '+wname(t.j)],['用途',t.reason]]):a?pairs([['活动',a.name],['经销商',people()[a.c]],['申请说明',a.desc],...(r.kind==='费用核销'?[['执行数据',x.detail],['上传凭证',x.proof]]:[])]):x.weights?pairs([['计提比例',pct(x.rate)],...x.weights.map((m,i)=>[['公司池','市场部','所属中心','所属大区','所属省区'][i],pct(m)])]):pairs(itemized(x.rows).map(v=>[v.label,v.r?pct(v.r)+' · '+v.a+' 至 '+v.z:'不扣减']))
  const pending=r.st==='审批中'&&!city()
  modal('泛微 OA · '+r.id,pairs([['事项',r.kind+' · '+r.target],['发起人',r.by],['申请时间',r.time],['状态',r.st],['审批节点','中心负责人 → 财务'],...(r.m!=null?[['金额',cash(r.m)]]:[])])+extra+(pending?input('模拟回传意见','remark','已核对业务资料'):pairs([['回传时间',r.at||'等待中'],['意见',r.remark||'—']])),pending?d=>resolve(r,true,d.remark):null,'模拟通过',pending?btn('模拟驳回','reject','danger',r.id):'')
 }
@@ -2451,6 +2573,7 @@ function handle(action,id=''){
  if(action==='detail')return nav(4,id,{keep:true})
  if(action==='trace')return openTrace(id)
  if(action==='rule'&&!city())return configure()
+ if(action==='feeDetail')return feeDetail(+id)
  if(action==='terms'&&!city()&&clientAllowed(+id))return nav(13,id,{keep:true})
 
  if(action==='audit'){

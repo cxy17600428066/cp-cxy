@@ -9,6 +9,17 @@ const {chromium}=require(process.env.PLAYWRIGHT_HOME||'playwright'),assert=requi
  const shot=n=>process.env.SAVE_SCREENSHOTS&&p.screenshot({path:__dirname+'/'+n+'.png'}),action=(a,id='',s='')=>p.locator(s+' [data-a="'+a+'"]'+(id!==''?'[data-id="'+id+'"]':'')).first().click(),go=async i=>{if(i===10){await action('go',6,'aside');return tab(10)}await action('go',i,'aside');if(i===6)await tab(6)},field=(name,v)=>p.fill('#frm [name='+name+']',v),submit=async()=>{await p.click('#frm [type=submit]');if(await p.isVisible('#error'))throw Error(await p.innerText('#error'))},text=async()=>p.innerText(await p.isVisible('#fundDrawer')?'#fundDrawer':'#main'),state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('tgx-order-flow-20261217-v1'))),db=async()=>(await state()).sections[0],av=async()=>(await state()).wallets[4].a
  const tab=i=>action('fundTab',i),close=()=>action('closeFund')
  await shot('overview')
+ await go(2);await shot('costSummary');const metrics=()=>p.innerText('.costMetrics')
+ assert.match(await metrics(),/52\.00/);assert.match(await metrics(),/已签收 40\.00.*待签收 12\.00/)
+
+ await action('feeDetail',1);await p.click('.costSource summary');await shot('feeBreakdown')
+ assert.match(await text(),/月返[\s\S]*20\.00[\s\S]*季返[\s\S]*12\.00[\s\S]*年返[\s\S]*8\.00/)
+ await close();await p.selectOption('#filter [name=sel]','已签收');await p.click('#filter button');assert.match(await metrics(),/40\.00/)
+ await p.fill('#filter [name=from]','2027-01-01');await p.click('#filter button');assert.match(await text(),/没有财审订单/)
+ await action('clear');await action('pane','settings');await shot('feeTermsNew')
+ await action('terms',1);await shot('feeEditorNew');await action('leaveTerms')
+ await go(6);await tab(11);await action('entry','0:SO-1003');assert.equal(await p.locator('.entryView table').first().locator('tbody tr').count(),6);assert.match(await text(),/月返[\s\S]*季返[\s\S]*年返/);await close()
+ await go(0)
  assert.equal(await p.locator('aside [data-id="10"]').count(),0)
  await action('go',6,'aside')
  assert.match(await text(),/可用余额变动/)
@@ -61,6 +72,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_HOME||'playwright'),assert=requi
  const clean=async(selector='#main')=>assert.doesNotMatch(await p.innerText(selector),/净入池|客户费用扣减|钱包分配|预计入池|计提与扣减|归属钱包|五个钱包|待生效/)
  await clean('#kaForm');await p.fill('#kaForm [name=pr0]','100');await p.fill('#kaForm [name=q0]','2');await p.click('#kaForm [type=submit]');await clean('#dialog');await submit()
  assert.equal(await p.locator('#kaDrawer[open]').count(),0);assert.equal(await p.innerText('main h1'),'订单列表');assert.equal(await p.inputValue('#filter input[name=query]'),'悦食');assert.equal((await db()).omsDrafts.length,0);await shot('order');await clean()
+  const testOrder=(await db()).orders.find(o=>o.c===1&&o.t)
+ assert.deepEqual(testOrder.t.rows.map(r=>r.m),[2000,1200,800,2000,1200,800]);assert.equal(testOrder.t.deduct,8000);assert.equal(testOrder.t.net,12000)
  let o=(await db()).orders[0],before=await av()
  await action('audit',o.id);await field('time','2026-12-31T23:59');await clean('#dialog');await submit();await clean()
  assert.equal((await db()).orders[0].t.net,800)
@@ -137,12 +150,20 @@ const {chromium}=require(process.env.PLAYWRIGHT_HOME||'playwright'),assert=requi
  await shot('global-permission')
  await p.selectOption('#sector','0');await p.selectOption('#role','0');await go(2)
  await action('newTerms');await p.selectOption('#feeClient','0')
- await p.check('#on1');await p.fill('#feesForm [name=r1]','0.5');await shot('fee-config')
+ await p.check('#on2');await p.fill('#feesForm [name=r2]','0.25');await p.fill('#feesForm [name=z2]','2026-12-18');await p.check('#on1');await p.fill('#feesForm [name=r1]','0.5');await shot('fee-config')
  await p.fill('#feesForm [name=z1]','2025-01-01');await p.click('#feesForm [type=submit]');assert.match(await p.innerText('#feeError'),/截止日/)
  await p.fill('#feesForm [name=z1]','2026-12-31');await p.click('#feesForm [type=submit]')
  const req=(await db()).oa[0];assert.equal((await db()).terms[0][1].r,0)
  await action('oa',req.id);await submit();assert.equal((await db()).terms[0][1].r,50)
- await p.setViewportSize({width:390,height:860});await action('terms',0);await shot('fee-phone')
+ await go(3);await action('omNew');await p.fill('#kaForm [name=pr0]','100');await p.fill('#kaForm [name=q0]','1');await p.click('#kaForm [type=submit]');await submit()
+ const newest=(await db()).orders[0];await action('audit',newest.id);await field('time','2026-12-18T23:59');await submit()
+ const snap=(await db()).orders[0].t;assert.deepEqual(snap.rows.slice(0,3).map(x=>x.m),[200,50,25]);assert.equal(snap.deduct,275);assert.equal(snap.net,325)
+ await go(2);await action('feeDetail',0);await p.locator('.costSource summary').filter({hasText:newest.id}).click();assert.match(await text(),/0\.25%/);await close()
+ await go(3);await action('omNew');await p.fill('#kaForm [name=pr0]','100');await p.fill('#kaForm [name=q0]','1');await p.click('#kaForm [type=submit]');await submit()
+ await action('audit',(await db()).orders[0].id);await field('time','2026-12-19T00:00');await submit()
+ assert.equal((await db()).orders[0].t.deduct,250)
+ await go(2);await p.setViewportSize({width:390,height:860});await shot('feeMobileSummary')
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390);await action('terms',0);await shot('fee-phone')
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390);await action('leaveTerms');await shot('phone')
  for(const i of [0,1,2,3,5,6,7,8,9]){await action('menu');await go(i);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390,'width page '+i)}
  await action('menu');await go(6);for(const i of [6,11,10]){await tab(i);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390);await shot('fund-mobile-'+i);if(i===11){await action('entry');assert.equal(await p.locator('#fundDrawer').evaluate(el=>el.scrollWidth<=el.clientWidth),true);await shot('fund-mobile-drawer');await close()}}
@@ -150,9 +171,18 @@ const {chromium}=require(process.env.PLAYWRIGHT_HOME||'playwright'),assert=requi
  assert.ok(await p.locator('.orderModal .omBody').evaluate(x=>x.scrollWidth<=x.clientWidth))
  await p.fill('#kaForm [name=q0]','9');await p.keyboard.press('Escape');await action('omDiscard');await p.locator('#kaDrawer').waitFor({state:'detached'})
  assert.equal(await p.innerText('main h1'),'订单列表')
- for(const [hash,title] of [['pools','可用余额变动'],['fees','经销商费用条款'],['configure-fees','请选择要配置']]){
+ for(const [hash,title] of [['pools','可用余额变动'],['fees','客户费用汇总'],['configure-fees','请选择要配置']]){
   await p.goto('about:blank');await p.goto(file+'#'+hash);assert.ok((await text()).includes(title))
  }
+ await p.evaluate(()=>{
+  const key='tgx-order-flow-20261217-v1',s=JSON.parse(localStorage.getItem(key)),a=s.sections[0]
+  a.terms[0]=[a.terms[0][0],...a.terms[0].slice(3,6)]
+  const o=a.orders.find(o=>o.c===0&&o.t?.base===100000&&o.t.deduct===1000)
+  o.t.rows=[o.t.rows[0],...o.t.rows.slice(3,6)]
+  localStorage.setItem(key,JSON.stringify(s))
+ })
+ await p.setViewportSize({width:1440,height:940});await p.reload();await go(2);assert.match(await metrics(),/未分期/);await action('feeDetail',0);assert.match(await text(),/返利（未分期）/);await close()
+ await action('terms',0);assert.equal(await p.isChecked('#on6'),true);await p.check('#on0');await p.fill('#feesForm [name=r0]','1');await p.click('#feesForm [type=submit]');assert.match(await p.innerText('#feeError'),/未分期/)
  await p.goto('about:blank');await p.goto(file+'#statement');assert.match(await text(),/可用余额变动/);await p.goto('about:blank');await p.goto(file+'#entries');assert.match(await text(),/入池记录/);await p.goto('about:blank');await p.goto(file+'#legacy');assert.match(await text(),/订单列表/);assert.equal(errs.length,0);console.log('PASS forms, config, persistence, snapshot, all pages, mobile')
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

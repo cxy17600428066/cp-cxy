@@ -579,14 +579,14 @@
   }
 
   function resetFilters() {
-    keyword.value = '';
-    periodStart.value = periodEnd.value = '';
-    setDateError(false);
     if (customer === null) {
+      keyword.value = '';
       clearSummaryFilters();
       history.replaceState(null, '', reportHash(summaryFilter));
     } else {
       clearDetailFilters();
+      periodStart.value = periodEnd.value = '';
+      setDateError(false);
     }
     render();
   }

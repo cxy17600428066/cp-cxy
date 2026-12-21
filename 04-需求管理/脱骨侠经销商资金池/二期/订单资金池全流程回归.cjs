@@ -98,9 +98,9 @@ const {chromium}=require(process.env.PLAYWRIGHT_HOME||'playwright'),assert=requi
  await p.selectOption('#sector','1');await go(5);await clean();await action('proof',target.id);await submit()
  assert.equal((await state()).sections[1].orders.find(x=>x.id===target.id).done,true)
  await p.selectOption('#sector','0');await go(6);await action('pending','0');assert.equal(await p.locator('main tbody tr').count(),4)
- await tab(6);await p.selectOption('#role','3');await go(8);let a=(await db()).acts[0];await action('gap',a.id);await submit();assert.equal(await av(),a.m);await action('apply',a.id);await submit();assert.equal(await av(),0)
+ await tab(6);await p.selectOption('#role','3');await go(8);await shot('applications');let a=(await db()).acts[0];await action('gap',a.id);await submit();assert.equal(await av(),a.m);await action('apply',a.id);await submit();assert.equal(await av(),0)
  await action('oa',(await db()).oa[0].id);await submit()
- await action('execute',a.id);await field('actual','250');await submit()
+ await action('execute',a.id);await field('actual','250');await submit();await action('oa',(await db()).oa[0].id);await submit();await action('requestBill',a.id);await submit();await action('oa',(await db()).oa[0].id);await submit();await shot('posting');assert.match(await text(),/上账待提交/);await action('bill',a.id);await submit();await action('oa',(await db()).oa[0].id);await action('reject',(await db()).oa[0].id);assert.equal(await av(),0);await action('bill',a.id);await submit()
  await action('oa',(await db()).oa[0].id);await submit();assert.equal(await av(),5000)
  await p.selectOption('#role','5'); await go(7);await action('move');await p.selectOption('#frm select[name=source]','1');await submit();assert.equal(await av(),5000);await action('oa',(await db()).oa[0].id);await submit();assert.equal(await av(),25000)
  console.log('budget & OA pass')
@@ -168,7 +168,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_HOME||'playwright'),assert=requi
  await go(2);await p.setViewportSize({width:390,height:860});await action('newTerms');await shot('fee-phone');await action('cancel')
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390);await action('terms',0);await shot('fee-phone')
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390);await shot('phone')
- for(const i of [0,1,2,3,5,6,7,8,9]){await action('menu');await go(i);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390,'width page '+i)}
+ for(const i of [0,1,2,3,5,6,7,8,14,9]){await action('menu');await go(i);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390,'width page '+i)}
  await action('menu');await go(6);for(const i of [6,11,10]){await tab(i);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390);await shot('fund-mobile-'+i);if(i===11){await action('entry');assert.equal(await p.locator('#fundDrawer').evaluate(el=>el.scrollWidth<=el.clientWidth),true);await shot('fund-mobile-drawer');await close()}}
  await action('menu');await go(3);await action('omNew');await shot('mobileOrderPopup')
  assert.ok(await p.locator('.orderModal .omBody').evaluate(x=>x.scrollWidth<=x.clientWidth))

@@ -184,7 +184,7 @@ body:has(.orderModal[open]){overflow:hidden}
  .costSource summary span{float:none;display:block;margin-top:4px}
  .feeTabs{gap:8px}
 }
-#dialog:has(#planLines){width:min(920px,96vw)}.planLine{display:grid;grid-template-columns:1.2fr .8fr 1fr 1fr auto;gap:12px;align-items:end;border-bottom:1px solid var(--line);padding:16px 0}.planLine>*{min-width:0}.planLine input,.planLine select{min-width:0;width:100%}#planLines{margin-bottom:12px}#frm:has(#planLines) .actions{flex-wrap:wrap}@media(max-width:800px){.planLine{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.planLine input{padding-inline:4px}}</style></head>
+#dialog:has(#planLines){width:min(920px,96vw)}.planLine{display:grid;grid-template-columns:1.2fr .8fr 1fr 1fr auto;gap:12px;align-items:end;border-bottom:1px solid var(--line);padding:16px 0}.planLine>*{min-width:0}.planLine input,.planLine select{min-width:0;width:100%}#planLines{margin-bottom:12px}#frm:has(#planLines) .actions{flex-wrap:wrap}@media(max-width:800px){.planLine{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.planLine input{padding-inline:4px}}.expenseSearch{padding:16px 20px}.expenseSearch .filters{margin:0;display:flex;flex-wrap:wrap;gap:10px;align-items:center}.expenseSearch input[type=date]{width:152px;min-width:0}.expenseTabs{padding:16px 20px;overflow:auto}.expenseTabs .switches{display:flex;flex-wrap:nowrap;width:max-content;gap:8px}.expenseTabs button{white-space:nowrap}.expenseDesk .scroll{overflow:auto}.expenseDesk th,.expenseDesk td{padding:14px 12px}.expenseDesk th{white-space:nowrap}.expenseDesk td{min-width:100px}.expenseDesk td:first-child{min-width:48px}.expenseDesk td:nth-child(2){min-width:146px}.expenseDesk td:last-child,.expenseDesk th:last-child{position:sticky;right:0;background:white;box-shadow:-4px 0 8px #143d350e;min-width:144px}.expenseDesk td:nth-child(7){min-width:120px}.expenseDesk .tag{white-space:nowrap}@media(max-width:960px){.expenseDesk td:last-child{position:static;box-shadow:none}.expenseDesk .filters input,.expenseDesk .filters select{max-width:100%}.expenseSearch{padding:12px}.expenseDesk td{min-width:0!important}.expenseDesk .tag{white-space:normal}}@media(min-width:961px){.expenseDesk .scroll table{table-layout:fixed;min-width:1140px;width:100%}.expenseDesk .scroll :is(td,th){min-width:0;white-space:normal;padding:12px 8px;overflow-wrap:anywhere}.expenseDesk .scroll th:first-child{width:46px}.expenseDesk .scroll th:last-child{width:130px}.expenseDesk .scroll th:nth-child(2){width:124px}.expenseDesk .scroll .tag{white-space:normal}.expenseDesk .scroll button.link{padding:6px 2px}.expenseDesk .expenseTabs{scrollbar-width:thin;padding:12px}.expenseDesk .switches button{padding:9px 10px}}@media(min-width:961px){.expenseDesk .scroll th:first-child{width:56px;white-space:nowrap}.expenseDesk .scroll td:first-child,.expenseDesk .scroll th:first-child{padding-inline:8px}.expenseDesk .scroll td .tag{font-size:12px;padding:4px 6px;gap:4px;white-space:nowrap}.postDesk .scroll th:nth-child(6),.applyDesk .scroll th:nth-child(7){width:130px}.expenseDesk .scroll .actDates{white-space:nowrap;font-size:13px}.expenseDesk .scroll td{padding-inline:8px}.expenseDesk .scroll th:last-child{width:114px}.expenseDesk .scroll th:nth-child(2){width:108px}}</style></head>
 <body><a class="skip" href="#main">跳至内容</a><div id="shade"></div><aside id="side" aria-label="主导航"></aside><div id="wrap"><header id="bar"></header><main id="main" tabindex="-1"></main></div><dialog aria-labelledby="mt" id="dialog"></dialog><noscript>请在浏览器启用 JavaScript 后查看业务演示。</noscript>
 <script>
 'use strict';
@@ -1829,7 +1829,7 @@ function move(i,j,m,reason,aid=''){
  return t
 }
 function applyAct(a){
- chk(['待补足','已驳回'].includes(a.st)&&a.m<=budget(a.c).a,'省区可用资金不足，请先补足差额。')
+ chk(['待补足','已驳回','已撤回'].includes(a.st)&&a.m<=budget(a.c).a,'省区可用资金不足，请先补足差额。')
  post(province(a.c),a.id,'活动预占',-a.m,0,a.m)
  a.st='申请审批中';a.oa=request('活动申请',a.id,a.m).id
 }
@@ -1839,7 +1839,7 @@ function activity(c,name,m,desc){
  return a
 }
 function execute(a,proof,actual,detail){
- chk(a.st==='执行中'&&actual>=0&&actual<=a.m,'核销金额不能高于审批额度。')
+ chk(['执行中','上账待提交','结案驳回'].includes(a.st)&&actual>=0&&actual<=a.m,'核销金额不能高于审批额度。')
  Object.assign(a,{proof,actual,detail,st:'核销审批中'})
  a.oa=request('费用核销',a.id,actual,{detail,proof}).id
 }
@@ -1855,8 +1855,17 @@ function decide(r,ok,remark=''){
  }else if(kind==='活动申请'){
   a.st=ok?'执行中':'已驳回'
   post(province(a.c),id,ok?'活动锁定':'驳回释放',ok?0:m,0,ok?0:-m)
+ }else if(kind==='活动执行'){
+  a.st=ok?'活动结束':'执行中'
+ }else if(kind==='活动变更/中止'){
+  a.st=ok&&data.stop?'已中止':'执行中'
+  if(ok&&data.stop)post(province(a.c),id,'中止释放',a.m,0,-a.m)
+  if(ok&&!data.stop){a.end=data.end;a.desc=data.detail}
+ }else if(kind==='上账申请'){
+  a.st=ok?'上账待提交':'上账申请驳回'
+  if(ok)a.created=now()
  }else if(kind==='费用核销'){
-  a.st=ok?'已核销':'执行中'
+  a.st=ok?'已核销':'结案驳回'
   if(ok)post(province(a.c),id,'活动核销',a.m-m,0,-a.m,m,'退回结余 '+money(a.m-m))
  }else if(kind==='客户条款'&&data.items)planApprove(r,ok)
  else if(ok&&kind==='客户条款'){
@@ -1876,9 +1885,10 @@ function seed(){
   const sample=(c,n)=>createOrder({...omDefault(c),pr0:100,q0:n,q1:0})
   let o=sample(1,40);audit(o,400000,DAY+'T09:00');ship(o,40);receipt(o,0,'整单签收.jpg')
   move(3,5,20000,'浙江门店陈列');move(1,4,15000,'年末新品推广')
-  let a=activity(0,'门店试吃',3000,'南京 3 家门店试吃');decide(aut().oa[0],true);execute(a,'试吃记录.jpg',2600,'实际执行 3 场');decide(aut().oa[0],true)
+  let a=activity(0,'门店试吃',3000,'南京 3 家门店试吃');decide(aut().oa[0],true);execute(a,'试吃记录.jpg',2600,'实际执行 3 场');decide(aut().oa[0],true);Object.assign(a,{posted:2600,draw:0,created:now()})
   a=activity(1,'新品推广',2000,'门店物料');decide(aut().oa[0],true)
   activity(0,'门店陈列',30000,'10 家终端门店')
+  for(const item of aut().acts)Object.assign(item,{start:DAY,end:addDays(DAY,7),type:/陈列/.test(item.name)?'TP2-陈列费用':'CP1-促销费用'})
   o=sample(0,10);audit(o,100000,DAY+'T10:00')
   o=sample(2,2);audit(o,20000,DAY+'T11:00');ship(o,1);ship(o,1);receipt(o,0,'第1批.jpg')
   sample(0,1)
@@ -1886,30 +1896,30 @@ function seed(){
  b=0
 }
 
-const pages=['业务总览','计提与分配','客户费用','订单列表','订单详情','发货与签收','资金池管理','资金调拨','活动与核销','泛微 OA 记录','资金流水','入池流水','流水详情','客户费用配置']
+const pages=['业务总览','计提与分配','客户费用','订单列表','订单详情','发货与签收','资金池管理','资金调拨','费用申请','泛微 OA 记录','资金流水','入池流水','流水详情','客户费用配置','费用上账']
 const link=(text,op,id='',cl='link')=>btn(text,op,cl,id),primary=(text,op,id)=>link(text,op,id,'primary')
 const badge=s=>tag(s,/驳回|冲减/.test(s)?'r':/审批中|待|部分/.test(s)?'y':/执行/.test(s)?'b':'')
 const pad=s=>'<div class="inset">'+s+'</div>',row=s=>'<div class="row">'+s+'</div>'
 const path=()=>names[b]+'中心　/　华东大区 · 华南大区'
-const shownActs=()=>aut().acts.filter(a=>clientAllowed(a.c)&&(!city()||a.by===1))
+const shownActs=()=>aut().acts.filter(a=>!a.trash&&clientAllowed(a.c)&&(!city()||a.by===1))
 const shownOA=()=>aut().oa.filter(r=>city()?shownActs().some(a=>a.id===r.target):visibleRequest(r))
 const openOA=()=>shownOA().filter(r=>r.st==='审批中')
 const newAct=()=>primary('申请活动','activity')
 function render(top=true){
- const allowed=city()?[0,3,5,8,9]:[0,1,2,3,5,6,7,8,9]
+ const allowed=city()?[0,3,5,8,14,9]:[0,1,2,3,5,6,7,8,14,9]
  if(!allowed.includes(page)&&page!==4&&(city()||![10,11,13].includes(page)))page=0
  const current=page===13?2:fundPage(page)?6:page===4?(historyViews.at(-1)?.page===5?5:3):page
  $('side').innerHTML='<div class="logo"><div class="lg">'+icon(12)+'</div><div><b>脱骨侠</b><small>经销商营销工作台</small></div></div>'+allowed.map(i=>{
   const section={1:'规则管理',3:'订单管理',6:'资金管理',8:'营销与审批'}[i]
-  return (section?'<div class="navcat">'+section+'</div>':'')+btn(icon([0,8,3,5,5,1,0,2,4,7,6][i])+pages[i]+(i===9&&openOA().length?'<span>'+openOA().length+'</span>':''),'go','',i).replace('type="button"',current===i?'aria-current="page" type="button"':'type="button"')
+  return (section?'<div class="navcat">'+section+'</div>':'')+btn(icon([0,8,3,5,5,1,0,2,4,7,6,0,0,0,6][i])+pages[i]+(i===9&&openOA().length?'<span>'+openOA().length+'</span>':''),'go','',i).replace('type="button"',current===i?'aria-current="page" type="button"':'type="button"')
  }).join('')+'<div class="end">'+btn(icon(9)+'重置演示数据','reset')+'<div>本地演示 · 不发送真实审批</div></div>'
  $('bar').innerHTML='<button class="mobile" aria-label="展开菜单" data-a="menu">'+icon(11)+'</button><div class="crumb">'+(page===13?'客户费用　/　':fundPage(page)?'资金管理　/　':'销售资金池　/　')+'<b>'+pages[current===6?6:page]+'</b></div><div class="right"><span class="demo">模拟身份</span><select id="sector" aria-label="归属中心">'+opt(centers.map(i=>[i,names[i]+'中心']),b)+'</select><select id="role" aria-label="演示角色">'+opt(Object.entries(roles),role)+'</select>'+territoryControl()+'</div>'
- const adds=[btn('订单列表','go','primary',3),primary('修改比例','rule'),primary('新增费用方案','newTerms'),primary(icon(10)+'新增订单','omNew').replace('type="button"','type="button" aria-haspopup="dialog"'),returnLink()||go(3,'返回订单列表'),returnLink(),'',sources().length?primary('新增调拨','move'):'',newAct(),returnLink(),'','','',link('← 返回客户费用','leaveTerms')]
+ const adds=[btn('订单列表','go','primary',3),primary('修改比例','rule'),primary('新增费用方案','newTerms'),primary(icon(10)+'新增订单','omNew').replace('type="button"','type="button" aria-haspopup="dialog"'),returnLink()||go(3,'返回订单列表'),returnLink(),'',sources().length?primary('新增调拨','move'):'',primary(icon(10)+' 新增','activity')+btn('导出','actExport')+btn(pane==='trash'?'返回申请':'活动回收站','pane','',pane==='trash'?'':'trash'),returnLink(),'','','',link('← 返回客户费用','leaveTerms'),btn('导出','actExport')]
  $('main').innerHTML='<div class="head split"><div><h1>'+pages[current===6?6:page]+'</h1><p class="desc">'+scopeText()+'</p></div>'+row((page===0?btn('申请活动','activity'):'')+(fundPage(page)?fundTools():adds[page]))+'</div>'+
  (msg?'<div class="msg" role="status">'+esc(msg)+link('关闭','dismiss')+'</div>':'')+(saved?'':tip('浏览器未能保存演示数据，关闭页面后可能丢失。','gold'))+
- (fundPage(page)?fundContent():[home,rules,clients,orders,detail,dispatch,null,transfers,activities,oaPage,null,null,null][page]())+
+ (fundPage(page)?fundContent():[home,rules,clients,orders,detail,dispatch,null,transfers,activities,oaPage,null,null,null,null,activities][page]())+
  '<small>脱骨侠　/　二期营销工作台　 ·　金额单位为元　 ·　模拟单据仅保存在本机　 ·　<a href="#legacy" target="_blank" rel="noopener">旧版归档</a></small>'
- if($('filter'))$('filter').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));if(page===2&&d.from&&d.to&&d.to<d.from){const to=e.target.elements.to;to.setCustomValidity('截止日期不能早于开始日期');to.reportValidity();e.target.oninput=()=>to.setCustomValidity('');return}q=d.query.trim();if(page!==2||pane!=='settings'){fil=d.sel||'';filterFrom=d.from||'';filterTo=d.to||'';}render(false)}
+ if($('filter'))$('filter').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));if([2,8,14].includes(page)&&d.from&&d.to&&d.to<d.from){const to=e.target.elements.to;to.setCustomValidity('截止日期不能早于开始日期');to.reportValidity();e.target.oninput=()=>to.setCustomValidity('');return}q=d.query.trim();if(page!==2||pane!=='settings'){fil=d.sel||'';filterFrom=d.from||'';filterTo=d.to||'';}render(false)}
 
  if(top)window.scrollTo(0,0)
 }
@@ -2001,9 +2011,53 @@ function orders(){
  return [link(o.id,'detail',o.id)+'<small>'+o.d.date+'</small>',info(people()[o.c],wname(province(o.c))),money(base),money(base+cents(o.d.freight)),badge(status(o)),o.done||(!o.t&&city())?link('查看详情','detail',o.id):nextOrder(o)]
  }),'没有匹配的订单，请调整筛选条件。')+'</section>'
 }
+const activityTypes=['CP1-促销费用','TP2-陈列费用','TP2-进场费用','TP2-价格促销',...types]
+const actType=a=>a.type||(/陈列/.test(a.name)?activityTypes[1]:activityTypes[0])
+const actPeriod=a=>a.start?a.start+' 至 '+a.end:'—'
+const billNo=a=>'FYHX-'+a.id.replace(/^HD-/,'')
+const hasBill=a=>['已核销','核销审批中','上账待提交','结案驳回'].includes(a.st)
+const actStatus=a=>({'申请审批中':'活动申请','已驳回':'申请驳回','执行中':'活动执行中','已核销':'结案办结','核销审批中':'结案中'})[a.st]||a.st
+const billTabs=['上账待提交','结案中','结案驳回','结案办结']
+const appTabs=['待补足','活动申请','已撤回','申请驳回','活动执行中','执行待审核','活动变更/中止','已中止','活动结束','上账申请中','上账申请驳回',...billTabs]
+const actCity=a=>profile(a.c).region.split(' ').slice(0,2).join('')
+function actList(){
+ const trash=pane==='trash',bill=page===14
+ return aut().acts.filter(a=>{
+  if(!!a.trash!==trash||!clientAllowed(a.c)||city()&&a.by!==1||bill&&!hasBill(a))return false
+  const time=(bill?a.created||a.when:a.when).slice(0,10)
+  const start=!bill&&fil==='计划起止日期'?a.start:time,end=!bill&&fil==='计划起止日期'?a.end:time
+  return (!filterFrom||end>=filterFrom)&&(!filterTo||start<=filterTo)&&[a.name,a.id,billNo(a),people()[a.c],actType(a),actCity(a),roles[a.by]].join(' ').includes(q)
+ })
+}
+function actGrid(){
+ const bill=page===14,trash=pane==='trash',all=actList()
+ const states=bill?billTabs:appTabs
+ const active=({execute:'活动执行中',apply:'待补足'})[pane]||pane
+ const list=all.filter(a=>trash||!active||actStatus(a)===active||pane==='apply'&&a.st==='已驳回')
+ const nav=trash?'<h2>活动回收站</h2>':tabs([['','全部',all.length],...states.map(s=>[s,s,all.filter(a=>actStatus(a)===s).length])],active)
+ const cols=bill?'序号|单据编号|经销商名称|战区|关联营销活动申请单|活动时间|#核销费用（元）|#上账金额（元）|#业务员提现（元）|状态':'序号|单据编号|经销商名称|系统名称|归属省区 / 城市|提报人|计划起止日期|活动状态|活动类型|#申请费用（元）'
+ const data=list.map((a,i)=>{
+  const st=actStatus(a),period=actPeriod(a),customer=people()[a.c]
+  return bill?[i+1,billNo(a),customer,actCity(a),a.id,period,money(a.actual),a.posted==null&&a.st==='已核销'?'—':money(a.posted??a.actual),a.draw==null&&a.st==='已核销'?'—':money(a.draw||0),st]:
+  [i+1,a.id,customer,profile(a.c).system||'—',actCity(a),roles[a.by]||'—',period,st,actType(a),money(a.m)]
+ })
+ return {nav,cols,data,list}
+}
 function activities(){
- const list=shownActs(),checks={'':()=>true,apply:a=>['待补足','已驳回'].includes(a.st),execute:a=>a.st==='执行中',oa:a=>a.st.includes('审批中'),closed:a=>a.st==='已核销'}
- return '<section class="card block"><div class="ct">'+tabs([['','全部'],['apply','待补足与申请'],['oa','审批中'],['execute','执行中'],['closed','已核销']].map(([k,n])=>[k,n,list.filter(checks[k]).length]))+'</div>'+actTable(list.filter(checks[pane]))+'</section>'
+ const bill=page===14,{nav,cols,data,list}=actGrid()
+ const dates=(bill?'<span>创建时间</span>':'<select name="sel" aria-label="日期类型">'+opt(['申请时间','计划起止日期'].map(x=>[x,x]),fil)+'</select>')+'<input aria-label="开始日期" type="date" name="from" value="'+filterFrom+'"> 至 <input aria-label="结束日期" type="date" name="to" value="'+filterTo+'">'
+ const form=filters('单据编号、经销商或活动').replace('<button>查询',dates+'<button class="primary">搜索').replace('清除筛选','重置')
+ const rows=data.map((cells,i)=>{
+  const a=list[i],id=a.id,values=cells.map(esc)
+  if(a.start)values[bill?5:6]='<span class="actDates">'+esc(a.start)+'<br>至 '+esc(a.end)+'</span>'
+  values[1]=link(cells[1],bill?'bill':'act',id)
+  if(bill)values[4]=link(id,'act',id)
+  else{values[1]+='<small>'+esc(a.name)+'</small>';values[8]=tag(cells[8],'b')}
+  values[bill?9:7]=badge(actStatus(a))
+  values.push(a.trash?link('恢复','actRestore',id):bill?link(['上账待提交','结案驳回'].includes(a.st)?'提交上账':'查看','bill',id):actOptions(a)+(a.st==='已驳回'?link('移入回收站','actTrash',id):''))
+  return values
+ })
+ return '<section class="expenseDesk '+(bill?'postDesk':'applyDesk')+'"><div class="card block expenseSearch">'+form+'</div><div class="card block"><div class="expenseTabs">'+nav+'</div>'+table(cols+'|操作',rows,'暂无符合条件的记录。')+'</div></section>'
 }
 const sumOrders=(os,k)=>sum(os,o=>o.t?.[k]||0)
 
@@ -2276,7 +2330,13 @@ function actOptions(a){
   if(ongoing(a))return city()?tag('调拨审批中','y'):link('调拨审批中','oa',ongoing(a).oa)
   return need(a)?!sources().length?tag('等待上级补足','y'):link('补足 '+cash(need(a)),'gap',a.id):link('提交申请','apply',a.id)
  }
- if(a.st==='执行中')return link('上传执行数据','execute',a.id)
+ if(a.st==='执行中')return link('上传执行','execute',a.id)+link('变更/中止','changeAct',a.id)
+ if(['执行待审核','活动变更/中止','上账申请中'].includes(a.st))return link('查看 OA','oa',a.oa)
+ if(['活动结束','上账申请驳回'].includes(a.st))return link('申请上账','requestBill',a.id)
+ if(a.st==='已中止')return link('查看记录','oa',a.oa)
+ if(a.st==='申请审批中')return link('查看 OA','oa',a.oa)+link('撤回','withdrawAct',a.id)
+ if(a.st==='已撤回')return link('重新申请','apply',a.id)+link('移入回收站','actTrash',a.id)
+ if(hasBill(a))return link('查看上账单','bill',a.id)
  return a.st.includes('审批')?link('查看 OA','oa',a.oa):city()?'':link('核销流水','trace',a.id)
 }
 function actTable(as,short=false){
@@ -2532,13 +2592,14 @@ function configure(){
 }
 function showOA(r){
  const x=r.data,t=find(aut().moves,r.target),a=find(aut().acts,r.target)
- let extra=t?pairs([['调拨方向',wname(t.i)+' → '+wname(t.j)],['用途',t.reason]]):a?pairs([['活动',a.name],['经销商',people()[a.c]],['申请说明',a.desc],...(r.kind==='费用核销'?[['执行数据',x.detail],['上传凭证',x.proof]]:[])]):x.weights?pairs([['计提比例',pct(x.rate)],...x.weights.map((m,i)=>[['公司池','市场部','所属中心','所属大区','所属省区'][i],pct(m)])]):x.items?pairs([['操作',x.op],...x.items.map(p=>[p.id,planText(p)]),...(x.why?[['原因',x.why]]:[])]):pairs(itemized(x.rows).map(v=>[v.label,v.r?pct(v.r)+' · '+v.a+' 至 '+v.z:'不扣减']))
+ let extra=t?pairs([['调拨方向',wname(t.i)+' → '+wname(t.j)],['用途',t.reason]]):a?pairs([['活动',a.name],['经销商',people()[a.c]],['申请说明',a.desc],...(r.kind==='活动变更/中止'?[['事项',x.stop?'中止活动':'变更至 '+x.end],['说明',x.detail]]:x.detail?[['执行数据',x.detail],['上传凭证',x.proof]]:[])]):x.weights?pairs([['计提比例',pct(x.rate)],...x.weights.map((m,i)=>[['公司池','市场部','所属中心','所属大区','所属省区'][i],pct(m)])]):x.items?pairs([['操作',x.op],...x.items.map(p=>[p.id,planText(p)]),...(x.why?[['原因',x.why]]:[])]):pairs(itemized(x.rows).map(v=>[v.label,v.r?pct(v.r)+' · '+v.a+' 至 '+v.z:'不扣减']))
+ if(r.kind==='费用核销'&&x.posted!=null)extra+=pairs([['上账金额',cash(x.posted)],['业务员提现',cash(x.draw)]])
  const pending=r.st==='审批中'&&!city()
  modal('泛微 OA · '+r.id,pairs([['事项',r.kind+' · '+r.target],['发起人',r.by],['申请时间',r.time],['状态',r.st],['审批节点','中心负责人 → 财务'],...(r.m!=null?[['金额',cash(r.m)]]:[])])+extra+(pending?input('模拟回传意见','remark','已核对业务资料'):pairs([['回传时间',r.at||'等待中'],['意见',r.remark||'—']])),pending?d=>resolve(r,true,d.remark):null,'模拟通过',pending?btn('模拟驳回','reject','danger',r.id):'')
 }
 function resolve(r,ok,note){
  decide(r,ok,note)
- page=({'客户条款':2,'计提规则':1,'资金调拨':find(aut().moves,r.target)?.aid?8:7})[r.kind]??8
+ page=r.kind==='上账申请'&&ok?14:({'费用核销':14,'客户条款':2,'计提规则':1,'资金调拨':find(aut().moves,r.target)?.aid?8:7})[r.kind]??8
  return r.id+' '+r.st+(ok&&r.kind==='资金调拨'?'，资金已到账。':'。')
 }
 
@@ -2643,25 +2704,59 @@ function handle(action,id=''){
    return o.done?'回执齐全，整单已签收。':'已登记本批回执，整单尚未完成。'
   },'确认上传')
  }
+ if(action==='actExport'){
+  const {cols,data}=actGrid()
+  const csv=[cols.replaceAll('#','').split('|'),...data].map(r=>r.map(v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n')
+  const el=document.createElement('a');el.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));el.download=pages[page]+'.csv';el.click();setTimeout(()=>URL.revokeObjectURL(el.href),1000);return
+ }
+ if(['changeAct','requestBill','bill','act','execute','withdrawAct','actTrash','actRestore','apply'].includes(action)&&(!a||!clientAllowed(a.c)||city()&&a.by!==1))return
+ if(action==='withdrawAct')return modal('撤回活动申请',tip('撤回后释放预占金额 '+cash(a.m)+'。'),()=>{
+  const r=find(aut().oa,a.oa);chk(a.st==='申请审批中'&&r?.st==='审批中','审批已处理。')
+  r.st='已撤回';r.at=now();a.st='已撤回';post(province(a.c),id,'撤回释放',a.m,0,-a.m);pane='已撤回';return '已撤回并释放预占。'
+ },'确认撤回')
+ if(['actTrash','actRestore'].includes(action))return run(()=>{
+  chk(['已驳回','已撤回'].includes(a.st),'只能回收未生效的申请。');a.trash=action==='actTrash';return a.trash?'已移入回收站。':'已恢复。'
+ })
+ if(action==='bill'&&hasBill(a)){
+  const can=['上账待提交','结案驳回'].includes(a.st)
+  const amount=(label,key,m)=>num(label,key,m/100).replace('min="0.01"','min="0"')
+  return modal('费用上账 · '+billNo(a),pairs([['关联申请',a.id],['经销商',people()[a.c]],['活动时间',actPeriod(a)],['执行数据',a.detail],['凭证',a.proof],['状态',actStatus(a)],['核销费用',cash(a.actual)]])+
+  (can?two(amount('上账金额（元）','posted',a.posted??a.actual),amount('业务员提现（元）','draw',a.draw||0))+tip('两项合计不得超过核销费用。结案通过后仅按核销费用扣款一次。'):pairs([['上账金额',a.posted==null?'—':cash(a.posted)],['业务员提现',a.draw==null?'—':cash(a.draw)]]))+
+  oaTable(shownOA().filter(r=>r.target===id),true),can?d=>{
+   const posted=cents(d.posted),draw=cents(d.draw);chk(posted+draw<=a.actual,'上账金额与提现合计超过核销费用。')
+   Object.assign(a,{posted,draw});execute(a,a.proof,a.actual,a.detail);Object.assign(aut().oa[0].data,{posted,draw});page=9;return '上账单已提交结案审批。'
+  }:null,'提交结案审批',link('关联申请','act',id))
+ }
  if(action==='move')return transferForm(id===''?sources()[0]:+id)
+ if(action==='changeAct'&&a.st==='执行中')return modal('活动变更 / 中止',select('申请事项','op',['变更计划','中止活动'],0)+input('计划结束日','end',a.end||DAY,'date')+input('调整说明','detail',a.desc)+tip('中止通过后释放全部预占。变更计划不修改预算。'),d=>{
+  chk(d.op==='1'||d.end>=(a.start||DAY),'结束日期早于计划开始日。')
+  a.oa=request('活动变更/中止',id,a.m,{stop:d.op==='1',end:d.end,detail:d.detail}).id;a.st='活动变更/中止';page=9;return '已提交审批。'
+ })
+ if(action==='requestBill'&&['活动结束','上账申请驳回'].includes(a.st))return modal('申请上账',pairs([['活动',a.name],['核销费用',cash(a.actual)],['执行记录',a.detail],['凭证',a.proof]]),()=>{
+  a.oa=request('上账申请',id,a.actual,{detail:a.detail,proof:a.proof}).id;a.st='上账申请中';page=9;return '已提交上账申请。'
+ })
  if(action==='gap'&&a&&clientAllowed(a.c))return transferForm(region(a.c),a)
  if(action==='oa'&&find(shownOA(),id))return showOA(find(shownOA(),id))
  if(action==='reject')return run(()=>resolve(find(shownOA(),id),false,$('frm').elements.remark.value==='已核对业务资料'?'退回补充资料':$('frm').elements.remark.value))
  if(action==='activity'){
-  modal('申请省区活动',select('经销商','c',availableClients(),id.startsWith('c')?+id.slice(1):id==='7'?4:id==='5'?3:0)+select('活动类型','type',types,0)+input('活动名称','name','终端陈列推广')+num('申请费用（元）','amt',300)+input('执行计划','desc','辖区 10 家门店陈列')+'<div id="gap" aria-live="polite"></div>',d=>{
+  modal('新增费用申请',select('经销商','c',availableClients(),id.startsWith('c')?+id.slice(1):id==='7'?4:id==='5'?3:0)+select('活动类型','type',activityTypes,0)+two(input('计划开始日期','start',DAY,'date'),input('计划结束日期','end',addDays(DAY,7),'date'))+input('活动名称','name','终端陈列推广')+num('申请费用（元）','amt',300)+input('执行计划','desc','辖区 10 家门店陈列')+'<div id="gap" aria-live="polite"></div>',d=>{
    chk(clientAllowed(+d.c)&&d.name.trim()&&d.desc.trim(),'请填写活动名称和执行计划。')
-   const x=activity(+d.c,d.name,cents(d.amt),types[d.type]+' · '+d.desc)
+   chk(d.start<=d.end,'计划结束日期不能早于开始日期。')
+   const x=activity(+d.c,d.name,cents(d.amt),activityTypes[d.type]+' · '+d.desc)
+   Object.assign(x,{start:d.start,end:d.end,type:activityTypes[d.type]});q=fil=filterFrom=filterTo=pane=''
    page=8;return x.st==='待补足'?x.id+' 已保存，资金不足，补足后可继续申请。':x.id+' 已预占并提交 OA。'
   },'提交申请')
   const f=$('frm'),update=()=>{const c=+f.elements.c.value,gap=cents(f.elements.amt.value)-budget(c).a;$('gap').innerHTML=tip((city()?'':wname(province(c))+'可用 '+cash(budget(c).a)+'。')+(gap>0?city()?'资金不足，将由上级补足。':'还缺 '+cash(gap)+'，保存后可直接发起调拨。':'可提交，申请时预占费用。'),gap>0?'gold':'');f.querySelector('[type=submit]').textContent=gap>0?'保存待补足申请':'提交泛微 OA'}
   f.oninput=update;return update()
  }
- if(action==='act')return modal(a.name,pairs([['活动单号',a.id],['经销商',people()[a.c]],['计划',a.desc],['申请金额',cash(a.m)],['执行记录',a.detail||'—'],['凭证',a.proof||'—'],['核销金额',a.actual!=null?cash(a.actual):'—'],['状态',a.st]])+oaTable(shownOA().filter(r=>r.target===id),true),null,'',actOptions(a))
+ if(action==='act')return modal(a.name,pairs([['活动单号',a.id],['经销商',people()[a.c]],['活动类型',actType(a)],['计划起止日期',actPeriod(a)],['提报人',roles[a.by]||'原经办人'],['计划',a.desc],['申请金额',cash(a.m)],['执行记录',a.detail||'—'],['凭证',a.proof||'—'],['核销金额',a.actual!=null?cash(a.actual):'—'],['状态',actStatus(a)]])+oaTable(shownOA().filter(r=>r.target===id),true),null,'',actOptions(a))
  if(action==='apply')return modal('提交活动申请',pairs([['活动',a.name],['申请金额',cash(a.m)]])+tip('提交后预占申请金额。'),()=>{applyAct(a);page=9;return '活动已提交 OA。'})
- if(action==='execute')return modal('上传执行数据与费用核销',info(a.name,'预算 '+cash(a.m))+input('执行数据','detail',a.detail||'完成 10 家门店，验收 10 家')+uploader('上传执行材料',a.proof||'门店执行清单.xlsx')+num('实际核销金额（元）','actual',(a.actual??a.m)/100).replace('min="0.01"','min="0"')+tip('核销审批通过后，实际费用计入已用，剩余金额退回原省区。'),(d,f)=>{
+ if(action==='execute')return modal('登记活动执行',info(a.name,'预算 '+cash(a.m))+input('执行数据','detail',a.detail||'完成 10 家门店，验收 10 家')+uploader('上传执行材料',a.proof||'门店执行清单.xlsx')+num('实际核销金额（元）','actual',(a.actual??a.m)/100).replace('min="0.01"','min="0"')+tip('执行审核通过后可申请上账，结案审批通过后核销。'),(d,f)=>{
   const name=proofName(d,f);chk(name&&d.detail.trim(),'请补充执行数据与凭证。')
-  execute(a,name,cents(d.actual),d.detail);page=9;return '已提交核销审批。'
- },'提交核销')
+   chk(a.st==='执行中'&&cents(d.actual)<=a.m,'核销金额不能高于申请预算。')
+   Object.assign(a,{proof:name,actual:cents(d.actual),detail:d.detail,st:'执行待审核'})
+   a.oa=request('活动执行',id,a.actual,{detail:a.detail,proof:a.proof}).id;page=9;return '执行数据已提交审核。'
+ },'提交执行审核')
  if(action==='download'){
   const csv=['单据,时间,钱包,事项,可用变动前,可用变化,可用变动后,待生效变化,占用变化,核销变化,操作人',...ledgerRows().map(l=>[l.id,l.time,l.name,l.op,...[l.before,l.d,l.after,l.p,l.h,l.u].map(n=>(n/100).toFixed(2)),l.by].join(','))]
   const el=document.createElement('a');el.href=URL.createObjectURL(new Blob(['\ufeff'+csv.join('\r\n')],{type:'text/csv;charset=utf-8'}));el.download='脱骨侠资金流水.csv';el.click();setTimeout(()=>URL.revokeObjectURL(el.href),1000)
@@ -2688,7 +2783,7 @@ document.addEventListener('change',e=>{if(e.target.id==='accountPicker'){
 
 $('shade').onclick=()=>menu(false)
 document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)})
-if(location.hash==='#statement')nav(10);else if(location.hash==='#pools')nav(role===0?10:6);else if(location.hash==='#entries')nav(11);else if(location.hash==='#fees')nav(2);else if(location.hash==='#configure-fees'){nav(2);planEditor()}else render()
+if(location.hash==='#activities')nav(8);else if(location.hash==='#posting')nav(14);else if(location.hash==='#statement')nav(10);else if(location.hash==='#pools')nav(role===0?10:6);else if(location.hash==='#entries')nav(11);else if(location.hash==='#fees')nav(2);else if(location.hash==='#configure-fees'){nav(2);planEditor()}else render()
 
 })()
 }

@@ -194,6 +194,7 @@
   .report-toolbar .report-search { max-width: none; }
   .report-toolbar-footer { display: grid; }
   .report-date-fields { width: 100%; }
-  .report-toolbar :is(select, select[name="salesOwner"]), .report-toolbar[data-view="summary"] select { min-width: 0; width: 100%; }
+  .report-toolbar select, .report-toolbar[data-view="summary"] select { width: 100%; }
+  .report-toolbar select[name="salesOwner"] { min-width: 0; }
   #activity-data dialog { padding: 16px; }
 }

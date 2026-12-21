@@ -184,7 +184,69 @@ body:has(.orderModal[open]){overflow:hidden}
  .costSource summary span{float:none;display:block;margin-top:4px}
  .feeTabs{gap:8px}
 }
-#dialog:has(#planLines){width:min(920px,96vw)}.planLine{display:grid;grid-template-columns:1.2fr .8fr 1fr 1fr auto;gap:12px;align-items:end;border-bottom:1px solid var(--line);padding:16px 0}.planLine>*{min-width:0}.planLine input,.planLine select{min-width:0;width:100%}#planLines{margin-bottom:12px}#frm:has(#planLines) .actions{flex-wrap:wrap}@media(max-width:800px){.planLine{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.planLine input{padding-inline:4px}}.expenseSearch{padding:16px 20px}.expenseSearch .filters{margin:0;display:flex;flex-wrap:wrap;gap:10px;align-items:center}.expenseSearch input[type=date]{width:152px;min-width:0}.expenseTabs{padding:16px 20px;overflow:auto}.expenseTabs .switches{display:flex;flex-wrap:nowrap;width:max-content;gap:8px}.expenseTabs button{white-space:nowrap}.expenseDesk .scroll{overflow:auto}.expenseDesk th,.expenseDesk td{padding:14px 12px}.expenseDesk th{white-space:nowrap}.expenseDesk td{min-width:100px}.expenseDesk td:first-child{min-width:48px}.expenseDesk td:nth-child(2){min-width:146px}.expenseDesk td:last-child,.expenseDesk th:last-child{position:sticky;right:0;background:white;box-shadow:-4px 0 8px #143d350e;min-width:144px}.expenseDesk td:nth-child(7){min-width:120px}.expenseDesk .tag{white-space:nowrap}@media(max-width:960px){.expenseDesk td:last-child{position:static;box-shadow:none}.expenseDesk .filters input,.expenseDesk .filters select{max-width:100%}.expenseSearch{padding:12px}.expenseDesk td{min-width:0!important}.expenseDesk .tag{white-space:normal}}@media(min-width:961px){.expenseDesk .scroll table{table-layout:fixed;min-width:1140px;width:100%}.expenseDesk .scroll :is(td,th){min-width:0;white-space:normal;padding:12px 8px;overflow-wrap:anywhere}.expenseDesk .scroll th:first-child{width:46px}.expenseDesk .scroll th:last-child{width:130px}.expenseDesk .scroll th:nth-child(2){width:124px}.expenseDesk .scroll .tag{white-space:normal}.expenseDesk .scroll button.link{padding:6px 2px}.expenseDesk .expenseTabs{scrollbar-width:thin;padding:12px}.expenseDesk .switches button{padding:9px 10px}}@media(min-width:961px){.expenseDesk .scroll th:first-child{width:56px;white-space:nowrap}.expenseDesk .scroll td:first-child,.expenseDesk .scroll th:first-child{padding-inline:8px}.expenseDesk .scroll td .tag{font-size:12px;padding:4px 6px;gap:4px;white-space:nowrap}.postDesk .scroll th:nth-child(6),.applyDesk .scroll th:nth-child(7){width:130px}.expenseDesk .scroll .actDates{white-space:nowrap;font-size:13px}.expenseDesk .scroll td{padding-inline:8px}.expenseDesk .scroll th:last-child{width:114px}.expenseDesk .scroll th:nth-child(2){width:108px}}</style></head>
+#dialog:has(#planLines){width:min(920px,96vw)}.planLine{display:grid;grid-template-columns:1.2fr .8fr 1fr 1fr auto;gap:12px;align-items:end;border-bottom:1px solid var(--line);padding:16px 0}.planLine>*{min-width:0}.planLine input,.planLine select{min-width:0;width:100%}#planLines{margin-bottom:12px}#frm:has(#planLines) .actions{flex-wrap:wrap}@media(max-width:800px){.planLine{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.planLine input{padding-inline:4px}}.expenseSearch{padding:16px 20px}.expenseSearch .filters{margin:0;display:flex;flex-wrap:wrap;gap:10px;align-items:center}.expenseSearch input[type=date]{width:152px;min-width:0}.expenseTabs{padding:16px 20px;overflow:auto}.expenseTabs .switches{display:flex;flex-wrap:nowrap;width:max-content;gap:8px}.expenseTabs button{white-space:nowrap}.expenseDesk .scroll{overflow:auto}.expenseDesk th,.expenseDesk td{padding:14px 12px}.expenseDesk th{white-space:nowrap}.expenseDesk td{min-width:100px}.expenseDesk td:first-child{min-width:48px}.expenseDesk td:nth-child(2){min-width:146px}.expenseDesk td:last-child,.expenseDesk th:last-child{position:sticky;right:0;background:white;box-shadow:-4px 0 8px #143d350e;min-width:144px}.expenseDesk td:nth-child(7){min-width:120px}.expenseDesk .tag{white-space:nowrap}@media(max-width:960px){.expenseDesk td:last-child{position:static;box-shadow:none}.expenseDesk .filters input,.expenseDesk .filters select{max-width:100%}.expenseSearch{padding:12px}.expenseDesk td{min-width:0!important}.expenseDesk .tag{white-space:normal}}@media(min-width:961px){.expenseDesk .scroll table{table-layout:fixed;min-width:1140px;width:100%}.expenseDesk .scroll :is(td,th){min-width:0;white-space:normal;padding:12px 8px;overflow-wrap:anywhere}.expenseDesk .scroll th:first-child{width:46px}.expenseDesk .scroll th:last-child{width:130px}.expenseDesk .scroll th:nth-child(2){width:124px}.expenseDesk .scroll .tag{white-space:normal}.expenseDesk .scroll button.link{padding:6px 2px}.expenseDesk .expenseTabs{scrollbar-width:thin;padding:12px}.expenseDesk .switches button{padding:9px 10px}}@media(min-width:961px){.expenseDesk .scroll th:first-child{width:56px;white-space:nowrap}.expenseDesk .scroll td:first-child,.expenseDesk .scroll th:first-child{padding-inline:8px}.expenseDesk .scroll td .tag{font-size:12px;padding:4px 6px;gap:4px;white-space:nowrap}.postDesk .scroll th:nth-child(6),.applyDesk .scroll th:nth-child(7){width:130px}.expenseDesk .scroll .actDates{white-space:nowrap;font-size:13px}.expenseDesk .scroll td{padding-inline:8px}.expenseDesk .scroll th:last-child{width:114px}.expenseDesk .scroll th:nth-child(2){width:108px}}
+:root{--ink:#162f32;--sub:#596f73;--line:#dfe8e6;--green:#006e5b}
+body{background:#f3f6f7;color:var(--ink);font-family:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+#side{background:linear-gradient(174deg,#122f32,#103a36 68%,#102f30);padding-inline:12px}
+#side .logo{padding:24px 12px 20px}#side .lg{border-radius:14px;transform:none;background:#ffbd67}
+#side .navcat{color:#9dbeb9;font-size:12px;letter-spacing:.08em;margin:18px 12px 6px;padding:0}
+#side button{color:#e1eeeb;min-height:40px;border-radius:9px;padding:9px 14px;font-size:14px;gap:12px}
+#side button:hover{background:#ffffff14}#side button[aria-current=page]{background:#276058;color:#fff;box-shadow:inset 3px 0 #7fe0bc}
+#side .end{margin-top:auto}#side .end div{color:#bed5d0}
+#bar{border-bottom:1px solid #e1e9e8;background:#fff}
+#bar select{border:1px solid #dbe5e3;background:#f9fbfb;color:#244248;border-radius:8px;font-size:13px}
+#bar .demo{background:#fff3de;color:#915114;border-radius:6px}
+main h1{font-size:26px;line-height:1.35;letter-spacing:.015em}
+main .head{margin-bottom:22px}.head .desc{margin-top:6px;color:#577074}
+.card{border:1px solid #dfe8e7;border-radius:14px;box-shadow:0 2px 5px #123d3605}
+main .card h2,dialog h2{font-weight:600;color:#193535}
+main .block{margin-bottom:20px}
+main button,dialog button{border-radius:8px;font-weight:500}
+button.primary{background:#006e5b;border-color:#006e5b;color:#fff;box-shadow:0 2px 3px #06483b12;font-weight:600}
+button.primary:hover{background:#005644}button.link{color:#006c5c}
+button.link:hover{text-decoration:underline;text-underline-offset:3px}
+input,select,textarea{border-color:#cfdcdb;border-radius:8px}
+main th,dialog th{color:#53696d;background:#f5f8f8;font-weight:500}
+main tbody tr:hover{background:#f0faf6}
+main .tag{border-radius:6px;font-weight:500}
+main .switches:not(.stageStrip){gap:4px;padding:4px;background:#eaf0ef;border-radius:10px}
+main .switches:not(.stageStrip) button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #16393720;color:#00634f}
+#dialog{box-shadow:0 24px 96px #001a2440;border-radius:16px}
+#dialog::backdrop{background:#0d242b69}#dialog .actions{background:#f8faf9}
+.deskFoot{color:#607477;margin-top:16px}
+.workDesk .stageStrip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:20px;overflow:visible;background:none;padding:0}
+.workDesk .stagePick{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:flex-start;gap:14px;min-width:0;padding:18px 20px;background:white;border:1px solid #dfe8e7;box-shadow:0 2px 4px #13392805;border-radius:13px;text-align:left;color:#395355}
+.workDesk .stagePick span{display:block;background:none;color:inherit;font-size:13px;margin:0;padding:0;font-weight:500}
+.stagePick strong{display:block;font-size:27px;line-height:1.2;color:#172f30;margin-top:6px;font-weight:650}
+.stagePick svg{flex:none;width:42px;height:42px;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;fill:none;color:#03705e;background:#e2f6ef;padding:10px;border-radius:12px}
+.stagePick:nth-child(2) svg{background:#fff2db;color:#996010}.stagePick:nth-child(3) svg{background:#e6f0ff;color:#345da9}.stagePick:nth-child(4) svg{background:#f0ecfd;color:#7358aa}
+.workDesk .stagePick[aria-pressed=true]{color:white;background:linear-gradient(110deg,#086859,#0d7966);border-color:#0c705e;box-shadow:0 3px 8px #08554419}
+.stagePick[aria-pressed=true] strong{color:white}.stagePick[aria-pressed=true] svg{background:#ffffff22;color:white}
+.stagePick[aria-pressed=true]:after{content:"";position:absolute;width:116px;height:116px;right:-77px;bottom:-65px;border-radius:50%;box-shadow:0 0 0 14px #ffffff0b,0 0 0 28px #ffffff0b,0 0 0 42px #ffffff0b}
+.workDesk .stagePick:hover{border-color:#228775}
+.filterDeck{padding:18px 20px;border-bottom:1px solid var(--line)}
+.filterDeck .filters{margin:0;display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-size:13px;color:#66797c}
+.filterDeck .filters [name=query]{flex:1;min-width:170px;max-width:380px;order:-1}
+.filterDeck .filters input[type=date]{width:148px;min-width:0}
+.filterDeck .filters input,.filterDeck .filters select{font-size:13px;min-height:38px;height:38px;padding:6px 10px}
+.listHeading{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:18px 20px;color:#526869;font-size:13px}
+.listHeading h2{font-size:16px;margin:0}.listHeading h2 small{display:inline-block;margin:0 0 0 12px;font-weight:400}.listHeading b{font-size:16px;color:#135d51}
+.workDesk td,.workDesk th{padding:14px 16px;font-size:13px}.workDesk td:first-child,.workDesk th:first-child{padding-left:20px}
+.workDesk td small{display:block;color:#607476;margin-top:4px;font-size:12px;line-height:1.5}
+.workDesk .recordTitle button{padding:0;min-height:22px;text-align:left;font-size:14px;font-weight:600}
+.workDesk .recordTitle small button{font-size:12px;font-weight:500}
+.workDesk td .info b{font-weight:500}.workDesk td.n b{font-size:14px}
+.period{white-space:nowrap}.rowActions{display:flex;flex-wrap:wrap;gap:4px 12px}.rowActions button.link{padding:4px 0;min-height:32px;font-size:13px}
+@media(min-width:1001px){main{padding:26px 32px;max-width:1710px}#bar{padding-inline:32px}.workDesk table{width:100%}.workDesk td:last-child{width:15%}.workDesk td:first-child{width:17%}}
+@media(min-width:621px) and (max-width:1320px){.workDesk .stagePick{padding:14px 12px;gap:9px}.workDesk .stagePick svg{width:34px;height:34px;padding:7px}.workDesk td,.workDesk th{padding:12px 9px}.workDesk .stageStrip{gap:8px}.workDesk .tag{white-space:nowrap}.workDesk table{min-width:860px}main{padding:22px 18px}}
+@media(max-height:800px){#side .navcat{margin-top:10px}#side button{min-height:34px;padding:6px 12px}#side .logo{padding:16px 12px}}
+@media(max-width:740px){main h1{font-size:22px}main .head{margin-bottom:16px}.workDesk .stageStrip{gap:5px;margin-bottom:12px}.workDesk .stagePick{display:block;text-align:center;padding:10px 2px;border-radius:9px;white-space:normal}.workDesk .stagePick span{font-size:12px;line-height:16px}.workDesk .stagePick strong{font-size:21px}.stagePick svg,.stagePick:after{display:none}.listHeading,.filterDeck{padding:12px}.filterDeck .filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-size:0}.filterDeck .filters :is(input,select,input[type=date]){width:100%;min-width:0}.filterDeck .filters [name=query]{grid-column:span 2;width:100%;max-width:none}.filterDeck .filters span{font-size:13px}.filterDeck .filters button{font-size:13px}.listHeading b{font-size:14px}#bar select{font-size:12px}}
+@media(max-width:620px){.workDesk tbody td,.workDesk tbody td:first-child,.workDesk tbody td:last-child{padding:5px 0;gap:6px}.workDesk tbody tr{padding:12px 16px}.workDesk .recordTitle button{text-align:right}.workDesk .period small,.workDesk .recordTitle small{display:inline;margin-left:6px}.workDesk td small{margin-top:1px}.workDesk .rowActions{justify-content:flex-end}.workDesk td .info{justify-content:flex-end}.workDesk td:first-child{font-weight:600}}
+main[tabindex="-1"]:focus{outline:none}#side .navcat{color:#b5d3ca}.workDesk .filterDeck .filters [name=query]{max-width:none}.workDesk table th{white-space:nowrap}.workDesk .stagePick:focus-visible{outline-offset:-4px}.workDesk .stagePick[aria-pressed=true]:focus-visible{outline-color:#ffd29d}@media(max-width:740px){.filterDeck .filters .dateDash{display:none}.workDesk .filterDeck .filters [name=query]{min-width:0}.workDesk .stagePick span{white-space:normal}.workDesk .stagePick span strong{font-size:20px}}
+.filterDeck .filters .dateField{display:flex;align-items:center;flex-direction:row;min-width:0;gap:6px;color:#52696b;font-size:13px}
+.filterDeck label.dateField input[type=date]{width:142px;min-width:0}
+@media(max-width:740px){.filterDeck label.dateField input[type=date]{width:100%;padding:4px;font-size:12px}.posting .filterDeck .filters>span{grid-column:span 2}.filterDeck .filters .dateField{gap:4px}}
+@media(min-width:1321px){.homeCols+.card .todo{display:inline-flex;width:25%;padding:24px;border-right:1px solid var(--line)}}</style></head>
 <body><a class="skip" href="#main">跳至内容</a><div id="shade"></div><aside id="side" aria-label="主导航"></aside><div id="wrap"><header id="bar"></header><main id="main" tabindex="-1"></main></div><dialog aria-labelledby="mt" id="dialog"></dialog><noscript>请在浏览器启用 JavaScript 后查看业务演示。</noscript>
 <script>
 'use strict';
@@ -1959,12 +2021,12 @@ function render(top=true){
   const section={1:'规则管理',3:'订单管理',6:'资金管理',8:'营销与审批'}[i]
   return (section?'<div class="navcat">'+section+'</div>':'')+btn(icon([0,8,3,5,5,1,0,2,4,7,6,0,0,0,6][i])+pages[i]+(i===9&&openOA().length?'<span>'+openOA().length+'</span>':''),'go','',i).replace('type="button"',current===i?'aria-current="page" type="button"':'type="button"')
  }).join('')+'<div class="end">'+btn(icon(9)+'重置演示数据','reset')+'<div>本地演示 · 不发送真实审批</div></div>'
- $('bar').innerHTML='<button class="mobile" aria-label="展开菜单" data-a="menu">'+icon(11)+'</button><div class="crumb">'+(page===13?'客户费用　/　':fundPage(page)?'资金管理　/　':'销售资金池　/　')+'<b>'+pages[current===6?6:page]+'</b></div><div class="right"><span class="demo">离线演示</span><select id="sector" aria-label="归属中心">'+opt(centers.map(i=>[i,names[i]+'中心']),b)+'</select><select id="role" aria-label="演示角色">'+opt(Object.entries(roles),role)+'</select>'+territoryControl()+'</div>'
- const adds=[btn('订单列表','go','primary',3),primary('修改比例','rule'),primary('新增费用方案','newTerms'),primary(icon(10)+'新增订单','omNew').replace('type="button"','type="button" aria-haspopup="dialog"'),returnLink()||go(3,'返回订单列表'),returnLink(),'',sources().length?primary('新增调拨','move'):'',primary(icon(10)+' 新增','activity')+btn('导出','actExport')+btn(pane==='trash'?'返回申请':'活动回收站','pane','',pane==='trash'?'':'trash'),returnLink(),'','','',link('← 返回客户费用','leaveTerms'),btn('导出','actExport')]
+ $('bar').innerHTML='<button class="mobile" aria-label="展开菜单" data-a="menu">'+icon(11)+'</button><div class="crumb">'+(page===8||page===14||page===9?'营销与审批　/　':page===13?'客户费用　/　':fundPage(page)?'资金管理　/　':'销售资金池　/　')+'<b>'+pages[current===6?6:page]+'</b></div><div class="right"><span class="demo">离线演示</span><select id="sector" aria-label="归属中心">'+opt(centers.map(i=>[i,names[i]+'中心']),b)+'</select><select id="role" aria-label="演示角色">'+opt(Object.entries(roles),role)+'</select>'+territoryControl()+'</div>'
+ const adds=[btn('订单列表','go','primary',3),primary('修改比例','rule'),primary('新增费用方案','newTerms'),primary(icon(10)+'新增订单','omNew').replace('type="button"','type="button" aria-haspopup="dialog"'),returnLink()||go(3,'返回订单列表'),returnLink(),'',sources().length?primary('新增调拨','move'):'',btn(pane==='trash'?'返回申请':'回收站','pane','link',pane==='trash'?'':'trash')+btn('导出','actExport')+primary(icon(10)+' 新增申请','activity'),returnLink(),'','','',link('← 返回客户费用','leaveTerms'),btn('导出','actExport')]
  $('main').innerHTML='<div class="head split"><div><h1>'+pages[current===6?6:page]+'</h1><p class="desc">'+scopeText()+'</p></div>'+row((page===0?btn('申请活动','activity'):'')+(fundPage(page)?fundTools():adds[page]))+'</div>'+
  (msg?'<div class="msg" role="status">'+esc(msg)+link('关闭','dismiss')+'</div>':'')+(saved?'':tip('浏览器未能保存演示数据，关闭页面后可能丢失。','gold'))+
  (fundPage(page)?fundContent():[home,rules,clients,orders,detail,dispatch,null,transfers,activities,oaPage,null,null,null,null,activities][page]())+
- '<small>脱骨侠　/　二期营销工作台　 ·　金额单位为元　 ·　模拟单据仅保存在本机　 ·　<a href="#legacy" target="_blank" rel="noopener">旧版归档</a></small>'
+ '<small class="deskFoot">金额单位为元　·　本地模拟数据　·　<a href="#legacy" target="_blank" rel="noopener">旧版归档</a></small>'
  if($('filter'))$('filter').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));if([2,8,14].includes(page)&&d.from&&d.to&&d.to<d.from){const to=e.target.elements.to;to.setCustomValidity('截止日期不能早于开始日期');to.reportValidity();e.target.oninput=()=>to.setCustomValidity('');return}q=d.query.trim();if(page!==2||pane!=='settings'){fil=d.sel||'';filterFrom=d.from||'';filterTo=d.to||'';}render(false)}
 
  if(top)window.scrollTo(0,0)
@@ -1997,11 +2059,11 @@ function home(){
   ['待传回执',wait.filter(missing).length,4,'proof'],
   ['审批中',openOA().length,7,'oa']
  ]
- const work=[['待补足与申请',as.filter(a=>['待补足','已驳回'].includes(a.st)).length,'apply'],['待执行与核销',as.filter(a=>a.st==='执行中').length,'execute']]
+ const work=[['待补足与申请',as.filter(a=>['待补足','已驳回'].includes(a.st)).length,'apply'],['待上传执行数据',as.filter(a=>a.st==='执行中').length,'execute']]
  const task=([name,n,i,k])=>btn('<span class="taskIcon">'+icon(i)+'</span><span>'+name+'<strong>'+n+'<small>笔</small></strong></span><span class="arrow">→</span>','task','card task',k)
  return '<h2 class="block">订单与审批</h2><div class="tasks block">'+tasks.map(task).join('')+'</div>'+
  '<div class="homeCols">'+card('活动待办',work.map(([name,n,k])=>btn('<span>'+name+'</span><b>'+n+' 笔　→</b>','task','todo',k)).join(''),go(8,'全部活动'))+
- (city()?card('订单跟进',btn('待发货　'+wait.filter(o=>left(o)).length+' 笔','task','todo','ship')+btn('已签收　'+done.length+' 笔','task','todo','done')):card('订单入池',btn('<span>待生效净额</span><b>'+cash(sum(wait,o=>viewAmount(o.t)))+'　→</b>','entries','todo','待生效')+btn('<span>已生效净额</span><b>'+cash(sum(done,o=>viewAmount(o.t)))+'　→</b>','entries','todo','已生效'),go(6,'查看资金池')))+'</div>'
+ (city()?card('订单跟进',btn('待发货　'+wait.filter(o=>left(o)).length+' 笔','task','todo','ship')+btn('已签收　'+done.length+' 笔','task','todo','done')):card('订单入池',btn('<span>待生效净额</span><b>'+cash(sum(wait,o=>viewAmount(o.t)))+'　→</b>','entries','todo','待生效')+btn('<span>已生效净额</span><b>'+cash(sum(done,o=>viewAmount(o.t)))+'　→</b>','entries','todo','已生效'),go(6,'查看资金池')))+'</div>'+card('上账与结案',billTabs.map(s=>btn('<span>'+s+'</span><b>'+as.filter(a=>actStatus(a)===s).length+' 笔　→</b>','task','todo',s)).join(''),go(14,'全部上账单'))
 }
 function pools(){
  const global=globalView(),groups=global?[['','全部钱包'],['common','公司与市场部'],...centers.map(c=>['c'+c,names[c]+'中心'])]:[]
@@ -2078,20 +2140,28 @@ function actList(){
 function actGrid(){
  const bill=page===14,trash=pane==='trash',all=actList()
  const states=bill?billTabs:appTabs
- const active=({execute:'活动执行中',apply:'待补足'})[pane]||pane
- const list=all.filter(a=>trash||!active||actStatus(a)===active||pane==='apply'&&a.st==='已驳回')
- const nav=trash?'<h2>活动回收站</h2>':tabs([['','全部',all.length],...states.map(s=>[s,s,all.filter(a=>actStatus(a)===s).length])],active)
+ const active=({execute:'活动执行中',apply:'待补足与申请'})[pane]||pane
+ const groups=bill?billTabs.map(s=>[s,[s]]):[['申请阶段',appTabs.slice(0,4)],['执行阶段',appTabs.slice(4,8)],['上账阶段',appTabs.slice(8,12)],['结案阶段',appTabs.slice(12)]]
+ const group=pane==='apply'?groups[0]:groups.find(([s,keys])=>s===active||keys.includes(active))
+ const list=all.filter(a=>trash||!active||actStatus(a)===active||group?.[0]===active&&group[1].includes(actStatus(a))||pane==='apply'&&a.st==='已驳回')
+ const icons=['M4 5h16v14H4z M4 10h16 M10 10v9','M7 4h10v3H7z M6 5H4v16h16V5h-2 M8 12h8 M8 16h5','M4 12a8 8 0 1 0 8-8 M12 2v10l6 3','M3 6h18v13H3z M3 10h18 M7 15h4','M20 12a8 8 0 1 1-5-7 M10 10l3 3 8-9']
+ const nav=trash?'<h2>活动回收站</h2>':'<div class="stageStrip switches">'+[['全部',states],...groups].map(([s,ks],i)=>{
+ const n=i?all.filter(x=>ks.includes(actStatus(x))).length:all.length
+ const title=i?s:bill?'全部上账单':'全部申请'
+ const body='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg><span>'+title+'<strong>'+n+'</strong></span>'
+ return btn(body,'pane','stagePick',i?s:'').replace('type="button"','aria-pressed="'+(i?group?.[0]===s:!active)+'" type="button"')
+ }).join('')+'</div>'
  const cols=bill?'序号|单据编号|经销商名称|战区|关联营销活动申请单|活动时间|#核销费用（元）|#上账金额（元）|#业务员提现（元）|状态':'序号|单据编号|经销商名称|系统名称|归属省区 / 城市|提报人|计划起止日期|活动状态|活动类型|#申请费用（元）'
  const data=list.map((a,i)=>{
   const st=actStatus(a),period=actPeriod(a),customer=people()[a.c]
   return bill?[i+1,billNo(a),customer,actCity(a),a.id,period,money(a.actual),a.posted==null&&a.st==='已核销'?'—':money(a.posted??a.actual),a.draw==null&&a.st==='已核销'?'—':money(a.draw||0),st]:
   [i+1,a.id,customer,profile(a.c).system||'—',actCity(a),roles[a.by]||'—',period,st,actType(a),money(a.m)]
  })
- return {nav,cols,data,list}
+ return {nav,cols,data,list,active,states}
 }
 function activities(){
- const bill=page===14,{nav,cols,data,list}=actGrid()
- const dates=(bill?'<span>创建时间</span>':'<select name="sel" aria-label="日期类型">'+opt(['申请时间','计划起止日期'].map(x=>[x,x]),fil)+'</select>')+'<input aria-label="开始日期" type="date" name="from" value="'+filterFrom+'"> 至 <input aria-label="结束日期" type="date" name="to" value="'+filterTo+'">'
+ const bill=page===14,{nav,cols,data,list,active,states}=actGrid()
+ const dates=(bill?'<span>创建时间</span>':'<select name="sel" aria-label="日期类型">'+opt(['申请时间','计划起止日期'].map(x=>[x,x]),fil)+'</select>')+'<label class="dateField"><span>起</span><input aria-label="开始日期" type="date" name="from" value="'+filterFrom+'"></label><label class="dateField"><span>至</span><input aria-label="结束日期" type="date" name="to" value="'+filterTo+'"></label>'
  const form=filters('单据编号、经销商或活动').replace('<button>查询',dates+'<button class="primary">搜索').replace('清除筛选','重置')
  const rows=data.map((cells,i)=>{
   const a=list[i],id=a.id,values=cells.map(esc)
@@ -2099,11 +2169,17 @@ function activities(){
   values[1]=link(cells[1],bill?'bill':'act',id)
   if(bill)values[4]=link(id,'act',id)
   else{values[1]+='<small>'+esc(a.name)+'</small>';values[8]=tag(cells[8],'b')}
-  values[bill?9:7]=badge(actStatus(a))
+  values[bill?9:7]=['结案中','上账申请中','活动申请'].includes(actStatus(a))?tag(actStatus(a),'b'):badge(actStatus(a))
   values.push(a.trash?link('恢复','actRestore',id):bill?link(['上账待提交','结案驳回'].includes(a.st)?'提交上账':'查看','bill',id):actOptions(a)+(a.st==='已驳回'?link('移入回收站','actTrash',id):''))
-  return values
+  const title='<div class="recordTitle">'+link(esc(bill?cells[1]:a.name),bill?'bill':'act',id)+'<small>'+(bill?values[4]:esc(id))+'</small></div>'
+  const dealer=info(cells[2],actCity(a))
+  const date=a.start?'<span class="period">'+a.start+'<small>至 '+a.end+'</small></span>':'—'
+  const action='<div class="rowActions">'+values.at(-1)+'</div>'
+  return bill?[title,dealer,date,'<b>'+cells[6]+'</b>',cells[7],cells[8],values[9],action]:[title,dealer,info(cells[8],cells[5]),date,'<b>'+cells[9]+'</b>',values[7],action]
  })
- return '<section class="expenseDesk '+(bill?'postDesk':'applyDesk')+'"><div class="card block expenseSearch">'+form+'</div><div class="card block"><div class="expenseTabs">'+nav+'</div>'+table(cols+'|操作',rows,'暂无符合条件的记录。')+'</div></section>'
+ const header=bill?'上账单 / 申请单|经销商 / 战区|活动时间|#核销费用|#上账金额|#提现金额|状态|操作':'活动 / 单号|经销商 / 城市|活动类型 / 提报人|计划日期|#申请金额|状态|操作'
+ const pick=bill||pane==='trash'?'':'<select aria-label="筛选活动状态" id="stageFilter"><option value="">全部状态</option>'+opt([...(!states.includes(active)&&active?[[active,active]]:[]),...states.map(s=>[s,s])],active)+'</select>'
+ return '<section class="workDesk '+(bill?'posting':'applying')+'">'+nav+'<section class="card block"><div class="filterDeck">'+form.replace('<input aria-label="检索"',pick+'<input aria-label="检索"')+'</div><div class="listHeading"><h2>'+(bill?'上账明细':'活动列表')+'<small>共 '+list.length+' 笔</small></h2><span>'+(bill?'核销费用':'申请金额')+'合计　<b>'+cash(sum(list,a=>bill?a.actual:a.m))+'</b></span></div>'+table(header,rows,'暂无匹配记录，请重置筛选条件。')+'</section></section>'
 }
 const sumOrders=(os,k)=>sum(os,o=>o.t?.[k]||0)
 
@@ -2681,7 +2757,7 @@ function handle(action,id=''){
  if(action==='menu')return menu(true)
  if(action==='cancel')return $('dialog').close()
  if(action==='dismiss'){msg='';return render(false)}
- if(action==='clear'){q=fil=filterFrom=filterTo='';render(false);return}
+ if(action==='clear'){if([8,14].includes(page)&&pane!=='trash')pane='';q=fil=filterFrom=filterTo='';render(false);return}
  if(action==='closeFund')return $('fundDrawer').close()
  if(action==='fundTab')return switchFund(+id)
  if(action==='back')return back()
@@ -2713,7 +2789,11 @@ function handle(action,id=''){
   return
  }
  if(action==='pane'){
-  pane=id;render(false)
+  if([8,14].includes(page)&&id!=='trash'&&pane!=='trash'){
+   const form=$('filter')
+   if(form.elements.from.value&&form.elements.to.value&&form.elements.from.value>form.elements.to.value){form.requestSubmit();return}
+   pane=id;form.requestSubmit()
+  }else{pane=id;render(false)}
   document.querySelector('.switches [aria-pressed=true]')?.focus({preventScroll:true})
   return
  }
@@ -2722,6 +2802,7 @@ function handle(action,id=''){
  if(action==='task'){
   if(id==='audit')return nav(3,'',{status:'待财审'})
   if(id==='oa')return nav(9,'',{status:'审批中'})
+  if(billTabs.includes(id))return nav(14,'',{pane:id})
   return nav(['execute','apply'].includes(id)?8:5,'',{pane:id})
  }
  if(action==='reset')return modal('重置三个中心的演示记录？',tip('当前工作台的本地订单、条款、活动、审批和钱包将恢复为示例数据。旧版不受影响。','gold'),()=>{seed();page=8;q=fil=filterFrom=filterTo=pane="";return '已恢复模拟数据。'},'确认重置')
@@ -2795,7 +2876,7 @@ function handle(action,id=''){
   const f=$('frm'),update=()=>{const c=+f.elements.c.value,gap=cents(f.elements.amt.value)-budget(c).a;$('gap').innerHTML=tip((city()?'':wname(province(c))+'可用 '+cash(budget(c).a)+'。')+(gap>0?city()?'资金不足，将由上级补足。':'还缺 '+cash(gap)+'，保存后可直接发起调拨。':'可提交，申请时预占费用。'),gap>0?'gold':'');f.querySelector('[type=submit]').textContent=gap>0?'保存待补足申请':'提交泛微 OA'}
   f.oninput=update;return update()
  }
- if(action==='act')return modal(a.name,pairs([['活动单号',a.id],['经销商',people()[a.c]],['活动类型',actType(a)],['计划起止日期',actPeriod(a)],['提报人',roles[a.by]||'原经办人'],['计划',a.desc],['申请金额',cash(a.m)],['执行记录',a.detail||'—'],['凭证',a.proof||'—'],['核销金额',a.actual!=null?cash(a.actual):'—'],['状态',actStatus(a)]])+oaTable(shownOA().filter(r=>r.target===id),true),null,'',actOptions(a))
+ if(action==='act')return modal(a.name,pairs([['活动单号',a.id],['经销商',people()[a.c]],['活动类型',actType(a)],['计划起止日期',actPeriod(a)],['提报人',roles[a.by]||'原经办人'],['系统名称',profile(a.c).system||'—'],['计划',a.desc],['申请金额',cash(a.m)],['执行记录',a.detail||'—'],['凭证',a.proof||'—'],['核销金额',a.actual!=null?cash(a.actual):'—'],['状态',actStatus(a)]])+oaTable(shownOA().filter(r=>r.target===id),true),null,'',actOptions(a))
  if(action==='apply')return modal('提交活动申请',pairs([['活动',a.name],['申请金额',cash(a.m)]])+tip('提交后预占申请金额。'),()=>{applyAct(a);page=9;return '活动已提交 OA。'})
  if(action==='execute')return modal('登记活动执行',info(a.name,'预算 '+cash(a.m))+input('执行数据','detail',a.detail||'完成 10 家门店，验收 10 家')+uploader('上传执行材料',a.proof||'门店执行清单.xlsx')+num('实际核销金额（元）','actual',(a.actual??a.m)/100).replace('min="0.01"','min="0"')+tip('执行审核通过后可申请上账，结案审批通过后核销。'),(d,f)=>{
   const name=proofName(d,f);chk(name&&d.detail.trim(),'请补充执行数据与凭证。')
@@ -2810,7 +2891,8 @@ function handle(action,id=''){
 }
 try{S=JSON.parse(localStorage.getItem(key));if(!S)seed()}catch{seed()}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(el&&el.dataset.a!=='omDiscard')handle(el.dataset.a,el.dataset.id||'')})
-document.addEventListener('change',e=>{if(e.target.id==='accountPicker'){
+document.addEventListener('change',e=>{if(e.target.id==='stageFilter'){pane=e.target.value;$('filter').requestSubmit();$('stageFilter').focus({preventScroll:true});return}
+ if(e.target.id==='accountPicker'){
   const k=+e.target.value;if(!permitted(k)&&!(k===-1&&visibleIds().length>1))return
   scope=accountScope(k);q=fil='';pane='';fundMemory.clear();render(false);$('accountPicker').focus({preventScroll:true})
  }

@@ -32,6 +32,7 @@
 #activity-data p { margin: 0; }
 .report-muted { color: var(--muted); font-size: 13px; }
 .report-heading .report-muted { margin-top: 4px; }
+.report-heading #report-scope { margin-top: 8px; color: var(--muted); font-size: 13px; }
 
 #activity-data :is(input, select, button) {
   min-height: 40px;
@@ -53,7 +54,7 @@
 
 .report-metrics {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 16px;
   margin: 24px 0;
 }
@@ -73,19 +74,30 @@
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.report-metric:nth-child(2) dd { color: var(--blue); }
+#report-posting-total { color: var(--blue); }
+.report-metric .report-metric-note { color: var(--muted); font-size: 12px; font-weight: 400; }
 
 .report-panel {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 8px;
 }
-.report-toolbar { justify-content: flex-start; gap: 12px 16px; padding: 16px; border-bottom: 1px solid var(--line); }
+.report-toolbar { align-items: flex-end; justify-content: flex-start; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+#activity-data .report-toolbar :is(input, select, button) { min-height: 36px; padding: 6px 8px; }
 .report-toolbar label { display: grid; gap: 4px; min-width: 0; }
-.report-toolbar label[hidden] { display: none; }
-.report-toolbar .report-search { flex: 1 1 200px; }
-.report-toolbar select { min-width: 132px; }
+.report-toolbar [hidden] { display: none; }
+.report-toolbar .report-search { flex: 1 1 104px; max-width: 200px; }
+.report-toolbar select { width: 116px; }
+.report-toolbar[data-view="summary"] select { width: 96px; }
+.report-toolbar select[name="salesOwner"] { min-width: 104px; }
 .report-toolbar input { width: 100%; }
+.report-toolbar-footer { display: flex; align-items: flex-end; gap: 8px; }
+.report-date-filter { display: grid; gap: 4px; min-width: 0; margin-right: auto; }
+.report-date-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 256px; max-width: 100%; }
+.report-date-fields input { min-width: 0; }
+#activity-data input:disabled { background: #f4f7fb; color: var(--muted); }
+.report-date-error { color: #9e3030; font-size: 13px; }
+.report-date-feedback { flex-basis: 100%; }
 .report-actions { display: flex; gap: 8px; align-self: end; }
 .report-list-heading { padding: 16px; }
 .report-list-heading > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
@@ -95,14 +107,33 @@
 .report-table th, .report-table td { padding: 12px; vertical-align: middle; }
 .report-table thead { background: #f4f7fb; }
 .report-table th { font-weight: 600; white-space: nowrap; }
+#activity-data .report-sort {
+  min-height: 32px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  font-weight: 600;
+}
+#activity-data .report-sort:hover { color: var(--blue); text-decoration: underline; }
+.report-sort span { display: inline-block; margin-left: 4px; color: var(--muted); }
+[aria-sort] .report-sort span { color: var(--blue); }
 .report-table td { border-bottom: 1px solid #e7ecf2; }
 .report-table tbody tr:last-child td { border-bottom: 0; }
 .report-table tbody tr:hover { background: #f9fbfe; }
 .report-table .report-number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .report-table .report-activity { min-width: 180px; }
 .report-table .report-customer { min-width: 156px; }
+.report-customer-table :is(th, td) { padding-inline: 8px; }
+.report-customer-table .report-customer { min-width: 136px; }
+.report-customer-table .report-attribute { white-space: nowrap; }
+.report-customer-table :is(th:first-child, .report-customer) { position: sticky; left: 0; z-index: 1; }
+.report-customer-table th:first-child { background: #f4f7fb; }
+.report-customer-table .report-customer { background: var(--panel); }
+.report-customer-table tr:hover .report-customer { background: #f9fbfe; }
 .report-table .report-secondary { display: block; color: var(--muted); font-size: 12px; }
 .report-table .report-period { min-width: 112px; }
+.report-table .report-operation { text-align: center; white-space: nowrap; }
+#activity-data .report-operation .report-link { min-width: 44px; }
 .report-table .report-empty { padding: 32px 16px; text-align: center; }
 .report-empty button { margin-top: 8px; }
 #activity-data .report-link {
@@ -126,6 +157,8 @@
 }
 .report-state[data-state="posted"] { background: #e9f6ed; color: #21643d; }
 .report-state[data-state="partial"], .report-state[data-state="pending"] { background: #fff2de; color: #805110; }
+.report-state[data-state="unavailable"] { background: #edf5ff; color: #235f9d; }
+.report-error { margin: 16px 0 !important; padding: 12px; border-radius: 4px; background: #fff1ef; color: #9e3030; }
 .report-definitions { margin-top: 16px; font-size: 13px; color: var(--muted); }
 .report-definitions summary { width: fit-content; padding: 8px 0; color: #135eab; cursor: pointer; }
 .report-definitions dl { margin: 8px 0; }
@@ -149,20 +182,26 @@
 .report-detail-list dd { margin: 4px 0 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .report-detail-note { margin-top: 8px !important; }
 
-@media (max-width: 1080px) {
+@media (max-width: 1180px) {
   .report-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .report-scroll-hint { display: block; width: 100%; }
+}
+@media (max-width: 1360px) {
+  .report-panel:has(.report-customer-table) .report-scroll-hint { display: block; width: 100%; }
 }
 @media (max-width: 640px) {
   #activity-data { padding: 16px; }
   .report-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 16px 0; }
   .report-metric { padding: 12px; }
   .report-metric dd { font-size: 20px; }
-  .report-metric:last-child { display: flex; grid-column: 1 / -1; align-items: center; justify-content: space-between; gap: 8px; }
-  .report-metric:last-child dd { margin: 0; }
   .report-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .report-toolbar .report-search, .report-actions { grid-column: 1 / -1; }
-  .report-toolbar select { min-width: 0; width: 100%; }
+  #activity-data .report-toolbar :is(input, select, button) { min-height: 40px; }
+  .report-toolbar .report-search, .report-toolbar-footer, .report-date-feedback { grid-column: 1 / -1; }
+  .report-toolbar .report-search { max-width: none; }
+  .report-toolbar-footer { display: grid; }
+  .report-date-fields { width: 100%; }
+  .report-toolbar select, .report-toolbar[data-view="summary"] select { width: 100%; }
+  .report-toolbar select[name="salesOwner"] { min-width: 0; }
   #activity-data dialog { padding: 16px; }
 }
 
@@ -188,41 +227,58 @@ body { margin: 0; background: #f4f6f9; color: #263445; font: 14px/1.6 "Microsoft
   <div class="report-heading">
     <div>
       <h1 id="report-title" tabindex="-1">客户活动汇总</h1>
-      <p id="report-description" class="report-muted">查看每位客户的累计活动费用与上账期间订单数据。</p>
+      <p id="report-description" class="report-muted">查看每位客户的累计活动费用与上账期间进货数据。</p>
+      <p id="report-scope" class="report-scope"></p>
     </div>
     <span class="sample-label">演示数据</span>
   </div>
   <div class="report-metrics" id="report-metrics" role="group" aria-label="客户汇总指标">
     <dl class="report-metric"><dt>申请活动费用</dt><dd id="report-application-total">—</dd></dl>
+    <dl class="report-metric"><dt>我司承担金额（申请）</dt><dd id="report-company-total">—</dd></dl>
     <dl class="report-metric"><dt>实际上账费用</dt><dd id="report-posting-total">—</dd></dl>
-    <dl class="report-metric"><dt>上账期间订单销售额</dt><dd id="report-sales-total">—</dd></dl>
+    <dl class="report-metric"><dt>上账期间进货额</dt><dd id="report-purchase-total">—</dd></dl>
     <dl class="report-metric"><dt>上账期间退款额</dt><dd id="report-refund-total">—</dd></dl>
-    <dl class="report-metric"><dt>费效比</dt><dd id="report-efficiency">—</dd></dl>
+    <dl class="report-metric"><dt>费效比</dt><dd id="report-efficiency">—</dd><dd class="report-metric-note">实际上账费用 ÷ 净进货额</dd></dl>
   </div>
+  <p class="report-error" id="report-error" role="alert" hidden></p>
   <details class="report-definitions">
     <summary>统计口径</summary>
     <dl>
       <dt>申请活动费用</dt><dd>汇总申请单中的各项费用预算，包含我司和经销商承担部分。</dd>
+      <dt>我司承担金额（申请）</dt><dd>按活动申请单中的我司承担金额汇总。</dd>
       <dt>实际上账费用</dt><dd>累计财务已确认入账的上账金额。同一申请单可分多笔上账。</dd>
-      <dt>期间订单销售额、退款额</dt><dd>按客户在各笔已确认上账记录的业务期间统计，起止日均计入。销售额按订单支付日期汇总有效订单实付金额，退款额按退款完成日期汇总成功退款金额。上账期间重叠时，汇总按订单号和退款单号分别去重。</dd>
-      <dt>费效比</dt><dd>实际上账费用 ÷（期间销售额 − 期间退款额），以百分比显示。汇总时用费用合计和去重后的销售、退款金额计算。没有上账期间或净销售额小于等于零时，显示「—」。</dd>
-      <dt>金额显示</dt><dd>0.00 表示数据可用且金额为零。「—」表示暂无上账期间或无匹配记录。</dd>
+      <dt>日期范围</dt><dd>填写日期后，仅汇总完整落在所选范围内的上账期间。命中的上账金额按整笔计入，每张活动申请只汇总一次。日期留空时包含没有上账记录的申请。</dd>
+      <dt>期间进货额、退款额</dt><dd>按客户在各笔已确认上账记录的业务期间统计，起止日均计入。进货额按支付日期汇总客户向我司采购的有效订单实付金额，退款额按退款完成日期汇总采购订单的成功退款。上账期间重叠时，按订单号和退款单号分别去重。</dd>
+      <dt>费效比</dt><dd>实际上账费用 ÷（期间进货额 − 期间退款额），以百分比显示。汇总时用费用合计和去重后的进货、退款金额计算。数据未接入、没有上账期间或净进货额小于等于零时，显示「—」。</dd>
+      <dt>金额显示</dt><dd>0.00 表示数据可用且金额为零。「—」表示暂无上账期间、数据未接入或无匹配记录。</dd>
     </dl>
   </details>
   <section class="report-panel" aria-labelledby="report-list-title">
-    <form class="report-toolbar" id="report-filters">
-      <label class="report-search"><span id="report-search-label">客户</span><input name="keyword" type="search" placeholder="输入客户名称"></label>
+    <form class="report-toolbar" id="report-filters" data-view="summary">
       <label data-customer-filter>客户类别<select name="customerCategory"><option value="">全部类别</option></select></label>
       <label data-customer-filter>销售板块<select name="salesSector"><option value="">全部板块</option></select></label>
-      <label data-customer-filter>销售区域<select name="salesRegion"><option value="">全部销售区域</option></select></label>
-      <label data-customer-filter>负责区域<select name="responsibleRegion"><option value="">全部负责区域</option></select></label>
+      <label data-customer-filter>销售区域<select name="salesRegion"><option value="">全部区域</option></select></label>
+      <label data-customer-filter>负责区域<select name="responsibleRegion"><option value="">全部区域</option></select></label>
+      <label data-customer-filter>销售负责人<select name="salesOwner"><option value="">全部负责人</option></select></label>
+      <label class="report-search" data-customer-filter>客户<input name="keyword" type="search" placeholder="输入客户名称"></label>
       <label data-activity-filter hidden>活动类型<select name="type"><option value="">全部类型</option></select></label>
       <label data-activity-filter hidden>上账状态<select name="state"><option value="">全部状态</option></select></label>
-      <div class="report-actions"><button class="report-primary" type="submit">查询</button><button type="reset">重置</button></div>
+      <div class="report-toolbar-footer">
+        <div class="report-date-filter" role="group" aria-labelledby="report-date-label">
+          <span id="report-date-label">上账时间</span>
+          <div class="report-date-fields">
+            <input name="periodStart" type="date" aria-label="上账时间起始日" aria-describedby="report-date-hint report-date-error">
+            <input name="periodEnd" type="date" aria-label="上账时间结束日" aria-describedby="report-date-hint report-date-error">
+          </div>
+        </div>
+        <div class="report-actions"><button class="report-primary" type="submit">查询</button><button type="reset">重置</button></div>
+      </div>
+      <p id="report-date-hint" class="report-muted report-date-feedback">统计完整落在所选日期范围内的上账期间。</p>
+      <p id="report-date-error" class="report-date-error report-date-feedback" role="alert" hidden>结束日应晚于或等于起始日。</p>
     </form>
     <div class="report-list-heading">
       <div><h2 id="report-list-title">客户汇总</h2><span id="report-count" class="report-muted" role="status"></span></div>
-      <span class="report-muted">金额单位为人民币元</span>
+      <span class="report-muted" id="report-source-note"></span>
       <p class="report-muted report-scroll-hint">左右滑动表格可查看金额。</p>
     </div>
     <div class="report-scroll" tabindex="0" role="region" aria-labelledby="report-list-title">
@@ -248,13 +304,17 @@ body { margin: 0; background: #f4f6f9; color: #263445; font: 14px/1.6 "Microsoft
   const report = document.getElementById('activity-data');
   const byId = id => document.getElementById('report-' + id);
   const filters = byId('filters');
-  const { keyword, type, state } = filters.elements;
-  const customerFilters = [
-    { field: 'customerCategory', all: '全部类别' },
-    { field: 'salesSector', all: '全部板块' },
-    { field: 'salesRegion', all: '全部销售区域' },
-    { field: 'responsibleRegion', all: '全部负责区域' }
-  ].map(filter => ({ ...filter, select: filters.elements[filter.field] }));
+  const { keyword, type, state, periodStart, periodEnd } = filters.elements;
+  const customerFields = [
+    { field: 'customerCategory', label: '客户类别', all: '全部类别' },
+    { field: 'salesSector', label: '销售板块', all: '全部板块' },
+    { field: 'salesRegion', label: '销售区域', all: '全部区域' },
+    { field: 'responsibleRegion', label: '负责区域', all: '全部区域' },
+    { field: 'salesOwner', label: '销售负责人', all: '全部负责人' }
+  ];
+  const customerFilters = customerFields.map(filter => ({ ...filter, select: filters.elements[filter.field] }));
+  const source = byId('source');
+  const baseHash = source ? '#activity-data' : '#summary';
   const dialog = byId('detail');
   const number = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const percent = new Intl.NumberFormat('zh-CN', { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -268,13 +328,14 @@ body { margin: 0; background: #f4f6f9; color: #263445; font: 14px/1.6 "Microsoft
     pending: '待上账',
     unsettled: '未上账',
     other: '其他支付方式',
+    unavailable: '数据未接入'
   };
 
   // 示例数据独立于本地申请。金额以分存储，避免汇总时产生浮点误差。
   const sample = [
     {
       id: 'HD-SAMPLE-006', customer: '示例华东经销商', name: '双节团购奖励', type: '自定义活动',
-      requested: 1_280_000, state: 'posted',
+      requested: 1_280_000, companyCost: 1_200_000, state: 'posted',
       postings: [
         { id: 'SZ-SAMPLE-011', start: '2026-11-01', end: '2026-11-12', amount: 600_000 },
         { id: 'SZ-SAMPLE-012', start: '2026-11-10', end: '2026-11-20', amount: 580_000 }
@@ -282,28 +343,28 @@ body { margin: 0; background: #f4f6f9; color: #263445; font: 14px/1.6 "Microsoft
     },
     {
       id: 'HD-SAMPLE-005', customer: '示例华南经销商', name: '连锁门店限时特价', type: '特价活动',
-      requested: 860_000, state: 'partial',
+      requested: 860_000, companyCost: 688_000, state: 'partial',
       postings: [{ id: 'SZ-SAMPLE-010', start: '2026-11-05', end: '2026-11-18', amount: 500_000 }]
     },
     {
       id: 'HD-SAMPLE-004', customer: '示例华东经销商', name: '重点门店陈列支持', type: '陈列活动',
-      requested: 650_000, state: 'posted',
+      requested: 650_000, companyCost: 617_500, state: 'posted',
       postings: [{ id: 'SZ-SAMPLE-009', start: '2026-11-12', end: '2026-11-24', amount: 600_000 }]
     },
     {
       id: 'HD-SAMPLE-003', customer: '示例华北经销商', name: '新品首周特价', type: '特价活动',
-      requested: 420_000, state: 'pending', postings: []
+      requested: 420_000, companyCost: 315_000, state: 'pending', postings: []
     },
     {
       id: 'HD-SAMPLE-002', customer: '示例西南经销商', name: '本地平台券补贴', type: '自定义活动',
-      requested: 360_000, state: 'unsettled', postings: []
+      requested: 360_000, companyCost: 288_000, state: 'unsettled', postings: []
     },
     {
       id: 'HD-SAMPLE-001', customer: '示例华中经销商', name: '社区团购服务费', type: '自定义活动',
-      requested: 180_000, state: 'other', payment: '对公付款', postings: []
+      requested: 180_000, companyCost: 144_000, state: 'other', payment: '对公付款', postings: []
     }
   ];
-  const orders = [
+  const purchaseOrders = [
     { id: 'DD-SAMPLE-001', customer: '示例华东经销商', date: '2026-10-31', amount: 480_000 },
     { id: 'DD-SAMPLE-002', customer: '示例华东经销商', date: '2026-11-01', amount: 1_650_000 },
     { id: 'DD-SAMPLE-003', customer: '示例华东经销商', date: '2026-11-12', amount: 2_846_000 },
@@ -321,28 +382,28 @@ body { margin: 0; background: #f4f6f9; color: #263445; font: 14px/1.6 "Microsoft
 
   // 扩展样本保持固定，便于反复核对客户合计、筛选结果和期间去重。
   const sampleProfiles = new Map([
-    ['示例华东经销商', '经销商', '休食', '华东大区', '江苏省区'],
-    ['示例华南经销商', '经销商', '餐饮', '华南大区', '广东省区'],
-    ['示例华北经销商', '经销商', '休食', '华北大区', '京津区域'],
-    ['示例西南经销商', '经销商', '餐饮', '西南大区', '四川省区'],
-    ['示例华中经销商', '经销商', '大客', '华中大区', '湖北省区'],
-    ['示例沪上商贸', '系统客户', '大客', '华东大区', '上海区域', 165],
-    ['示例苏南食品', '经销商', '休食', '华东大区', '江苏省区', 122],
-    ['示例钱塘商贸', '系统客户', '大客', '华东大区', '浙江省区', 128],
-    ['示例皖江食品', '经销商', '休食', '华东大区', '安徽省区', 64],
-    ['示例闽南商贸', '系统客户', '餐饮', '华南大区', '福建省区', 85],
-    ['示例赣北食品', '经销商', '餐饮', '华东大区', '江西省区', 53],
-    ['示例齐鲁商贸', '经销商', '休食', '华北大区', '山东省区', 116],
-    ['示例津门食品', '系统客户', '大客', '华北大区', '京津区域', 71],
-    ['示例中原供应链', '系统客户', '大客', '华中大区', '河南省区', 105],
-    ['示例荆楚商贸', '经销商', '休食', '华中大区', '湖北省区', 99],
-    ['示例湘江食品', '经销商', '餐饮', '华中大区', '湖南省区', 77],
-    ['示例蓉城商贸', '系统客户', '大客', '西南大区', '四川省区', 140],
-    ['示例山城食品', '经销商', '餐饮', '西南大区', '重庆区域', 112],
-    ['示例关中商贸', '经销商', '休食', '西北大区', '陕西省区', 62],
-    ['示例春城食品', '系统客户', '餐饮', '西南大区', '云南省区', 56]
-  ].map(([name, customerCategory, salesSector, salesRegion, responsibleRegion, scale]) =>
-    [name, { customerCategory, salesSector, salesRegion, responsibleRegion, scale }]));
+    ['示例华东经销商', '经销商', '休食', '华东大区', '江苏省区', '周宁'],
+    ['示例华南经销商', '经销商', '餐饮', '华南大区', '广东省区', '林悦'],
+    ['示例华北经销商', '经销商', '休食', '华北大区', '京津区域', '韩越'],
+    ['示例西南经销商', '经销商', '餐饮', '西南大区', '四川省区', '许佳'],
+    ['示例华中经销商', '经销商', '大客', '华中大区', '湖北省区', '梁帆'],
+    ['示例沪上商贸', '系统客户', '大客', '华东大区', '上海区域', '陈静', 165],
+    ['示例苏南食品', '经销商', '休食', '华东大区', '江苏省区', '周宁', 122],
+    ['示例钱塘商贸', '系统客户', '大客', '华东大区', '浙江省区', '陈静', 128],
+    ['示例皖江食品', '经销商', '休食', '华东大区', '安徽省区', '周宁', 64],
+    ['示例闽南商贸', '系统客户', '餐饮', '华南大区', '福建省区', '林悦', 85],
+    ['示例赣北食品', '经销商', '餐饮', '华东大区', '江西省区', '陈静', 53],
+    ['示例齐鲁商贸', '经销商', '休食', '华北大区', '山东省区', '韩越', 116],
+    ['示例津门食品', '系统客户', '大客', '华北大区', '京津区域', '韩越', 71],
+    ['示例中原供应链', '系统客户', '大客', '华中大区', '河南省区', '梁帆', 105],
+    ['示例荆楚商贸', '经销商', '休食', '华中大区', '湖北省区', '梁帆', 99],
+    ['示例湘江食品', '经销商', '餐饮', '华中大区', '湖南省区', '梁帆', 77],
+    ['示例蓉城商贸', '系统客户', '大客', '西南大区', '四川省区', '许佳', 140],
+    ['示例山城食品', '经销商', '餐饮', '西南大区', '重庆区域', '许佳', 112],
+    ['示例关中商贸', '经销商', '休食', '西北大区', '陕西省区', '顾晨', 62],
+    ['示例春城食品', '系统客户', '餐饮', '西南大区', '云南省区', '许佳', 56]
+  ].map(([name, customerCategory, salesSector, salesRegion, responsibleRegion, salesOwner, scale]) =>
+    [name, { customerCategory, salesSector, salesRegion, responsibleRegion, salesOwner, scale }]));
   const campaigns = [
     { name: '社区门店周末试吃', type: '试吃活动', budget: 2_100 },
     { name: '连锁系统会员日', type: '特价活动', budget: 4_600 },
@@ -363,6 +424,8 @@ body { margin: 0; background: #f4f6f9; color: #263445; font: 14px/1.6 "Microsoft
       const key = String(7 + index * 4 + round).padStart(3, '0');
       const state = sampleStages[(index + round * 2) % sampleStages.length];
       const requested = (campaign.budget + scale * 14 + ((index + 2) * (round + 1) * 173) % 2_600) * 100;
+      const companyShare = state === 'posted' ? 94 + (index + round) % 7 : 60 + (index * 3 + round * 5) % 41;
+      const companyCost = Math.round(requested * companyShare / 100);
       const start = 2 + (index + round) % 5;
       const end = month === 12 ? 15 + index % 3 : 18 + (index * 3 + round) % 8;
       const middle = Math.floor((start + end) / 2);
@@ -389,7 +452,7 @@ body { margin: 0; background: #f4f6f9; color: #263445; font: 14px/1.6 "Microsoft
       }
       sample.push({
         id: 'HD-SAMPLE-' + key, customer: name, name: campaign.name, type: campaign.type,
-        requested, state, postings,
+        requested, companyCost, state, postings,
         payment: state === 'other' ? (index % 2 ? '对公付款' : '账扣') : '经销商上账'
       });
 
@@ -397,7 +460,7 @@ body { margin: 0; background: #f4f6f9; color: #263445; font: 14px/1.6 "Microsoft
       for (const [orderIndex, day] of orderDays.entries()) {
         const transactionKey = key + '-' + (orderIndex + 1);
         const paid = (scale * 58 + ((index + 3) * (round + 2) * (orderIndex + 4) * 311) % 7_900) * 100;
-        orders.push({ id: 'DD-SAMPLE-' + transactionKey, customer: name, date: sampleDate(month, day), amount: paid });
+        purchaseOrders.push({ id: 'DD-SAMPLE-' + transactionKey, customer: name, date: sampleDate(month, day), amount: paid });
         if ((index + round + orderIndex * 2) % 7 === 0) {
           const refundDay = Math.min(orderDays.at(-1), day + 2);
           refunds.push({
@@ -408,8 +471,14 @@ body { margin: 0; background: #f4f6f9; color: #263445; font: 14px/1.6 "Microsoft
       }
     }
   }
+  let records = [];
+  let profiles = new Map();
   let customer = null;
-  let customerKeyword = '';
+  let summaryFilter = { keyword: '', start: '', end: '', dimensions: [] };
+  let detailPeriod = { start: '', end: '' };
+  let detailFilter = { type: '', state: '', start: '', end: '' };
+  let sortKey = 'posted';
+  let sortDescending = true;
 
   function element(tag, text, className) {
     const node = document.createElement(tag);
@@ -432,18 +501,21 @@ body { margin: 0; background: #f4f6f9; color: #263445; font: 14px/1.6 "Microsoft
   }
 
   function postedAmount(row) {
+    if (row.state === 'unavailable') return null;
     return sum(row.postings.map(posting => posting.amount));
   }
 
   function summarize(rows) {
     const postings = rows.map(postedAmount).filter(value => value !== null);
     const requested = rows.length ? sum(rows.map(row => row.requested)) : null;
+    const companyCost = rows.length && rows.every(row => Number.isFinite(row.companyCost)) ? sum(rows.map(row => row.companyCost)) : null;
     const posted = postings.length ? sum(postings) : null;
-    const sales = totalTransactions(rows.map(row => inPeriods(row, orders)));
+    const purchase = totalTransactions(rows.map(row => inPeriods(row, purchaseOrders)));
     const refund = totalTransactions(rows.map(row => inPeriods(row, refunds)));
-    const net = sales === null || refund === null ? null : sales - refund;
-    const efficiency = posted !== null && net > 0 ? percent.format(posted / net) : '—';
-    return { requested, posted, sales, refund, efficiency };
+    const net = purchase === null || refund === null ? null : purchase - refund;
+    const ratio = posted !== null && net > 0 ? posted / net : null;
+    const efficiency = ratio === null ? '—' : percent.format(ratio);
+    return { requested, companyCost, posted, purchase, refund, ratio, efficiency };
   }
 
   function periodLabel(row) {
@@ -459,8 +531,9 @@ body { margin: 0; background: #f4f6f9; color: #263445; font: 14px/1.6 "Microsoft
       ['活动类型', row.type],
       ['上账状态', states[row.state]],
       ['申请活动费用', currency(totals.requested)],
+      ['我司承担金额（申请）', currency(totals.companyCost)],
       ['实际上账费用', currency(totals.posted)],
-      ['上账期间订单销售额', currency(totals.sales)],
+      ['上账期间进货额', currency(totals.purchase)],
       ['上账期间退款额', currency(totals.refund)],
       ['费效比', totals.efficiency]
     ];
@@ -495,13 +568,14 @@ body { margin: 0; background: #f4f6f9; color: #263445; font: 14px/1.6 "Microsoft
       scroll.append(table);
       postings.append(scroll);
     } else {
-      postings.append(element('p', '暂无已确认上账记录。', 'report-muted report-detail-note'));
+      const note = row.state === 'unavailable' ? '本机记录来自已确认的申请快照。上账、订单及退款数据尚未接入。' : '暂无已确认上账记录。';
+      postings.append(element('p', note, 'report-muted report-detail-note'));
     }
     dialog.showModal();
   }
 
   function appendMetrics(tr, totals) {
-    for (const value of [totals.requested, totals.posted, totals.sales, totals.refund]) {
+    for (const value of [totals.requested, totals.companyCost, totals.posted, totals.purchase, totals.refund]) {
       tr.append(element('td', amount(value), 'report-number'));
     }
     tr.append(element('td', totals.efficiency, 'report-number'));
@@ -509,12 +583,13 @@ body { margin: 0; background: #f4f6f9; color: #263445; font: 14px/1.6 "Microsoft
 
   function makeActivityRow(row) {
     const totals = summarize([row]);
+    const showDetail = () => openDetail(row, totals);
     const tr = document.createElement('tr');
     const activity = element('td', '', 'report-activity');
     const button = element('button', row.name, 'report-link');
     button.type = 'button';
     button.setAttribute('aria-label', '查看详情 ' + row.name + ' ' + row.id);
-    button.addEventListener('click', () => openDetail(row, totals));
+    button.addEventListener('click', showDetail);
     activity.append(button, element('span', row.id + ' · ' + row.type, 'report-secondary'));
     const status = document.createElement('td');
     const badge = element('span', states[row.state], 'report-state');
@@ -522,54 +597,101 @@ body { margin: 0; background: #f4f6f9; color: #263445; font: 14px/1.6 "Microsoft
     status.append(badge);
     tr.append(activity, status, element('td', periodLabel(row), 'report-period'));
     appendMetrics(tr, totals);
+    const operation = element('td', '', 'report-operation');
+    const detail = element('button', '详情', 'report-link');
+    detail.type = 'button';
+    detail.setAttribute('aria-label', '详情 ' + row.name + ' ' + row.id);
+    detail.addEventListener('click', showDetail);
+    operation.append(detail);
+    tr.append(operation);
     return tr;
   }
 
-  function makeCustomerRow(name, rows) {
+  function makeCustomerRow({ name, count, totals }) {
     const tr = document.createElement('tr');
     const cell = element('td', '', 'report-customer');
     const link = element('a', name, 'report-link');
-    link.href = '#summary?' + new URLSearchParams({ customer: name });
+    link.href = reportHash(summaryFilter, name);
     link.setAttribute('aria-label', '查看' + name + '的活动明细');
     cell.append(link);
-    tr.append(cell, element('td', String(rows.length), 'report-number'));
-    appendMetrics(tr, summarize(rows));
+    tr.append(cell);
+    for (const { field } of customerFields) tr.append(element('td', profileValue(name, field), 'report-attribute'));
+    tr.append(element('td', String(count), 'report-number'));
+    appendMetrics(tr, totals);
     return tr;
   }
 
   function profileValue(name, field) {
-    return sampleProfiles.get(name)?.[field] || '未登记';
+    return profiles.get(name)?.[field] || '未登记';
+  }
+
+  function restrictPeriods(rows, { start, end }) {
+    if (!start && !end) return rows;
+    return rows.flatMap(row => {
+      const postings = row.postings.filter(period => (!start || period.start >= start) && (!end || period.end <= end));
+      return postings.length ? [{ ...row, postings }] : [];
+    });
+  }
+
+  function updateScope(rows, customerCount, { start, end }) {
+    let period = '暂无已确认上账期间';
+    if (start && end) period = '查询范围 ' + range({ start, end });
+    else if (start) period = '查询范围 自 ' + start + ' 起';
+    else if (end) period = '查询范围 截至 ' + end;
+    else {
+      const postings = rows.flatMap(row => row.postings);
+      if (postings.length) {
+        const first = postings.map(posting => posting.start).sort().at(0);
+        const last = postings.map(posting => posting.end).sort().at(-1);
+        period = '上账期间覆盖 ' + range({ start: first, end: last });
+      }
+    }
+    byId('scope').textContent = period + ' · ' + customerCount + ' 位客户 · ' + rows.length + ' 张申请单';
+  }
+
+  function compareCustomers(left, right) {
+    const a = left.totals[sortKey];
+    const b = right.totals[sortKey];
+    if (a === b) return left.name.localeCompare(right.name, 'zh-CN');
+    if (a === null) return 1;
+    if (b === null) return -1;
+    return sortDescending ? b - a : a - b;
   }
 
   function render() {
-    const key = keyword.value.trim().toLocaleLowerCase('zh-CN');
     const isDetail = customer !== null;
-    const selectedFilters = customerFilters.filter(({ select }) => select.value);
-    const scoped = sample.filter(row => isDetail ? row.customer === customer :
-      row.customer.toLocaleLowerCase('zh-CN').includes(key) &&
-      selectedFilters.every(({ field, select }) => profileValue(row.customer, field) === select.value));
+    const dates = isDetail ? detailPeriod : summaryFilter;
+    const customerKey = summaryFilter.keyword.toLocaleLowerCase('zh-CN');
+    const matching = records.filter(row => isDetail ? row.customer === customer :
+      row.customer.toLocaleLowerCase('zh-CN').includes(customerKey) &&
+      summaryFilter.dimensions.every(([field, value]) => profileValue(row.customer, field) === value));
+    const scoped = restrictPeriods(matching, dates);
+    updateScope(scoped, new Set(scoped.map(row => row.customer)).size, dates);
     const totals = summarize(scoped);
     byId('application-total').textContent = currency(totals.requested);
+    byId('company-total').textContent = currency(totals.companyCost);
     byId('posting-total').textContent = currency(totals.posted);
-    byId('sales-total').textContent = currency(totals.sales);
+    byId('purchase-total').textContent = currency(totals.purchase);
     byId('refund-total').textContent = currency(totals.refund);
     byId('efficiency').textContent = totals.efficiency;
 
     let rows;
     if (isDetail) {
-      const selected = scoped.filter(row => (!type.value || row.type === type.value) && (!state.value || row.state === state.value) &&
-        [row.id, row.name].some(value => value.toLocaleLowerCase('zh-CN').includes(key)));
+      const matchingActivities = scoped.filter(row =>
+        (!detailFilter.type || row.type === detailFilter.type) &&
+        (!detailFilter.state || row.state === detailFilter.state));
+      const selected = restrictPeriods(matchingActivities, detailFilter);
       byId('count').textContent = '显示 ' + selected.length + ' / ' + scoped.length + ' 张申请单';
       rows = selected.map(makeActivityRow);
     } else {
-      customerKeyword = keyword.value;
       const grouped = new Map();
       for (const row of scoped) {
         if (!grouped.has(row.customer)) grouped.set(row.customer, []);
         grouped.get(row.customer).push(row);
       }
       byId('count').textContent = '共 ' + grouped.size + ' 位客户';
-      rows = [...grouped].map(([name, activities]) => makeCustomerRow(name, activities));
+      rows = [...grouped].map(([name, activities]) => ({ name, count: activities.length, totals: summarize(activities) }))
+        .sort(compareCustomers).map(makeCustomerRow);
     }
     const tbody = byId('rows');
     tbody.replaceChildren(...rows);
@@ -577,15 +699,19 @@ body { margin: 0; background: #f4f6f9; color: #263445; font: 14px/1.6 "Microsoft
     const cell = tbody.insertRow().insertCell();
     cell.colSpan = byId('columns').cells.length;
     cell.className = 'report-empty';
-    if (isDetail && !scoped.length) {
-      cell.textContent = '暂无该客户的活动记录。请返回客户汇总重新选择。';
+    if (!byId('error').hidden) {
+      cell.textContent = '本机申请暂时无法显示。';
+    } else if (!records.length) {
+      cell.textContent = '暂无本机申请记录。可在「活动执行填报」确认申请快照后查看。';
+    } else if (isDetail && !scoped.length) {
+      cell.textContent = '没有符合当前范围的活动记录。请返回客户汇总调整条件。';
     } else {
       cell.append(element('p', isDetail ? '没有符合筛选条件的申请单。' : '没有符合筛选条件的客户。'));
       const reset = element('button', '清除筛选');
       reset.type = 'button';
       reset.addEventListener('click', () => {
         resetFilters();
-        keyword.focus();
+        (isDetail ? type : keyword).focus();
       });
       cell.append(reset);
     }
@@ -597,71 +723,193 @@ body { margin: 0; background: #f4f6f9; color: #263445; font: 14px/1.6 "Microsoft
     if (options.some(([value]) => value === selection)) select.value = selection;
   }
 
+  function reportHash({ start, end }, name) {
+    const params = new URLSearchParams();
+    if (source?.value === 'local') params.set('source', 'local');
+    if (start) params.set('from', start);
+    if (end) params.set('to', end);
+    if (name) params.set('customer', name);
+    return baseHash + (params.size ? '?' + params : '');
+  }
+
+  function updateSort() {
+    for (const button of byId('columns').querySelectorAll('.report-sort')) {
+      const active = button.dataset.field === sortKey;
+      const heading = button.closest('th');
+      if (active) heading.setAttribute('aria-sort', sortDescending ? 'descending' : 'ascending');
+      else heading.removeAttribute('aria-sort');
+      button.querySelector('span').textContent = active ? (sortDescending ? '↓' : '↑') : '↕';
+      button.setAttribute('aria-label', '按' + button.dataset.label + (active && sortDescending ? '升序' : '降序') + '排序');
+    }
+  }
+
+  function makeHeading(label, numeric, field) {
+    const heading = element('th', label, numeric ? 'report-number' : '');
+    heading.scope = 'col';
+    if (!field) return heading;
+    const button = element('button', label, 'report-sort');
+    const icon = element('span', '');
+    icon.setAttribute('aria-hidden', 'true');
+    button.type = 'button';
+    button.dataset.field = field;
+    button.dataset.label = label;
+    button.append(icon);
+    button.addEventListener('click', () => {
+      sortDescending = sortKey === field ? !sortDescending : true;
+      sortKey = field;
+      updateSort();
+      render();
+    });
+    heading.replaceChildren(button);
+    return heading;
+  }
+
+  function setDateError(invalid) {
+    byId('date-error').hidden = !invalid;
+    if (invalid) periodEnd.setAttribute('aria-invalid', 'true');
+    else periodEnd.removeAttribute('aria-invalid');
+  }
+
   function refresh() {
     const params = new URLSearchParams(location.hash.split('?')[1]);
     const nextCustomer = params.get('customer') || null;
+    const date = key => /^\d{4}-\d{2}-\d{2}$/.test(params.get(key) || '') ? params.get(key) : '';
+    const start = date('from');
+    const end = date('to');
+    const dates = start && end && start > end ? { start: '', end: '' } : { start, end };
+    const error = byId('error');
+    error.hidden = true;
+    if (source) source.value = params.get('source') === 'local' ? 'local' : 'sample';
     if (customer !== nextCustomer) {
-      keyword.value = nextCustomer === null ? customerKeyword : '';
-      type.value = '';
-      state.value = '';
+      keyword.value = nextCustomer === null ? summaryFilter.keyword : '';
+      clearDetailFilters();
       customer = nextCustomer;
       if (dialog.open) dialog.close();
       byId('rows').closest('.report-scroll').scrollLeft = 0;
     }
+
+    records = sample;
+    profiles = sampleProfiles;
+    byId('source-note').textContent = '金额单位为人民币元';
     const isDetail = customer !== null;
-    const activities = isDetail ? sample.filter(row => row.customer === customer) : [];
+    const activities = isDetail ? restrictPeriods(records.filter(row => row.customer === customer), dates) : [];
+    const hasPeriods = (isDetail ? activities : records).some(row => row.postings.length);
+    periodStart.disabled = periodEnd.disabled = !hasPeriods;
+    byId('date-hint').textContent = hasPeriods ? '统计完整落在所选日期范围内的上账期间。' : '当前范围暂无上账期间。';
+    if (isDetail) {
+      detailPeriod = dates;
+      periodStart.value = detailFilter.start;
+      periodEnd.value = detailFilter.end;
+    } else {
+      summaryFilter.start = periodStart.value = hasPeriods ? dates.start : '';
+      summaryFilter.end = periodEnd.value = hasPeriods ? dates.end : '';
+    }
+    setDateError(false);
     for (const { field, all, select } of customerFilters) {
-      const values = [...new Set([...sampleProfiles.keys()].map(name => profileValue(name, field)))];
+      const values = [...new Set([...profiles.keys()].map(name => profileValue(name, field)))];
       setOptions(select, values.map(value => [value, value]), all);
       select.disabled = !values.length;
     }
     setOptions(type, [...new Set(activities.map(row => row.type))].map(label => [label, label]), '全部类型');
     setOptions(state, Object.entries(states).filter(([value]) => activities.some(row => row.state === value)), '全部状态');
     byId('breadcrumb').hidden = !isDetail;
+    byId('breadcrumb').querySelector('a').href = reportHash(isDetail ? detailPeriod : summaryFilter);
     byId('title').textContent = isDetail ? customer : '客户活动汇总';
-    byId('description').textContent = isDetail ? '上方指标按该客户的全部活动汇总。' : '点击客户名称，查看各项活动的费用、销售额、退款额和上账记录。';
-    byId('metrics').setAttribute('aria-label', isDetail ? '客户全部活动汇总' : '客户汇总指标');
+    byId('description').textContent = isDetail ? '上方指标按客户汇总的范围统计，下方筛选用于查看活动明细。' : '点击客户名称，查看活动费用、进货额、退款额和上账记录。';
+    byId('metrics').setAttribute('aria-label', isDetail ? '客户活动汇总' : '客户汇总指标');
     byId('list-title').textContent = isDetail ? '活动明细' : '客户汇总';
-    byId('search-label').textContent = isDetail ? '活动' : '客户';
-    keyword.placeholder = isDetail ? '输入活动名称或申请单号' : '输入客户名称';
+    byId('date-label').textContent = isDetail ? '上账时间' : '上账期间';
+    filters.dataset.view = isDetail ? 'detail' : 'summary';
+    if (!isDetail) {
+      for (const { field, select } of customerFilters) select.value = summaryFilter.dimensions.find(([key]) => key === field)?.[1] || '';
+      summaryFilter.dimensions = customerFilters.filter(({ select }) => select.value).map(({ field, select }) => [field, select.value]);
+    }
     for (const label of filters.querySelectorAll('[data-customer-filter]')) label.hidden = isDetail;
     for (const label of filters.querySelectorAll('[data-activity-filter]')) label.hidden = !isDetail;
-    const labels = isDetail ? ['活动 / 申请单号', '上账状态', '上账期间'] : ['客户', '活动数'];
-    labels.push('申请费用（元）', '实际上账（元）', '期间销售额（元）', '期间退款额（元）', '费效比');
-    byId('columns').replaceChildren(...labels.map((label, index) => {
-      const firstNumeric = isDetail ? 3 : 1;
-      const heading = element('th', label, index >= firstNumeric ? 'report-number' : '');
-      heading.scope = 'col';
-      return heading;
-    }));
+    const labels = isDetail ? ['活动 / 申请单号', '上账状态', '上账期间'] : ['客户', ...customerFields.map(field => field.label), '活动数'];
+    labels.push('申请费用（元）', '我司承担金额（申请／元）', '实际上账（元）', '期间进货额（元）', '期间退款额（元）', '费效比');
+    const sortable = { '实际上账（元）': 'posted', '期间进货额（元）': 'purchase', '费效比': 'ratio' };
+    const columns = byId('columns');
+    const firstNumeric = isDetail ? 3 : customerFields.length + 1;
+    columns.closest('table').classList.toggle('report-customer-table', !isDetail);
+    const headings = labels.map((label, index) => makeHeading(label, index >= firstNumeric, isDetail ? null : sortable[label]));
+    if (isDetail) {
+      const operation = makeHeading('操作', false);
+      operation.className = 'report-operation';
+      headings.push(operation);
+    }
+    columns.replaceChildren(...headings);
+    updateSort();
     render();
   }
 
+  function clearSummaryFilters() {
+    summaryFilter = { keyword: '', start: '', end: '', dimensions: [] };
+    periodStart.value = periodEnd.value = '';
+    for (const { select } of customerFilters) select.value = '';
+    setDateError(false);
+  }
+
+  function clearDetailFilters() {
+    detailFilter = { type: '', state: '', start: '', end: '' };
+    type.value = state.value = '';
+  }
+
   function resetFilters() {
-    keyword.value = '';
-    type.value = '';
-    state.value = '';
     if (customer === null) {
-      for (const { select } of customerFilters) select.value = '';
+      keyword.value = '';
+      clearSummaryFilters();
+      history.replaceState(null, '', reportHash(summaryFilter));
+    } else {
+      clearDetailFilters();
+      periodStart.value = periodEnd.value = '';
+      setDateError(false);
     }
     render();
   }
 
   filters.addEventListener('submit', event => {
     event.preventDefault();
+    const start = periodStart.value;
+    const end = periodEnd.value;
+    if (start && end && start > end) {
+      setDateError(true);
+      periodEnd.focus();
+      return;
+    }
+    setDateError(false);
+    if (customer === null) {
+      summaryFilter = {
+        keyword: keyword.value.trim(),
+        start,
+        end,
+        dimensions: customerFilters.filter(({ select }) => select.value).map(({ field, select }) => [field, select.value])
+      };
+      history.replaceState(null, '', reportHash(summaryFilter));
+    } else {
+      detailFilter = { type: type.value, state: state.value, start, end };
+    }
     render();
   });
   filters.addEventListener('reset', event => {
     event.preventDefault();
     resetFilters();
   });
-  window.addEventListener('hashchange', () => {
+  for (const input of [periodStart, periodEnd]) input.addEventListener('change', () => setDateError(false));
+  source?.addEventListener('change', () => {
+    clearSummaryFilters();
+    keyword.value = '';
+    history.replaceState(null, '', reportHash(summaryFilter));
     refresh();
-    byId('title').focus();
   });
-  refresh();
+  window.activityReport = { refresh };
 })();
 
+window.addEventListener('hashchange', () => {
+  window.activityReport.refresh();
+  document.getElementById('report-title').focus();
+});
+window.activityReport.refresh();
 </script>
 </body>
 </html>

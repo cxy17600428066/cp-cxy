@@ -380,8 +380,9 @@
   function render() {
     const isDetail = customer !== null;
     const dates = isDetail ? detailPeriod : summaryFilter;
+    const customerKey = summaryFilter.keyword.toLocaleLowerCase('zh-CN');
     const matching = records.filter(row => isDetail ? row.customer === customer :
-      row.customer.toLocaleLowerCase('zh-CN').includes(summaryFilter.keyword) &&
+      row.customer.toLocaleLowerCase('zh-CN').includes(customerKey) &&
       summaryFilter.dimensions.every(([field, value]) => profileValue(row.customer, field) === value));
     const scoped = restrictPeriods(matching, dates);
     updateScope(scoped, new Set(scoped.map(row => row.customer)).size, dates);
@@ -549,6 +550,7 @@
     filters.dataset.view = isDetail ? 'detail' : 'summary';
     if (!isDetail) {
       for (const { field, select } of customerFilters) select.value = summaryFilter.dimensions.find(([key]) => key === field)?.[1] || '';
+      summaryFilter.dimensions = customerFilters.filter(({ select }) => select.value).map(({ field, select }) => [field, select.value]);
     }
     for (const label of filters.querySelectorAll('[data-customer-filter]')) label.hidden = isDetail;
     for (const label of filters.querySelectorAll('[data-activity-filter]')) label.hidden = !isDetail;
@@ -589,7 +591,7 @@
       }
       setDateError(false);
       summaryFilter = {
-        keyword: keyword.value.trim().toLocaleLowerCase('zh-CN'),
+        keyword: keyword.value.trim(),
         start,
         end,
         dimensions: customerFilters.filter(({ select }) => select.value).map(({ field, select }) => [field, select.value])

@@ -79,15 +79,15 @@ function persist(submit){try{load();if(!ids.length)throw Error(&#x27;请选择�
   </div>
   <div class="report-metrics" id="report-metrics" role="group" aria-label="客户汇总指标">
     <dl class="report-metric"><dt>申请活动费用</dt><dd id="report-application-total">—</dd></dl>
-    <dl class="report-metric"><dt>我司承担金额</dt><dd id="report-company-total">—</dd></dl>
+    <dl class="report-metric"><dt>我司承担金额（申请）</dt><dd id="report-company-total">—</dd></dl>
     <dl class="report-metric"><dt>实际上账费用</dt><dd id="report-posting-total">—</dd></dl>
     <dl class="report-metric"><dt>上账期间进货额</dt><dd id="report-purchase-total">—</dd></dl>
     <dl class="report-metric"><dt>上账期间退款额</dt><dd id="report-refund-total">—</dd></dl>
-    <dl class="report-metric"><dt>费效比</dt><dd id="report-efficiency">—</dd></dl>
+    <dl class="report-metric"><dt>费效比</dt><dd id="report-efficiency">—</dd><dd class="report-metric-note">实际上账费用 ÷ 净进货额</dd></dl>
   </div>
   <p class="report-error" id="report-error" role="alert" hidden></p>
   <section class="report-panel" aria-labelledby="report-list-title">
-    <form class="report-toolbar" id="report-filters">
+    <form class="report-toolbar" id="report-filters" data-view="summary">
       <label data-customer-filter>客户类别<select name="customerCategory"><option value="">全部类别</option></select></label>
       <label data-customer-filter>销售板块<select name="salesSector"><option value="">全部板块</option></select></label>
       <label data-customer-filter>销售区域<select name="salesRegion"><option value="">全部销售区域</option></select></label>
@@ -95,7 +95,17 @@ function persist(submit){try{load();if(!ids.length)throw Error(&#x27;请选择�
       <label class="report-search"><span id="report-search-label">客户</span><input name="keyword" type="search" placeholder="输入客户名称"></label>
       <label data-activity-filter hidden>活动类型<select name="type"><option value="">全部类型</option></select></label>
       <label data-activity-filter hidden>上账状态<select name="state"><option value="">全部状态</option></select></label>
-      <div class="report-actions"><button class="report-primary" type="submit">查询</button><button type="reset">重置</button></div>
+      <div class="report-toolbar-footer">
+        <div class="report-date-filter" data-customer-filter>
+          <div class="report-date-fields">
+            <label>上账期间起始日<input name="periodStart" type="date" aria-describedby="report-date-hint report-date-error"></label>
+            <label>上账期间结束日<input name="periodEnd" type="date" aria-describedby="report-date-hint report-date-error"></label>
+          </div>
+          <p id="report-date-hint" class="report-muted">统计完整落在所选日期范围内的上账期间。</p>
+          <p id="report-date-error" class="report-date-error" role="alert" hidden>结束日应晚于或等于起始日。</p>
+        </div>
+        <div class="report-actions"><button class="report-primary" type="submit">查询</button><button type="reset">重置</button></div>
+      </div>
     </form>
     <div class="report-list-heading">
       <div><h2 id="report-list-title">客户汇总</h2><span id="report-count" class="report-muted" role="status"></span></div>
@@ -113,8 +123,9 @@ function persist(submit){try{load();if(!ids.length)throw Error(&#x27;请选择�
     <summary>统计口径</summary>
     <dl>
       <dt>申请活动费用</dt><dd>汇总申请单中的各项费用预算，包含我司和经销商承担部分。</dd>
-      <dt>我司承担金额</dt><dd>按活动申请单中的我司承担金额汇总，本机记录取已确认申请快照中的承担比例计算。</dd>
+      <dt>我司承担金额（申请）</dt><dd>按活动申请单中的我司承担金额汇总，本机记录取已确认申请快照中的承担比例计算。</dd>
       <dt>实际上账费用</dt><dd>累计财务已确认入账的上账金额。同一申请单可分多笔上账。</dd>
+      <dt>日期范围</dt><dd>填写日期后，仅汇总完整落在所选范围内的上账期间。命中的上账金额按整笔计入，每张活动申请只汇总一次。日期留空时包含没有上账记录的申请。</dd>
       <dt>期间进货额、退款额</dt><dd>按客户在各笔已确认上账记录的业务期间统计，起止日均计入。进货额按支付日期汇总客户向我司采购的有效订单实付金额，退款额按退款完成日期汇总采购订单的成功退款。上账期间重叠时，按订单号和退款单号分别去重。</dd>
       <dt>费效比</dt><dd>实际上账费用 ÷（期间进货额 − 期间退款额），以百分比显示。汇总时用费用合计和去重后的进货、退款金额计算。数据未接入、没有上账期间或净进货额小于等于零时，显示「—」。</dd>
       <dt>金额显示</dt><dd>0.00 表示数据可用且金额为零。「—」表示暂无上账期间、数据未接入或无匹配记录。</dd>

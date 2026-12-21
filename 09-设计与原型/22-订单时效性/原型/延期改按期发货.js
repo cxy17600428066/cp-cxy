@@ -15,6 +15,7 @@ box.querySelector('#commitOntime').onclick=()=>{const error=box.querySelector('.
 // Preserve original evidence/feedback storage. This single transition record is authoritative for the prototype.
 if(record.delay){record.delay={...record.delay};delete record.delay.evidence}if(record.sales){record.sales={...record.sales};delete record.sales.attachments}try{all[id]=record;localStorage.setItem(KEY,JSON.stringify(all))}catch{error.textContent='保存失败，请检查浏览器存储空间后重试，当前填写内容已保留。';return}apply(id,record);if(typeof render==='function')render();draw()};}
 for(const name of ['showAcceptance','openStageAcceptance']){const base=window[name];if(base)window[name]=function(id,...args){active=id;const result=base(id,...args);const body=document.querySelector('#v2Body');if(body)delete body.dataset.withdrawn;draw();return result}}
+window.addEventListener('storage',event=>{if(event.key!==KEY)return;for(const [id,r] of Object.entries(read(KEY)||{}))apply(id,r);if(typeof render==='function')render();const body=document.querySelector('#v2Body');if(body)delete body.dataset.withdrawn;draw()});
 new MutationObserver(draw).observe(document.body,{childList:true,subtree:true});if(typeof render==='function')render();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();

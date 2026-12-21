@@ -184,7 +184,7 @@ body:has(.orderModal[open]){overflow:hidden}
  .costSource summary span{float:none;display:block;margin-top:4px}
  .feeTabs{gap:8px}
 }
-</style></head>
+#dialog:has(#planLines){width:min(920px,96vw)}.planLine{display:grid;grid-template-columns:1.2fr .8fr 1fr 1fr auto;gap:12px;align-items:end;border-bottom:1px solid var(--line);padding:16px 0}.planLine>*{min-width:0}.planLine input,.planLine select{min-width:0;width:100%}#planLines{margin-bottom:12px}#frm:has(#planLines) .actions{flex-wrap:wrap}@media(max-width:800px){.planLine{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.planLine input{padding-inline:4px}}</style></head>
 <body><a class="skip" href="#main">跳至内容</a><div id="shade"></div><aside id="side" aria-label="主导航"></aside><div id="wrap"><header id="bar"></header><main id="main" tabindex="-1"></main></div><dialog aria-labelledby="mt" id="dialog"></dialog><noscript>请在浏览器启用 JavaScript 后查看业务演示。</noscript>
 <script>
 'use strict';
@@ -1770,7 +1770,7 @@ const goods=d=>total([0,1].map(i=>cents(d['pr'+i])*d['q'+i])),count=d=>+d.q0+ +d
 function compute(c,base,time){
  const {weights,rate,version}=aut().rule
  const day=time.slice(0,10),fee=r=>Math.floor((base*r+5000)/10000)
- const rows=activeTerms(c).map(x=>{
+ const rows=applicable(c,day).map(x=>{
   const status=!x.r?'未设置':day<x.a?'未开始':day>x.z?'已到期':'有效'
   return {...x,status,m:status==='有效'?fee(x.r):0}
  })
@@ -1858,7 +1858,11 @@ function decide(r,ok,remark=''){
  }else if(kind==='费用核销'){
   a.st=ok?'已核销':'执行中'
   if(ok)post(province(a.c),id,'活动核销',a.m-m,0,-a.m,m,'退回结余 '+money(a.m-m))
- }else if(ok&&kind==='客户条款')aut().terms[data.c]=data.rows
+ }else if(kind==='客户条款'&&data.items)planApprove(r,ok)
+ else if(ok&&kind==='客户条款'){
+  aut().terms[data.c]=data.rows
+  if(aut().plans)aut().plans=plans().filter(p=>p.c!==data.c).concat(importPlans(data.c,data.rows))
+ }
  else if(ok&&kind==='计提规则')aut().rule=data
 }
 function targets(i){return i===6?[7]:i===3?[4,5]:i===2?[4,5,7]:i===1?[4,5,7,3,6,2]:[4,5,7,3,6,2,1]}
@@ -1868,6 +1872,7 @@ function seed(){
   S.sections[b]={orders:[],oa:[],moves:[],acts:[],omsDrafts:[],rule:{weights:[1000,1000,2000,2000,4000],rate:500,version:1},terms:[[100,0,0,0,0,0],[50,30,20,50,30,20],[0,0,100,200,200,100],[0,50,0,0,0,50],[0,0,0,50,100,0]].map(rs=>rs.map(r=>({r,a:'2026-01-01',z:'2026-12-31'})))}
   decide(request('计提规则',names[b]+'中心 V1',null,structuredClone(aut().rule)),true,'初始分配比例已核对')
   decide(request('客户条款',people()[1],null,{c:1,rows:structuredClone(aut().terms[1])}),true,'四项费用已核对')
+  plans().push({id:'FY-'+b+'-H01',c:0,i:0,a:'2025-01-01',z:'2025-12-31',r:80},{id:'FY-'+b+'-N01',c:1,i:1,a:'2027-01-01',z:'2027-03-31',r:40})
   const sample=(c,n)=>createOrder({...omDefault(c),pr0:100,q0:n,q1:0})
   let o=sample(1,40);audit(o,400000,DAY+'T09:00');ship(o,40);receipt(o,0,'整单签收.jpg')
   move(3,5,20000,'浙江门店陈列');move(1,4,15000,'年末新品推广')
@@ -1899,13 +1904,13 @@ function render(top=true){
   return (section?'<div class="navcat">'+section+'</div>':'')+btn(icon([0,8,3,5,5,1,0,2,4,7,6][i])+pages[i]+(i===9&&openOA().length?'<span>'+openOA().length+'</span>':''),'go','',i).replace('type="button"',current===i?'aria-current="page" type="button"':'type="button"')
  }).join('')+'<div class="end">'+btn(icon(9)+'重置演示数据','reset')+'<div>本地演示 · 不发送真实审批</div></div>'
  $('bar').innerHTML='<button class="mobile" aria-label="展开菜单" data-a="menu">'+icon(11)+'</button><div class="crumb">'+(page===13?'客户费用　/　':fundPage(page)?'资金管理　/　':'销售资金池　/　')+'<b>'+pages[current===6?6:page]+'</b></div><div class="right"><span class="demo">模拟身份</span><select id="sector" aria-label="归属中心">'+opt(centers.map(i=>[i,names[i]+'中心']),b)+'</select><select id="role" aria-label="演示角色">'+opt(Object.entries(roles),role)+'</select>'+territoryControl()+'</div>'
- const adds=[btn('订单列表','go','primary',3),primary('修改比例','rule'),primary('新增配置','newTerms'),primary(icon(10)+'新增订单','omNew').replace('type="button"','type="button" aria-haspopup="dialog"'),returnLink()||go(3,'返回订单列表'),returnLink(),'',sources().length?primary('新增调拨','move'):'',newAct(),returnLink(),'','','',link('← 返回客户费用','leaveTerms')]
+ const adds=[btn('订单列表','go','primary',3),primary('修改比例','rule'),primary('新增费用方案','newTerms'),primary(icon(10)+'新增订单','omNew').replace('type="button"','type="button" aria-haspopup="dialog"'),returnLink()||go(3,'返回订单列表'),returnLink(),'',sources().length?primary('新增调拨','move'):'',newAct(),returnLink(),'','','',link('← 返回客户费用','leaveTerms')]
  $('main').innerHTML='<div class="head split"><div><h1>'+pages[current===6?6:page]+'</h1><p class="desc">'+scopeText()+'</p></div>'+row((page===0?btn('申请活动','activity'):'')+(fundPage(page)?fundTools():adds[page]))+'</div>'+
  (msg?'<div class="msg" role="status">'+esc(msg)+link('关闭','dismiss')+'</div>':'')+(saved?'':tip('浏览器未能保存演示数据，关闭页面后可能丢失。','gold'))+
- (fundPage(page)?fundContent():[home,rules,clients,orders,detail,dispatch,null,transfers,activities,oaPage,null,null,null,termsEditor][page]())+
+ (fundPage(page)?fundContent():[home,rules,clients,orders,detail,dispatch,null,transfers,activities,oaPage,null,null,null][page]())+
  '<small>脱骨侠　/　二期营销工作台　 ·　金额单位为元　 ·　模拟单据仅保存在本机　 ·　<a href="#legacy" target="_blank" rel="noopener">旧版归档</a></small>'
  if($('filter'))$('filter').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));if(page===2&&d.from&&d.to&&d.to<d.from){const to=e.target.elements.to;to.setCustomValidity('截止日期不能早于开始日期');to.reportValidity();e.target.oninput=()=>to.setCustomValidity('');return}q=d.query.trim();if(page!==2||pane!=='settings'){fil=d.sel||'';filterFrom=d.from||'';filterTo=d.to||'';}render(false)}
- if(page===13)mountEditor()
+
  if(top)window.scrollTo(0,0)
 }
 
@@ -2070,73 +2075,116 @@ function feeDetail(c){
  openFundDrawer(people()[c]+' · 费用明细','<section class="card block"><div class="ct"><h2>计提金额（元）</h2><small>'+period+' · '+(fil||'全部签收状态')+'</small></div>'+
  table('费用类型|#待签收|#已签收|#合计',details)+'</section><section class="card block"><div class="ct"><h2>来源订单（'+orders.length+'）</h2><small>展开查看财审时的比例和金额</small></div>'+records+'</section>')
 }
-function termAction(c){
- const pending=pendingTerms(c)
- return pending?link('审批中 · 查看','oa',pending.id):link('编辑配置','terms',c)
-}
+function termAction(c){return link('查看方案','terms',c)}
 function clients(){
- const list=availableClients().filter(([c,name])=>name.includes(q))
- const nav=tabs([['','费用汇总'],['settings','费用配置']])
- const content=pane!=='settings'?costSummary(list):'<section class="card block"><div class="ct"><h2>经销商费用条款</h2>'+filters('搜索客户或省区')+'</div>'+
- table('客户|'+fees.join('|')+'|操作',list.map(([c])=>{
-  const parts=feeParts(aut().terms[c]),line=(x,label='')=>x?.r?'<div class="feeTerm"><b>'+label+pct(x.r)+'</b><small>'+x.a+' 至 '+x.z+'</small></div>':''
-  const rebates=[0,1,2,6].map(i=>line(parts[i],feeNames[i]+' ')).join('')
-  return [info(people()[c],wname(province(c))),rebates||'—',...parts.slice(3,6).map(x=>line(x)||'—'),termAction(c)]
-  }),'没有匹配的客户，请调整查询。')+'</section>'
- return '<div class="split feeTabs">'+nav+link('客户条款审批记录 →','oaFilter','客户条款')+'</div>'+content
+ const tabsBar=tabs([['','费用汇总'],['settings','费用方案'],['detail','费用明细']])
+ const list=availableClients().filter(([c,n])=>n.includes(q))
+ const head='<div class="split feeTabs">'+tabsBar+link('客户条款审批记录 →','oaFilter','客户条款')+'</div>'
+ if(!pane)return head+costSummary(list)
+ if(pane==='detail'){
+  const orders=scopedOrders().filter(o=>o.t&&(people()[o.c]+o.id+wname(province(o.c))).includes(q))
+  return head+card('订单费用明细',table('订单 / 财审时间|经销商|#商品流水|#返利|#费用合计|操作',orders.map(o=>{
+   const v=feeTotals([o]);return [info(o.id,o.t.time.replace('T',' ')),people()[o.c],money(o.t.base),money(v.rebate),money(v.total),link('计算明细','entry',b+':'+o.id)]
+  }),'没有符合条件的已财审订单。'),filters('订单号、客户或省区'))
+ }
+ const rows=plans().filter(p=>clientAllowed(p.c)&&(people()[p.c]+wname(province(p.c))+p.id+feeNames[p.i]+planState(p)).includes(q))
+ return head+card('费用方案',table('客户 / 方案编号|费用类型|比例|有效期|状态|操作',rows.map(p=>{
+  const st=planState(p),draft=['草稿','已驳回'].includes(st)
+  const ops=link('查看','plView',p.id)+(draft?link('编辑','plEdit',p.id)+link('删除','plDelete',p.id):st==='审批中'?link('撤回','plWithdraw',p.id):link('复制','plCopy',p.id)+(st==='生效中'||st==='待生效'?link(st==='生效中'?'终止':'作废','plStop',p.id):''))
+  return [info(people()[p.c],p.id),feeNames[p.i],pct(p.r),p.a+' 至 '+p.z,tag(st,st==='生效中'?'':st.endsWith('中')?'b':'g'),row(ops)]
+ }),'暂无匹配的方案。'),filters('客户、编号、类型或状态'))+'<small>演示日期 '+DAY+'　有效期包含首尾两天。已审批方案保留原记录。</small>'
 }
-const pendingTerms=c=>openOA().find(x=>x.kind==='客户条款'&&x.data.c===c)
-const parseTerms=c=>activeTerms(c).map(x=>({enabled:x.r>0,value:x.r?String(x.r/100):'',a:x.a,z:x.z}))
-function termsEditor(){
- const editing=focusId!=='',c=editing?+focusId:null
- return '<form id="feesForm"><section class="card block"><div class="ct"><h2>'+(editing?'编辑配置':'新增配置')+'</h2>'+tag('审批通过后生效','b')+'</div><div class="inset clientChoose"><label>经销商<select required id="feeClient" '+(editing?'disabled':'')+'><option value="">请选择经销商</option>'+opt(availableClients(),c??'')+'</select></label><div id="feeOrg"></div></div></section>'+
- '<div id="feeBody"></div><div id="feeError" role="alert" hidden></div></form>'
+function importPlans(c,rows){
+ return feeParts(rows).flatMap((x,i)=>x?.r?[{id:'FY-'+b+'-'+c+'-'+i,c,i,r:x.r,a:x.a,z:x.z}]:[])
 }
-function mountEditor(){
- const form=$('feesForm'),picker=$('feeClient'),drafts=new Map()
- let c=null
- function loadClient(){
-  $('feeError').hidden=true
-  if(c!=null&&$('feeRows'))drafts.set(c,readRows())
-  c=picker.value===''?null:+picker.value
-  $('feeOrg').textContent=c==null?'选定客户后载入现行条款。':names[b]+'中心 / '+wname(region(c))+' / '+wname(province(c))
-  if(c==null){$('feeBody').innerHTML=empty('请选择要配置费用的经销商。');return}
-  const wait=pendingTerms(c)
-  if(wait){$('feeBody').innerHTML=tip('该客户有一笔待审批的配置。'+link('查看审批','oa',wait.id));return}
-  const data=drafts.get(c)||parseTerms(c)
-  $('feeBody').innerHTML='<section class="card block"><div class="ct"><h2>返利配置</h2><small>月返、季返、年返可叠加，均按财审通过当日的商品流水独立计提。</small></div>'+
-  '<div id="feeRows">'+data.map((x,i)=>(i===3?'<div class="ct feeGroup"><h2>其他费用</h2></div>':i===6?'<div class="ct feeGroup"><h2>原有返利</h2><small>设置新周期时，请关闭未分期返利，避免重复扣减。</small></div>':'')+'<div class="costRow"><label class="check"><input id="on'+i+'" type="checkbox" '+(x.enabled?'checked':'')+'>'+feeNames[i]+'</label><label>比例（%）<input type="number" name="r'+i+'" min="0.01" max="100" step="0.01" required value="'+esc(x.value)+'" placeholder="填写比例"></label>'+input('生效日','a'+i,x.a,'date')+input('截止日','z'+i,x.z,'date')+'</div>').join('')+'</div>'+
-  '<div class="costNote" aria-live="polite"></div></section><div class="actions costActions">'+btn('取消','leaveTerms')+'<button type="submit" class="primary">提交泛微 OA</button></div>'
-  update()
+function plans(){
+ const s=aut()
+ return s.plans??=s.terms.flatMap((rs,c)=>importPlans(c,rs))
+}
+function planState(p){
+ if(p.state)return p.state
+ return p.z<DAY?'已失效':p.a>DAY?'待生效':'生效中'
+}
+function applicable(c,day){
+ const all=plans().filter(p=>p.c===c&&(!p.state||p.stop||['终止审批中','作废审批中'].includes(p.state))&&(!p.stop||day<p.stop))
+ const rows=feeNames.map((_,i)=>{
+  const group=all.filter(p=>p.i===i)
+  const p=group.find(x=>x.a<=day&&day<=x.z)||group[0]
+  return p?{r:p.r,a:p.a,z:p.z,plan:p.id}:{r:0,a:'',z:''}
+ })
+ return rows[6].r?rows:rows.slice(0,6)
+}
+function planText(p){return feeNames[p.i]+' '+pct(p.r)+' · '+p.a+' 至 '+p.z}
+function planApprove(r,ok){
+ const x=r.data
+ for(const v of x.items){
+  const p=find(plans(),v.id)
+  chk(p&&p.oa===r.id,'审批已变更，请刷新。')
+  if(x.op==='新增')p.state=ok?'':'已驳回'
+  else if(ok){p.state=x.op==='作废'?'已作废':'已终止';if(x.op==='终止')p.stop=DAY}
+  else p.state=''
  }
- function readRows(){return activeTerms(c).map((_,i)=>({enabled:$('on'+i).checked,value:form.elements['r'+i].value,a:form.elements['a'+i].value,z:form.elements['z'+i].value}))}
- function update(){
-  if(!$('feeRows'))return
-  const rows=readRows()
-  rows.forEach((x,i)=>{for(const n of ['r','a','z'])form.elements[n+i].disabled=!x.enabled})
-  const d=DAY,rate=sum(rows.slice(0,3),x=>x.enabled&&x.a<=d&&x.z>=d?cents(x.value||0):0)
-  form.querySelector('.costNote').textContent='已启用 '+rows.filter(x=>x.enabled).length+' 项。'+(rows[6]?.enabled?'保留原有未分期返利。':'按演示日 '+d+' 试算，三种返利合计 '+pct(rate)+'。')+'审批通过后仅影响后续财审。'
+}
+function planEditor(p,copy=false){
+ const edit=p&&!copy,types=feeNames.slice(0,6).map((n,i)=>[i,n])
+ const formRow=(v={})=>'<div class="planLine"><label>费用类型<select name="kind">'+opt(types,v.i)+'</select></label>'+input('比例（%）','rate',v.r?v.r/100:'','number').replace('max="100000000"','max="100"')+input('生效日','start',v.a||DAY,'date')+input('截止日','end',v.z||DAY.slice(0,4)+'-12-31','date')+(edit?'':btn('移除','plRemove','link'))+'</div>'
+ const fields='<label>经销商<select name="client" required '+(edit?'disabled':'')+'><option value="">请选择经销商</option>'+opt(availableClients(),p?.c??'')+'</select></label><div id="planLines">'+formRow(copy?{i:p.i,r:p.r}:p)+'</div>'+(edit?'':btn('＋ 添加一条','plAdd'))+'<small>同一客户的同类方案有效期不能重叠。多条方案一起审批，按条生效。</small>'
+ function save(f,draft){
+  const c=edit?p.c:+f.elements.client.value
+  chk(clientAllowed(c)&&(!edit||['草稿','已驳回'].includes(planState(p))),'请选择客户并确认方案可编辑。')
+  chk(!openOA().some(r=>r.kind==='客户条款'&&r.data.c===c&&!r.data.items),'请先处理该客户原有条款的审批。')
+  const items=[]
+  for(const line of f.querySelectorAll('.planLine')){
+   const value=n=>line.querySelector('[name='+n+']').value
+   const v={id:edit?p.id:newid('FY'),c,i:+value('kind'),r:cents(value('rate')),a:value('start'),z:value('end'),state:draft?'草稿':'审批中'}
+   chk(v.r>0&&v.r<=10000&&v.a<=v.z&&v.z>=DAY,'请检查比例和有效期，截止日不能早于生效日或演示日。')
+   const conflict=[...plans().filter(x=>!['草稿','已驳回'].includes(x.state)),...items].find(x=>x.c===c&&x.id!==v.id&&(x.i===v.i||x.i===6&&v.i<3)&&x.state!=='已作废'&&x.a<=v.z&&v.a<=x.z&&(!x.stop||v.a<x.stop))
+   chk(!conflict,feeNames[v.i]+'与方案 '+conflict?.id+' 的有效期重叠，请调整日期。')
+   items.push(v)
+  }
+  if(edit)plans().splice(plans().findIndex(v=>v.id===p.id),1)
+  if(!draft){
+   const r=request('客户条款',people()[c],null,{c,op:'新增',items:structuredClone(items)})
+   items.forEach(v=>v.oa=r.id)
+  }
+  plans().unshift(...items);pane='settings';q=''
+  return items.length+' 条方案'+(draft?'已保存为草稿。':'已提交泛微 OA。')
  }
- picker.onchange=loadClient
- form.oninput=()=>{$('feeError').hidden=true;update()}
- form.onsubmit=e=>{
-  e.preventDefault()
-  run(()=>{
-   chk(clientAllowed(c)&&!pendingTerms(c),'请确认客户及审批状态。')
-   const rows=readRows().map((x,i)=>{
-    if(!x.enabled)return {...activeTerms(c)[i],r:0}
-    chk(x.a<=x.z,feeNames[i]+'的截止日不能早于生效日。')
-    return {a:x.a,z:x.z,r:cents(x.value)}
-   })
-   chk(!rows[6]?.r||!rows.slice(0,3).some(x=>x.r),'请先取消勾选原有的未分期返利，再按月、季、年配置。')
-   const before=activeTerms(c)
-   chk(rows.some((x,i)=>{const y=before[i];return x.r!==y.r||x.a!==y.a||x.z!==y.z}),'配置没有变化，请修改后再提交。')
-   if(rows.length===7&&!rows[6].r)rows.pop()
-   const req=request('客户条款',people()[c],null,{c,rows})
-   page=9;return req.id+' 已提交，审批通过前沿用原条款。'
-  })
+ modal(edit?'编辑方案':copy?'复制为新方案':'新增费用方案',fields,(_,f)=>save(f,false),'提交泛微 OA',btn('保存草稿','plDraft'))
+ const f=$('frm')
+ f.oninput=()=>{$('error').hidden=true}
+ const refresh=()=>{const lines=f.querySelectorAll('.planLine');f.querySelectorAll('[data-a=plRemove]').forEach(el=>el.disabled=lines.length===1)}
+ f.onclick=e=>{
+  const op=e.target.closest('button')?.dataset.a
+  if(op==='plAdd')$('planLines').insertAdjacentHTML('beforeend',formRow({i:$('planLines').children.length%6}))
+  if(op==='plRemove')e.target.closest('.planLine').remove()
+  if(op==='plDraft'&&f.reportValidity())run(()=>save(f,true))
+  refresh()
  }
- loadClient()
+ refresh()
+}
+function planAction(op,id){
+ if(city()||page!==2)return
+ const p=find(plans(),id)
+ if(!p||!clientAllowed(p.c))return
+ const st=planState(p),editable=['草稿','已驳回'].includes(st)
+ if(op==='plEdit'&&editable||op==='plCopy')return planEditor(p,op==='plCopy')
+ if(op==='plView')return modal('方案详情',pairs([['客户',people()[p.c]],['编号',p.id],['方案',planText(p)],['状态',st],['审批单',p.oa||'—'],['停止计提日',p.stop||'—']]),null,'',p.oa?link('查看审批','oa',p.oa):'')
+ if(op==='plDelete'&&editable)return modal('删除方案',esc(planText(p)),()=>{plans().splice(plans().indexOf(p),1);return '已删除。'},'确认删除')
+ if(op==='plWithdraw'&&st==='审批中'){
+  const r=find(aut().oa,p.oa)
+  return modal('撤回整批申请','本次将撤回同一审批单内的 '+r.data.items.length+' 条方案，恢复为草稿。',()=>{
+   chk(r.st==='审批中','审批状态已改变。');r.st='已撤回';r.at=now();r.data.items.forEach(x=>find(plans(),x.id).state='草稿');return '已撤回。'
+  },'确认撤回')
+ }
+ if(op==='plStop'&&['生效中','待生效'].includes(st)){
+  const kind=st==='生效中'?'终止':'作废'
+  return modal(kind+'方案',pairs([['客户',people()[p.c]],['方案',planText(p)]])+input('申请原因','why')+tip('审批通过后停止后续计提，已财审订单不变。'),d=>{
+   chk(d.why.trim(),'请填写原因。')
+   const r=request('客户条款',people()[p.c],null,{c:p.c,op:kind,why:d.why,items:[{...p}]})
+   p.state=kind+'审批中';p.oa=r.id;return '已提交'+kind+'申请。'
+  },'提交泛微 OA')
+ }
 }
 
 // 每张已财审的订单对应一笔入池流水。五个钱包的记账分录共用该流水。
@@ -2167,7 +2215,7 @@ function entryDetail(o,c){
  const state=o.done?'回执齐全，已同步记账。':(o.batches.length?'已收 '+received(o)+' / '+o.batches.length+' 批回执。':'尚未发货。')+'整单回执齐全后一次生效。'
  const head='<div class="split entryHead"><div><h2>'+flowNo(o)+'　'+badge(flowState(o))+'</h2><small>'+buyersFor(c,o.c)+'　·　'+names[c]+'中心'+'　·　来源订单 '+o.id+'</small></div><div><small>财审通过　'+t.time.replace('T',' ')+'　·　规则 V'+t.version+'</small>'+(time?'<small>生效时间　'+esc(time)+'</small>':'')+'</div></div>'
  const formula='<div class="split entryFormula"><span>商品流水 '+cash(t.base)+' × '+pct(t.rate)+'　｜　计提 '+cash(t.gross)+'　−　扣减 '+cash(t.deduct)+'</span><strong class="'+(t.net<0?'warn':'')+'">净入池 '+cash(t.net)+'</strong></div>'
- const deductions=table('费用类型|有效期|#比例|财审时判定|#本单扣减',itemized(t.rows).map(x=>[x.label,x.r?x.a+' 至 '+x.z:'—',pct(x.r),tag(x.status,x.status==='有效'?'':'g'),money(x.m)]))
+ const deductions=table('费用类型|有效期|#比例|财审时判定|#本单扣减',itemized(t.rows).map(x=>[x.label+(x.plan?'<small>'+esc(x.plan)+'</small>':''),x.r?x.a+' 至 '+x.z:'—',pct(x.r),tag(x.status,x.status==='有效'?'':'g'),money(x.m)]))
  const split=table('归属钱包|#分配比例|#'+(o.done?'已生效金额':'待生效金额'),t.share.flatMap((m,i)=>permitted(t.route[i])?[[t.route[i]===2?names[c]+'中心':wname(t.route[i]),pct(t.weights[i]),'<b class="'+(m<0?'warn':'')+'">'+signed(m)+'</b>']]:[]))
  return '<section class="card block entryView">'+head+formula+
  '<h3>客户费用扣减</h3>'+deductions+
@@ -2484,7 +2532,7 @@ function configure(){
 }
 function showOA(r){
  const x=r.data,t=find(aut().moves,r.target),a=find(aut().acts,r.target)
- let extra=t?pairs([['调拨方向',wname(t.i)+' → '+wname(t.j)],['用途',t.reason]]):a?pairs([['活动',a.name],['经销商',people()[a.c]],['申请说明',a.desc],...(r.kind==='费用核销'?[['执行数据',x.detail],['上传凭证',x.proof]]:[])]):x.weights?pairs([['计提比例',pct(x.rate)],...x.weights.map((m,i)=>[['公司池','市场部','所属中心','所属大区','所属省区'][i],pct(m)])]):pairs(itemized(x.rows).map(v=>[v.label,v.r?pct(v.r)+' · '+v.a+' 至 '+v.z:'不扣减']))
+ let extra=t?pairs([['调拨方向',wname(t.i)+' → '+wname(t.j)],['用途',t.reason]]):a?pairs([['活动',a.name],['经销商',people()[a.c]],['申请说明',a.desc],...(r.kind==='费用核销'?[['执行数据',x.detail],['上传凭证',x.proof]]:[])]):x.weights?pairs([['计提比例',pct(x.rate)],...x.weights.map((m,i)=>[['公司池','市场部','所属中心','所属大区','所属省区'][i],pct(m)])]):x.items?pairs([['操作',x.op],...x.items.map(p=>[p.id,planText(p)]),...(x.why?[['原因',x.why]]:[])]):pairs(itemized(x.rows).map(v=>[v.label,v.r?pct(v.r)+' · '+v.a+' 至 '+v.z:'不扣减']))
  const pending=r.st==='审批中'&&!city()
  modal('泛微 OA · '+r.id,pairs([['事项',r.kind+' · '+r.target],['发起人',r.by],['申请时间',r.time],['状态',r.st],['审批节点','中心负责人 → 财务'],...(r.m!=null?[['金额',cash(r.m)]]:[])])+extra+(pending?input('模拟回传意见','remark','已核对业务资料'):pairs([['回传时间',r.at||'等待中'],['意见',r.remark||'—']])),pending?d=>resolve(r,true,d.remark):null,'模拟通过',pending?btn('模拟驳回','reject','danger',r.id):'')
 }
@@ -2521,7 +2569,8 @@ function handle(action,id=''){
  const a=find(aut().acts,id),[oid,idx]=id.split('|'),orderCenter=b,o=find(S.sections[orderCenter].orders,oid)
  if(action==='go')return nav(+id===6&&role===0?10:id)
  if(action==='leaveTerms')return historyViews.length?back():nav(2)
- if(action==='newTerms'&&!city())return nav(13,'',{keep:true})
+ if(action==='newTerms'&&!city()&&page===2)return planEditor()
+ if(action.startsWith('pl'))return planAction(action,id)
  if(action==='menu')return menu(true)
  if(action==='cancel')return $('dialog').close()
  if(action==='dismiss'){msg='';return render(false)}
@@ -2574,7 +2623,7 @@ function handle(action,id=''){
  if(action==='trace')return openTrace(id)
  if(action==='rule'&&!city())return configure()
  if(action==='feeDetail')return feeDetail(+id)
- if(action==='terms'&&!city()&&clientAllowed(+id))return nav(13,id,{keep:true})
+ if(action==='terms'&&!city()&&clientAllowed(+id)){pane='settings';q=people()[+id];return render(false)}
 
  if(action==='audit'){
   modal('财务审核 · '+id,info(people()[o.c],wname(region(o.c))+' / '+wname(province(o.c)))+two(num('财审商品流水（元）','base',goods(o.d)/100),input('财务审核通过时间','time',(o.d.date>DAY?o.d.date:DAY)+'T12:00','datetime-local')),d=>{
@@ -2639,7 +2688,7 @@ document.addEventListener('change',e=>{if(e.target.id==='accountPicker'){
 
 $('shade').onclick=()=>menu(false)
 document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)})
-if(location.hash==='#statement')nav(10);else if(location.hash==='#pools')nav(role===0?10:6);else if(location.hash==='#entries')nav(11);else if(location.hash==='#fees')nav(2);else if(location.hash==='#configure-fees')nav(13);else render()
+if(location.hash==='#statement')nav(10);else if(location.hash==='#pools')nav(role===0?10:6);else if(location.hash==='#entries')nav(11);else if(location.hash==='#fees')nav(2);else if(location.hash==='#configure-fees'){nav(2);planEditor()}else render()
 
 })()
 }

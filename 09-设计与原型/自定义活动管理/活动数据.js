@@ -3,12 +3,14 @@
   const byId = id => document.getElementById('report-' + id);
   const filters = byId('filters');
   const { keyword, type, state, periodStart, periodEnd } = filters.elements;
-  const customerFilters = [
-    { field: 'customerCategory', all: '全部类别' },
-    { field: 'salesSector', all: '全部板块' },
-    { field: 'salesRegion', all: '全部销售区域' },
-    { field: 'responsibleRegion', all: '全部负责区域' }
-  ].map(filter => ({ ...filter, select: filters.elements[filter.field] }));
+  const customerFields = [
+    { field: 'customerCategory', label: '客户类别', all: '全部类别' },
+    { field: 'salesSector', label: '销售板块', all: '全部板块' },
+    { field: 'salesRegion', label: '销售区域', all: '全部区域' },
+    { field: 'responsibleRegion', label: '负责区域', all: '全部区域' },
+    { field: 'salesOwner', label: '销售负责人', all: '全部负责人' }
+  ];
+  const customerFilters = customerFields.map(filter => ({ ...filter, select: filters.elements[filter.field] }));
   const source = byId('source');
   const baseHash = source ? '#activity-data' : '#summary';
   const dialog = byId('detail');
@@ -79,28 +81,28 @@
 
   // 扩展样本保持固定，便于反复核对客户合计、筛选结果和期间去重。
   const sampleProfiles = new Map([
-    ['示例华东经销商', '经销商', '休食', '华东大区', '江苏省区'],
-    ['示例华南经销商', '经销商', '餐饮', '华南大区', '广东省区'],
-    ['示例华北经销商', '经销商', '休食', '华北大区', '京津区域'],
-    ['示例西南经销商', '经销商', '餐饮', '西南大区', '四川省区'],
-    ['示例华中经销商', '经销商', '大客', '华中大区', '湖北省区'],
-    ['示例沪上商贸', '系统客户', '大客', '华东大区', '上海区域', 165],
-    ['示例苏南食品', '经销商', '休食', '华东大区', '江苏省区', 122],
-    ['示例钱塘商贸', '系统客户', '大客', '华东大区', '浙江省区', 128],
-    ['示例皖江食品', '经销商', '休食', '华东大区', '安徽省区', 64],
-    ['示例闽南商贸', '系统客户', '餐饮', '华南大区', '福建省区', 85],
-    ['示例赣北食品', '经销商', '餐饮', '华东大区', '江西省区', 53],
-    ['示例齐鲁商贸', '经销商', '休食', '华北大区', '山东省区', 116],
-    ['示例津门食品', '系统客户', '大客', '华北大区', '京津区域', 71],
-    ['示例中原供应链', '系统客户', '大客', '华中大区', '河南省区', 105],
-    ['示例荆楚商贸', '经销商', '休食', '华中大区', '湖北省区', 99],
-    ['示例湘江食品', '经销商', '餐饮', '华中大区', '湖南省区', 77],
-    ['示例蓉城商贸', '系统客户', '大客', '西南大区', '四川省区', 140],
-    ['示例山城食品', '经销商', '餐饮', '西南大区', '重庆区域', 112],
-    ['示例关中商贸', '经销商', '休食', '西北大区', '陕西省区', 62],
-    ['示例春城食品', '系统客户', '餐饮', '西南大区', '云南省区', 56]
-  ].map(([name, customerCategory, salesSector, salesRegion, responsibleRegion, scale]) =>
-    [name, { customerCategory, salesSector, salesRegion, responsibleRegion, scale }]));
+    ['示例华东经销商', '经销商', '休食', '华东大区', '江苏省区', '周宁'],
+    ['示例华南经销商', '经销商', '餐饮', '华南大区', '广东省区', '林悦'],
+    ['示例华北经销商', '经销商', '休食', '华北大区', '京津区域', '韩越'],
+    ['示例西南经销商', '经销商', '餐饮', '西南大区', '四川省区', '许佳'],
+    ['示例华中经销商', '经销商', '大客', '华中大区', '湖北省区', '梁帆'],
+    ['示例沪上商贸', '系统客户', '大客', '华东大区', '上海区域', '陈静', 165],
+    ['示例苏南食品', '经销商', '休食', '华东大区', '江苏省区', '周宁', 122],
+    ['示例钱塘商贸', '系统客户', '大客', '华东大区', '浙江省区', '陈静', 128],
+    ['示例皖江食品', '经销商', '休食', '华东大区', '安徽省区', '周宁', 64],
+    ['示例闽南商贸', '系统客户', '餐饮', '华南大区', '福建省区', '林悦', 85],
+    ['示例赣北食品', '经销商', '餐饮', '华东大区', '江西省区', '陈静', 53],
+    ['示例齐鲁商贸', '经销商', '休食', '华北大区', '山东省区', '韩越', 116],
+    ['示例津门食品', '系统客户', '大客', '华北大区', '京津区域', '韩越', 71],
+    ['示例中原供应链', '系统客户', '大客', '华中大区', '河南省区', '梁帆', 105],
+    ['示例荆楚商贸', '经销商', '休食', '华中大区', '湖北省区', '梁帆', 99],
+    ['示例湘江食品', '经销商', '餐饮', '华中大区', '湖南省区', '梁帆', 77],
+    ['示例蓉城商贸', '系统客户', '大客', '西南大区', '四川省区', '许佳', 140],
+    ['示例山城食品', '经销商', '餐饮', '西南大区', '重庆区域', '许佳', 112],
+    ['示例关中商贸', '经销商', '休食', '西北大区', '陕西省区', '顾晨', 62],
+    ['示例春城食品', '系统客户', '餐饮', '西南大区', '云南省区', '许佳', 56]
+  ].map(([name, customerCategory, salesSector, salesRegion, responsibleRegion, salesOwner, scale]) =>
+    [name, { customerCategory, salesSector, salesRegion, responsibleRegion, salesOwner, scale }]));
   const campaigns = [
     { name: '社区门店周末试吃', type: '试吃活动', budget: 2_100 },
     { name: '连锁系统会员日', type: '特价活动', budget: 4_600 },
@@ -336,7 +338,9 @@
     link.href = reportHash(summaryFilter, name);
     link.setAttribute('aria-label', '查看' + name + '的活动明细');
     cell.append(link);
-    tr.append(cell, element('td', String(count), 'report-number'));
+    tr.append(cell);
+    for (const { field } of customerFields) tr.append(element('td', profileValue(name, field), 'report-attribute'));
+    tr.append(element('td', String(count), 'report-number'));
     appendMetrics(tr, totals);
     return tr;
   }
@@ -557,11 +561,14 @@
     }
     for (const label of filters.querySelectorAll('[data-customer-filter]')) label.hidden = isDetail;
     for (const label of filters.querySelectorAll('[data-activity-filter]')) label.hidden = !isDetail;
-    const labels = isDetail ? ['活动 / 申请单号', '上账状态', '上账期间'] : ['客户', '活动数'];
+    const labels = isDetail ? ['活动 / 申请单号', '上账状态', '上账期间'] : ['客户', ...customerFields.map(field => field.label), '活动数'];
     labels.push('申请费用（元）', '我司承担金额（申请／元）', '实际上账（元）', '期间进货额（元）', '期间退款额（元）', '费效比');
     const sortable = { '实际上账（元）': 'posted', '期间进货额（元）': 'purchase', '费效比': 'ratio' };
-    byId('columns').replaceChildren(...labels.map((label, index) =>
-      makeHeading(label, index >= (isDetail ? 3 : 1), isDetail ? null : sortable[label])));
+    const columns = byId('columns');
+    const firstNumeric = isDetail ? 3 : customerFields.length + 1;
+    columns.closest('table').classList.toggle('report-customer-table', !isDetail);
+    columns.replaceChildren(...labels.map((label, index) =>
+      makeHeading(label, index >= firstNumeric, isDetail ? null : sortable[label])));
     updateSort();
     render();
   }

@@ -2,7 +2,7 @@
   const report = document.getElementById('activity-data');
   const byId = id => document.getElementById('report-' + id);
   const filters = byId('filters');
-  const { keyword, type, state } = filters.elements;
+  const { keyword, type, state, periodStart, periodEnd } = filters.elements;
   const customerFilters = [
     { field: 'customerCategory', all: '全部类别' },
     { field: 'salesSector', all: '全部板块' },
@@ -10,6 +10,7 @@
     { field: 'responsibleRegion', all: '全部负责区域' }
   ].map(filter => ({ ...filter, select: filters.elements[filter.field] }));
   const source = byId('source');
+  const baseHash = source ? '#activity-data' : '#summary';
   const dialog = byId('detail');
   const storageKey = 'activity-multi-records-v1';
   const number = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -170,7 +171,10 @@
   let records = [];
   let profiles = new Map();
   let customer = null;
-  let customerKeyword = '';
+  let summaryFilter = { keyword: '', start: '', end: '', dimensions: [] };
+  let detailPeriod = { start: '', end: '' };
+  let sortKey = 'posted';
+  let sortDescending = true;
 
   function element(tag, text, className) {
     const node = document.createElement(tag);
@@ -238,8 +242,9 @@
     const purchase = totalTransactions(rows.map(row => inPeriods(row, purchaseOrders)));
     const refund = totalTransactions(rows.map(row => inPeriods(row, refunds)));
     const net = purchase === null || refund === null ? null : purchase - refund;
-    const efficiency = posted !== null && net > 0 ? percent.format(posted / net) : '—';
-    return { requested, companyCost, posted, purchase, refund, efficiency };
+    const ratio = posted !== null && net > 0 ? posted / net : null;
+    const efficiency = ratio === null ? '—' : percent.format(ratio);
+    return { requested, companyCost, posted, purchase, refund, ratio, efficiency };
   }
 
   function periodLabel(row) {
@@ -255,7 +260,7 @@
       ['活动类型', row.type],
       ['上账状态', states[row.state]],
       ['申请活动费用', currency(totals.requested)],
-      ['我司承担金额', currency(totals.companyCost)],
+      ['我司承担金额（申请）', currency(totals.companyCost)],
       ['实际上账费用', currency(totals.posted)],
       ['上账期间进货额', currency(totals.purchase)],
       ['上账期间退款额', currency(totals.refund)],
@@ -323,15 +328,15 @@
     return tr;
   }
 
-  function makeCustomerRow(name, rows) {
+  function makeCustomerRow({ name, count, totals }) {
     const tr = document.createElement('tr');
     const cell = element('td', '', 'report-customer');
     const link = element('a', name, 'report-link');
-    link.href = '#activity-data?' + new URLSearchParams({ source: source.value, customer: name });
+    link.href = reportHash(summaryFilter, name);
     link.setAttribute('aria-label', '查看' + name + '的活动明细');
     cell.append(link);
-    tr.append(cell, element('td', String(rows.length), 'report-number'));
-    appendMetrics(tr, summarize(rows));
+    tr.append(cell, element('td', String(count), 'report-number'));
+    appendMetrics(tr, totals);
     return tr;
   }
 
@@ -339,13 +344,47 @@
     return profiles.get(name)?.[field] || '未登记';
   }
 
+  function restrictPeriods(rows, { start, end }) {
+    if (!start && !end) return rows;
+    return rows.flatMap(row => {
+      const postings = row.postings.filter(period => (!start || period.start >= start) && (!end || period.end <= end));
+      return postings.length ? [{ ...row, postings }] : [];
+    });
+  }
+
+  function updateScope(rows, customerCount, { start, end }) {
+    let period = '暂无已确认上账期间';
+    if (start && end) period = '查询范围 ' + range({ start, end });
+    else if (start) period = '查询范围 自 ' + start + ' 起';
+    else if (end) period = '查询范围 截至 ' + end;
+    else {
+      const postings = rows.flatMap(row => row.postings);
+      if (postings.length) {
+        const first = postings.map(posting => posting.start).sort().at(0);
+        const last = postings.map(posting => posting.end).sort().at(-1);
+        period = '上账期间覆盖 ' + range({ start: first, end: last });
+      }
+    }
+    byId('scope').textContent = period + ' · ' + customerCount + ' 位客户 · ' + rows.length + ' 张申请单';
+  }
+
+  function compareCustomers(left, right) {
+    const a = left.totals[sortKey];
+    const b = right.totals[sortKey];
+    if (a === b) return left.name.localeCompare(right.name, 'zh-CN');
+    if (a === null) return 1;
+    if (b === null) return -1;
+    return sortDescending ? b - a : a - b;
+  }
+
   function render() {
-    const key = keyword.value.trim().toLocaleLowerCase('zh-CN');
     const isDetail = customer !== null;
-    const selectedFilters = customerFilters.filter(({ select }) => select.value);
-    const scoped = records.filter(row => isDetail ? row.customer === customer :
-      row.customer.toLocaleLowerCase('zh-CN').includes(key) &&
-      selectedFilters.every(({ field, select }) => profileValue(row.customer, field) === select.value));
+    const dates = isDetail ? detailPeriod : summaryFilter;
+    const matching = records.filter(row => isDetail ? row.customer === customer :
+      row.customer.toLocaleLowerCase('zh-CN').includes(summaryFilter.keyword) &&
+      summaryFilter.dimensions.every(([field, value]) => profileValue(row.customer, field) === value));
+    const scoped = restrictPeriods(matching, dates);
+    updateScope(scoped, new Set(scoped.map(row => row.customer)).size, dates);
     const totals = summarize(scoped);
     byId('application-total').textContent = currency(totals.requested);
     byId('company-total').textContent = currency(totals.companyCost);
@@ -356,19 +395,20 @@
 
     let rows;
     if (isDetail) {
+      const key = keyword.value.trim().toLocaleLowerCase('zh-CN');
       const selected = scoped.filter(row => (!type.value || row.type === type.value) && (!state.value || row.state === state.value) &&
         [row.id, row.name].some(value => value.toLocaleLowerCase('zh-CN').includes(key)));
       byId('count').textContent = '显示 ' + selected.length + ' / ' + scoped.length + ' 张申请单';
       rows = selected.map(makeActivityRow);
     } else {
-      customerKeyword = keyword.value;
       const grouped = new Map();
       for (const row of scoped) {
         if (!grouped.has(row.customer)) grouped.set(row.customer, []);
         grouped.get(row.customer).push(row);
       }
       byId('count').textContent = '共 ' + grouped.size + ' 位客户';
-      rows = [...grouped].map(([name, activities]) => makeCustomerRow(name, activities));
+      rows = [...grouped].map(([name, activities]) => ({ name, count: activities.length, totals: summarize(activities) }))
+        .sort(compareCustomers).map(makeCustomerRow);
     }
     const tbody = byId('rows');
     tbody.replaceChildren(...rows);
@@ -381,7 +421,7 @@
     } else if (!records.length) {
       cell.textContent = '暂无本机申请记录。可在「活动执行填报」确认申请快照后查看。';
     } else if (isDetail && !scoped.length) {
-      cell.textContent = '当前数据来源下没有该客户的活动记录。请返回客户汇总重新选择。';
+      cell.textContent = '没有符合当前范围的活动记录。请返回客户汇总调整条件。';
     } else {
       cell.append(element('p', isDetail ? '没有符合筛选条件的申请单。' : '没有符合筛选条件的客户。'));
       const reset = element('button', '清除筛选');
@@ -400,25 +440,72 @@
     if (options.some(([value]) => value === selection)) select.value = selection;
   }
 
-  function summaryHash() {
-    return source.value === 'local' ? '#activity-data?source=local' : '#activity-data';
+  function reportHash({ start, end }, name) {
+    const params = new URLSearchParams();
+    if (source?.value === 'local') params.set('source', 'local');
+    if (start) params.set('from', start);
+    if (end) params.set('to', end);
+    if (name) params.set('customer', name);
+    return baseHash + (params.size ? '?' + params : '');
+  }
+
+  function updateSort() {
+    for (const button of byId('columns').querySelectorAll('.report-sort')) {
+      const active = button.dataset.field === sortKey;
+      const heading = button.closest('th');
+      if (active) heading.setAttribute('aria-sort', sortDescending ? 'descending' : 'ascending');
+      else heading.removeAttribute('aria-sort');
+      button.querySelector('span').textContent = active ? (sortDescending ? '↓' : '↑') : '↕';
+      button.setAttribute('aria-label', '按' + button.dataset.label + (active && sortDescending ? '升序' : '降序') + '排序');
+    }
+  }
+
+  function makeHeading(label, numeric, field) {
+    const heading = element('th', label, numeric ? 'report-number' : '');
+    heading.scope = 'col';
+    if (!field) return heading;
+    const button = element('button', label, 'report-sort');
+    const icon = element('span', '');
+    icon.setAttribute('aria-hidden', 'true');
+    button.type = 'button';
+    button.dataset.field = field;
+    button.dataset.label = label;
+    button.append(icon);
+    button.addEventListener('click', () => {
+      sortDescending = sortKey === field ? !sortDescending : true;
+      sortKey = field;
+      updateSort();
+      render();
+    });
+    heading.replaceChildren(button);
+    return heading;
+  }
+
+  function setDateError(invalid) {
+    byId('date-error').hidden = !invalid;
+    if (invalid) periodEnd.setAttribute('aria-invalid', 'true');
+    else periodEnd.removeAttribute('aria-invalid');
   }
 
   function refresh() {
     const params = new URLSearchParams(location.hash.split('?')[1]);
     const nextCustomer = params.get('customer') || null;
+    const date = key => /^\d{4}-\d{2}-\d{2}$/.test(params.get(key) || '') ? params.get(key) : '';
+    const start = date('from');
+    const end = date('to');
+    const dates = start && end && start > end ? { start: '', end: '' } : { start, end };
     const error = byId('error');
     error.hidden = true;
-    source.value = params.get('source') === 'local' ? 'local' : 'sample';
+    if (source) source.value = params.get('source') === 'local' ? 'local' : 'sample';
     if (customer !== nextCustomer) {
-      keyword.value = nextCustomer === null ? customerKeyword : '';
+      keyword.value = nextCustomer === null ? summaryFilter.keyword : '';
       type.value = '';
       state.value = '';
       customer = nextCustomer;
       if (dialog.open) dialog.close();
       byId('rows').closest('.report-scroll').scrollLeft = 0;
     }
-    if (source.value === 'local') {
+    if (source?.value === 'local') {
       byId('source-note').textContent = '本机申请快照 · 上账、订单及退款数据尚未接入';
       try {
         records = readLocal();
@@ -431,9 +518,18 @@
     } else {
       records = sample;
       profiles = sampleProfiles;
-      byId('source-note').textContent = '演示数据 · 金额单位为人民币元';
+      byId('source-note').textContent = source ? '演示数据 · 金额单位为人民币元' : '金额单位为人民币元';
     }
     const isDetail = customer !== null;
+    const hasPeriods = records.some(row => row.postings.length);
+    periodStart.disabled = periodEnd.disabled = !hasPeriods;
+    byId('date-hint').textContent = hasPeriods ? '统计完整落在所选日期范围内的上账期间。' : '当前数据来源暂无上账期间。';
+    if (isDetail) detailPeriod = dates;
+    else {
+      summaryFilter.start = periodStart.value = hasPeriods ? dates.start : '';
+      summaryFilter.end = periodEnd.value = hasPeriods ? dates.end : '';
+    }
+    setDateError(false);
     const activities = isDetail ? records.filter(row => row.customer === customer) : [];
     for (const { field, all, select } of customerFilters) {
       const values = [...new Set([...profiles.keys()].map(name => profileValue(name, field)))];
@@ -443,55 +539,78 @@
     setOptions(type, [...new Set(activities.map(row => row.type))].map(label => [label, label]), '全部类型');
     setOptions(state, Object.entries(states).filter(([value]) => activities.some(row => row.state === value)), '全部状态');
     byId('breadcrumb').hidden = !isDetail;
-    byId('breadcrumb').querySelector('a').href = summaryHash();
+    byId('breadcrumb').querySelector('a').href = reportHash(isDetail ? detailPeriod : summaryFilter);
     byId('title').textContent = isDetail ? customer : '客户活动汇总';
-    byId('description').textContent = isDetail ? '上方指标按该客户的全部活动汇总。' : '查看每位客户的累计活动费用与上账期间进货数据。';
-    byId('metrics').setAttribute('aria-label', isDetail ? '客户全部活动汇总' : '客户汇总指标');
+    byId('description').textContent = isDetail ? '上方指标按当前范围内该客户的活动汇总。' : '点击客户名称，查看活动费用、进货额、退款额和上账记录。';
+    byId('metrics').setAttribute('aria-label', isDetail ? '客户活动汇总' : '客户汇总指标');
     byId('list-title').textContent = isDetail ? '活动明细' : '客户汇总';
     byId('search-label').textContent = isDetail ? '活动' : '客户';
     keyword.placeholder = isDetail ? '输入活动名称或申请单号' : '输入客户名称';
+    filters.dataset.view = isDetail ? 'detail' : 'summary';
+    if (!isDetail) {
+      for (const { field, select } of customerFilters) select.value = summaryFilter.dimensions.find(([key]) => key === field)?.[1] || '';
+    }
     for (const label of filters.querySelectorAll('[data-customer-filter]')) label.hidden = isDetail;
     for (const label of filters.querySelectorAll('[data-activity-filter]')) label.hidden = !isDetail;
     const labels = isDetail ? ['活动 / 申请单号', '上账状态', '上账期间'] : ['客户', '活动数'];
-    labels.push('申请费用（元）', '我司承担金额（元）', '实际上账（元）', '期间进货额（元）', '期间退款额（元）', '费效比');
-    byId('columns').replaceChildren(...labels.map((label, index) => {
-      const firstNumeric = isDetail ? 3 : 1;
-      const heading = element('th', label, index >= firstNumeric ? 'report-number' : '');
-      heading.scope = 'col';
-      return heading;
-    }));
+    labels.push('申请费用（元）', '我司承担金额（申请／元）', '实际上账（元）', '期间进货额（元）', '期间退款额（元）', '费效比');
+    const sortable = { '实际上账（元）': 'posted', '期间进货额（元）': 'purchase', '费效比': 'ratio' };
+    byId('columns').replaceChildren(...labels.map((label, index) =>
+      makeHeading(label, index >= (isDetail ? 3 : 1), isDetail ? null : sortable[label])));
+    updateSort();
     render();
   }
 
+  function clearSummaryFilters() {
+    summaryFilter = { keyword: '', start: '', end: '', dimensions: [] };
+    periodStart.value = periodEnd.value = '';
+    for (const { select } of customerFilters) select.value = '';
+    setDateError(false);
+  }
+
   function resetFilters() {
-    keyword.value = '';
-    type.value = '';
-    state.value = '';
+    keyword.value = type.value = state.value = '';
     if (customer === null) {
-      for (const { select } of customerFilters) select.value = '';
+      clearSummaryFilters();
+      history.replaceState(null, '', reportHash(summaryFilter));
     }
     render();
   }
 
   filters.addEventListener('submit', event => {
     event.preventDefault();
+    if (customer === null) {
+      const start = periodStart.value;
+      const end = periodEnd.value;
+      if (start && end && start > end) {
+        setDateError(true);
+        periodEnd.focus();
+        return;
+      }
+      setDateError(false);
+      summaryFilter = {
+        keyword: keyword.value.trim().toLocaleLowerCase('zh-CN'),
+        start,
+        end,
+        dimensions: customerFilters.filter(({ select }) => select.value).map(({ field, select }) => [field, select.value])
+      };
+      history.replaceState(null, '', reportHash(summaryFilter));
+    }
     render();
   });
   filters.addEventListener('reset', event => {
     event.preventDefault();
     resetFilters();
   });
-  source.addEventListener('change', () => {
-    customerKeyword = '';
-    keyword.value = '';
-    type.value = '';
-    state.value = '';
-    for (const { select } of customerFilters) select.value = '';
-    history.replaceState(null, '', summaryHash());
+  for (const input of [periodStart, periodEnd]) input.addEventListener('change', () => setDateError(false));
+  source?.addEventListener('change', () => {
+    clearSummaryFilters();
+    keyword.value = type.value = state.value = '';
+    history.replaceState(null, '', reportHash(summaryFilter));
     refresh();
   });
   window.addEventListener('storage', event => {
-    if (event.key === storageKey && !report.hidden && source.value === 'local' && !dialog.open) refresh();
+    if (event.key === storageKey && !report.hidden && source?.value === 'local' && !dialog.open) refresh();
   });
   window.activityReport = { refresh };
 })();

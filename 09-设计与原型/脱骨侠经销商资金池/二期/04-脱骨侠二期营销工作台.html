@@ -125,6 +125,31 @@ body:has(dialog[open]){overflow:hidden}
 .drawerBody>.info,.inlineTrace>.block:first-child{padding:12px 0 16px}.drawerBody>.recordTrail{background:white;padding:20px 24px;border:1px solid var(--line);border-radius:12px}.drawerBody .inlineTrace{scroll-margin:16px}.drawerBody .entryView td,.drawerBody .entryView th{padding:10px 14px}
 body:has(#fundDrawer[open]){overflow:hidden}
 @media(max-width:740px){#fundDrawer{width:100vw;border-radius:0}#fundDrawer .drawerHead{padding:12px 16px}.drawerBody{padding:12px}.fundTabs{gap:0;margin-bottom:12px}.fundTabs button{flex:1;font-size:14px;padding:10px 4px}.fundHub .statGroup{margin-bottom:10px}.fundHub .filters{display:flex;flex-wrap:wrap;width:100%;gap:8px}.fundHub .filters input{width:100%;min-width:0;flex-basis:100%}.fundPicker{gap:6px}.fundPicker select{padding-inline:6px;max-width:130px}.fundHub .statement .filters input{flex-basis:120px}.drawerBody>.recordTrail{padding:16px}.drawerBody .entryView td{white-space:normal}}
+
+/* 订单列表内新建或编辑草稿 */
+#kaDrawer.orderModal{inset:0;margin:auto;width:min(1040px,calc(100vw - 64px));height:min(860px,90dvh);border-radius:16px;background:white;box-shadow:0 20px 64px #092b2533}
+#kaDrawer.orderModal::backdrop{background:rgba(9,35,30,.44)}
+body:has(.orderModal[open]){overflow:hidden}
+.orderModal .omBody{overscroll-behavior:contain;padding:16px 24px}
+.orderModal #kaForm>.ct,.orderModal .omBar{padding:16px 24px}
+.orderModal #kaForm>.ct{border-bottom:1px solid var(--line)}
+.orderModal #kaTitle{font-size:20px}
+.orderModal .omSection{padding:16px 0}
+.orderModal .omFormGrid{gap:12px 24px}
+.orderModal .omFormGrid>*{min-width:0}
+.orderModal .omBar{background:white}
+.orderModal .omLine>*{min-width:0}
+#main [data-a=omNew]{gap:8px;display:inline-flex;align-items:center}
+@media(max-width:740px){
+ #kaDrawer.orderModal{width:calc(100vw - 16px);height:calc(100dvh - 32px);border-radius:12px}
+ .orderModal #kaForm>.ct,.orderModal .omBody,.orderModal .omBar{padding:12px}
+ .orderModal #kaTitle{font-size:18px}
+ .orderModal .omBar .row{display:grid;grid-template-columns:auto 1fr 1.2fr;gap:8px}
+ .orderModal .omBar .row button{padding-inline:6px}
+ .orderModal #omTotal{font-size:12px;gap:4px 8px}
+ .orderModal .omFormGrid{grid-template-columns:minmax(0,1fr)}
+ .orderModal .omLine{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 </style></head>
 <body><a class="skip" href="#main">跳至内容</a><div id="shade"></div><aside id="side" aria-label="主导航"></aside><div id="wrap"><header id="bar"></header><main id="main" tabindex="-1"></main></div><dialog aria-labelledby="mt" id="dialog"></dialog><noscript>请在浏览器启用 JavaScript 后查看业务演示。</noscript>
 <script>
@@ -1499,15 +1524,16 @@ function omDefault(c=0){
 }
 const omRadios=(i,v)=>`<fieldset class="omRadio"><legend>${omLabels[i]}</legend>${['是','否'].map(k=>`<label><input type="radio" name="req${i}" value="${k}" ${(v||'否')===k?'checked':''}> ${k}</label>`).join('')}</fieldset>`
 function omBegin(id=''){
- menu(false)
+ if(page!==3||$('kaDrawer')?.open)return
  const existing=omsDrafts().find(d=>d.id===id)
  omEdit={id,dirty:false}
  const box=document.createElement('dialog')
- box.id='kaDrawer';box.setAttribute('aria-labelledby','kaTitle');document.body.append(box)
+ box.id='kaDrawer';box.className='orderModal';box.setAttribute('aria-labelledby','kaTitle');document.body.append(box)
  box.addEventListener('cancel',e=>{e.preventDefault();omAction('omExit')})
  box.onclose=()=>box.remove()
  omFill(existing?.m||omDefault())
  box.showModal()
+ $('kaForm').elements.client.focus({preventScroll:true})
 }
 function omFill(m){
  const field=(n,s,typ='text',attr='',cl='')=>`<label class="${cl}"><span>${s}</span><input name="${n}" value="${esc(m[n]??'')}" type="${typ}" ${attr}></label>`
@@ -1557,7 +1583,7 @@ function omRead(){
  d.active=PRODUCTS.map((_,i)=>!$('omLine'+i).hidden)
  for(let i=0;i<2;i++)if(!d.active[i]){d['q'+i]=0;d['pr'+i]=[500,600][i]}
  d.system=profile(c).system
- d.sales=profile(c).sales;d.creator=role===1?'城市经理':role===2?'财务演示':'省区经理';d.source='经销 / KA'
+ d.sales=profile(c).sales;d.creator=roles[role];d.source='经销 / KA'
  if(d.req8!=='是')d.req12='否'
  const key=c+'/'+d.arrival
  d.proof=!d.system&&d.arrival?(file?.name||(key===omEdit.proofFor?omEdit.proof:'')):''
@@ -1608,8 +1634,8 @@ function omSubmit(){
   chk(omEdit.preview,'请先核对商品清单与应付金额。')
   modal('核对订单',pairs([['客户',people()[d.client]],['收货信息',d.receiver+' · '+d.region+' '+d.address],['商品金额',cash(goods(d))],['另收运费',cash(cents(d.freight))],['订单应付',cash(goods(d)+cents(d.freight))]])+tip('提交后进入待财审。'),()=>{
     const o=createOrder(d);aut().omsDrafts=omsDrafts().filter(t=>t.id!==omEdit.id)
-    $('kaDrawer').close();page=4;focusId=o.id
-    return '订单已提交，可继续财务审核。'
+    pane='';$('kaDrawer').close()
+    return o.id+' 已提交，待财审。'+(matchesOrder(o)?'':'当前筛选未包含此订单，清除筛选后即可查看。')
   },'提交订单')
  }catch(e){omError(e.message)}
 }
@@ -1621,7 +1647,7 @@ function omAction(action,id){
   render(false);return
  }
  if(action==='omDelete')return modal('删除此草稿？',tip('只移除本机草稿 '+esc(id)+'，已提交订单和资金不变。','gold'),()=>{
-  aut().omsDrafts=omsDrafts().filter(v=>v.id!==id);return '草稿已删除。'
+  aut().omsDrafts=omsDrafts().filter(v=>v.id!==id);pane='draft';return '草稿已删除。'
  },'确认删除')
 
  if(action==='omAdd'||action==='omRemove'){
@@ -1637,7 +1663,7 @@ function omAction(action,id){
   return run(()=>{
    const key=omEdit.id||newid('DRAFT')
    aut().omsDrafts=[{id:key,m:d},...omsDrafts().filter(t=>t.id!==key)]
-   $('kaDrawer').close();page=3;return key+' 已保存为本地草稿。'
+   $('kaDrawer').close();pane='draft';return key+' 已保存为本地草稿。'
   })
  }
  if(action==='omPreset'||action==='omExit'){
@@ -1649,14 +1675,15 @@ function omAction(action,id){
    omFill(m);omEdit.dirty=true;$('kaForm').elements.client.focus()
   }
   if(!omEdit.dirty)return next()
-  modal(preset?'载入新的下单场景？':'退出新增订单？',tip('当前未保存的修改将丢失。关闭提示可继续填写或保存草稿。','gold'),null,'',btn(preset?'确认载入':'放弃修改','omDiscard','danger'))
+  modal(preset?'载入新的下单场景？':'放弃未保存的修改？',tip('当前未保存的修改将丢失。关闭提示可继续填写或保存草稿。','gold'),null,'',btn(preset?'确认载入':'放弃修改','omDiscard','danger'))
   $('dialog').querySelector('[data-a="omDiscard"]').onclick=()=>{$('dialog').close();next()}
  }
 }
 
 // 订单资金池 · 同一份账本贯穿工作台的各模块
 const key='tgx-order-flow-20261217-v1',centers=[0,1,3],fees=['返利','搭赠','前后台差额扣减','价格抵扣']
-const roles=['省区经理','城市经理','财务','大区经理','中心负责人','市场部','老板']
+// 沿用演示账本内的角色编号，财务仅保留为业务审批节点。
+const roles={0:'省区经理',1:'城市经理',3:'大区经理',4:'中心负责人',5:'市场部',6:'老板'}
 let S,b=0,page=0,role=0,msg='',q='',fil='',saved=true,focusId='',scope='',filterFrom='',filterTo=''
 let territory=4
 const globalView=()=>[5,6].includes(role)
@@ -1669,9 +1696,9 @@ const statementKeys=()=>globalView()?S.wallets.map((_,i)=>i):visibleKeys()
 const clientAllowed=c=>province(c)!=null&&(city()?province(c)===territory:permitted(province(c)))
 const availableClients=()=>people().map((n,c)=>[c,n+' · '+wname(province(c))]).filter(([c])=>clientAllowed(c))
 const scopedOrders=()=>aut().orders.filter(o=>clientAllowed(o.c))
-const sources=()=>role===3?[areaOf(territory)]:role===4?[2]:role===5?[1]:role===6?[0]:role===2?[3,6,2,1,0]:[]
+const sources=()=>role===3?[areaOf(territory)]:role===4?[2]:role===5?[1]:role===6?[0]:[]
 const allowedMove=t=>!!t&&(permitted(t.i)||permitted(t.j))
-const visibleRequest=r=>r.kind==='资金调拨'?allowedMove(find(aut().moves,r.target)):r.kind==='客户条款'?clientAllowed(r.data.c):r.kind==='计提规则'?[2,4,5,6].includes(role):shownActs().some(a=>a.id===r.target)
+const visibleRequest=r=>r.kind==='资金调拨'?allowedMove(find(aut().moves,r.target)):r.kind==='客户条款'?clientAllowed(r.data.c):r.kind==='计提规则'?[4,5,6].includes(role):shownActs().some(a=>a.id===r.target)
 function scopeText(){
  const base=names[b]+'中心'
  if(role===0||city())return base+' / '+wname(areaOf(territory))+' / '+wname(territory)
@@ -1812,17 +1839,17 @@ const path=()=>names[b]+'中心　/　华东大区 · 华南大区'
 const shownActs=()=>aut().acts.filter(a=>clientAllowed(a.c)&&(!city()||a.by===1))
 const shownOA=()=>aut().oa.filter(r=>city()?shownActs().some(a=>a.id===r.target):visibleRequest(r))
 const openOA=()=>shownOA().filter(r=>r.st==='审批中')
-const quick=()=>primary('新增订单','omNew'),newAct=()=>primary('申请活动','activity')
+const newAct=()=>primary('申请活动','activity')
 function render(top=true){
  const allowed=city()?[0,3,5,8,9]:[0,1,2,3,5,6,7,8,9]
  if(!allowed.includes(page)&&page!==4&&(city()||![10,11,13].includes(page)))page=0
  const current=page===13?2:fundPage(page)?6:page===4?(historyViews.at(-1)?.page===5?5:3):page
  $('side').innerHTML='<div class="logo"><div class="lg">'+icon(12)+'</div><div><b>脱骨侠</b><small>经销商营销工作台</small></div></div>'+allowed.map(i=>{
   const section={1:'规则管理',3:'订单管理',6:'资金管理',8:'营销与审批'}[i]
-  return (section?'<div class="navcat">'+section+'</div>':'')+btn(icon([0,8,3,5,5,1,0,2,4,7,6][i])+pages[i]+(i===9&&openOA().length?'<span>'+openOA().length+'</span>':''),'go','',i).replace('type="button"',current===i?'aria-current="page" type="button"':'type="button"')+(i===3?btn(icon(10)+'新增订单','omNew'):'')
+  return (section?'<div class="navcat">'+section+'</div>':'')+btn(icon([0,8,3,5,5,1,0,2,4,7,6][i])+pages[i]+(i===9&&openOA().length?'<span>'+openOA().length+'</span>':''),'go','',i).replace('type="button"',current===i?'aria-current="page" type="button"':'type="button"')
  }).join('')+'<div class="end">'+btn(icon(9)+'重置演示数据','reset')+'<div>本地演示 · 不发送真实审批</div></div>'
- $('bar').innerHTML='<button class="mobile" aria-label="展开菜单" data-a="menu">'+icon(11)+'</button><div class="crumb">'+(page===13?'客户费用　/　':fundPage(page)?'资金管理　/　':'销售资金池　/　')+'<b>'+pages[current===6?6:page]+'</b></div><div class="right"><span class="demo">模拟身份</span><select id="sector" aria-label="归属中心">'+opt(centers.map(i=>[i,names[i]+'中心']),b)+'</select><select id="role" aria-label="演示角色">'+opt(roles,role)+'</select>'+territoryControl()+'</div>'
- const adds=[quick(),primary('修改比例','rule'),primary('新增配置','newTerms'),quick(),returnLink()||go(3,'返回订单列表'),returnLink(),'',sources().length?primary('新增调拨','move'):'',newAct(),returnLink(),'','','',link('← 返回客户费用','leaveTerms')]
+ $('bar').innerHTML='<button class="mobile" aria-label="展开菜单" data-a="menu">'+icon(11)+'</button><div class="crumb">'+(page===13?'客户费用　/　':fundPage(page)?'资金管理　/　':'销售资金池　/　')+'<b>'+pages[current===6?6:page]+'</b></div><div class="right"><span class="demo">模拟身份</span><select id="sector" aria-label="归属中心">'+opt(centers.map(i=>[i,names[i]+'中心']),b)+'</select><select id="role" aria-label="演示角色">'+opt(Object.entries(roles),role)+'</select>'+territoryControl()+'</div>'
+ const adds=[btn('订单列表','go','primary',3),primary('修改比例','rule'),primary('新增配置','newTerms'),primary(icon(10)+'新增订单','omNew').replace('type="button"','type="button" aria-haspopup="dialog"'),returnLink()||go(3,'返回订单列表'),returnLink(),'',sources().length?primary('新增调拨','move'):'',newAct(),returnLink(),'','','',link('← 返回客户费用','leaveTerms')]
  $('main').innerHTML='<div class="head split"><div><h1>'+pages[current===6?6:page]+'</h1><p class="desc">'+scopeText()+'</p></div>'+row((page===0?btn('申请活动','activity'):'')+(fundPage(page)?fundTools():adds[page]))+'</div>'+
  (msg?'<div class="msg" role="status">'+esc(msg)+link('关闭','dismiss')+'</div>':'')+(saved?'':tip('浏览器未能保存演示数据，关闭页面后可能丢失。','gold'))+
  (fundPage(page)?fundContent():[home,rules,clients,orders,detail,dispatch,null,transfers,activities,oaPage,null,null,null,termsEditor][page]())+
@@ -1908,8 +1935,9 @@ function dispatch(){
  }),q?'没有符合查询条件的订单。':'当前没有'+(choices.find(x=>x[0]===pane)?.[1]||'相关')+'订单。')+'</section>'
 }
 function buyersFor(c,k){return namesFor(c)[k]}
+const matchesOrder=o=>(o.id+people()[o.c]+o.d.phone+o.d.receiver).includes(q)&&(!fil||status(o)===fil)&&(!filterFrom||o.d.date>=filterFrom)&&(!filterTo||o.d.date<=filterTo)
 function orders(){
- const os=aut().orders.filter(o=>(o.id+people()[o.c]+o.d.phone+o.d.receiver).includes(q)&&(!fil||status(o)===fil)&&(!filterFrom||o.d.date>=filterFrom)&&(!filterTo||o.d.date<=filterTo))
+ const os=aut().orders.filter(matchesOrder)
  const f=filters('单号、客户、收货人、电话',['待财审','待发货','部分发货','待回执','已签收']).replace('全部类型','全部状态').replace('<button>查询','<label>下单日期<input name="from" type="date" value="'+filterFrom+'"></label><label>至<input name="to" type="date" value="'+filterTo+'"></label><button>查询')
  const list=tabs([['','正式订单',aut().orders.length],['draft','草稿',omsDrafts().length]])
  if(pane==='draft')return card('订单草稿',table('草稿编号|客户|操作',omsDrafts().map(x=>[x.id,people()[x.m.client],link('继续编辑','omEdit',x.id)+link('删除','omDelete',x.id)]),'暂无草稿。'),list)
@@ -2278,7 +2306,7 @@ drawer.addEventListener('click',e=>{if(e.target===drawer&&e.clientX<drawer.getBo
 function openTrace(id){
  if(city())return
  const [c,ref]=id.includes(':')?id.split(':'):[String(b),id]
- if(!centers.includes(+c)||(+c!==b&&!globalView()&&role!==2))return
+ if(!centers.includes(+c)||(+c!==b&&!globalView()))return
  const keys=visibleIds().map(i=>i<2?i:6*centers.indexOf(+c)+i)
  const records=S.logs.filter(l=>l.id===ref&&l.b===+c&&keys.includes(l.key))
  if(!records.length)return
@@ -2307,10 +2335,11 @@ function run(fn){
    else{historyViews=[];pane=''}
    q=fil=scope=filterFrom=filterTo=''
   }
-  if(page===3&&result?.includes('草稿'))pane='draft'
+
   if(page===8)pane=''
   if(page===9){q=fil=''}
   render()
+  if(page===3&&$('kaDrawer'))document.querySelector('#main [data-a=omNew]')?.focus({preventScroll:true})
  }catch(e){
   if(JSON.stringify(S)!==undo)S=JSON.parse(undo);[page,b,focusId]=old
   if(page===13&&$('feeError')){$('feeError').hidden=false;$('feeError').textContent=e.message;$('feeError').scrollIntoView({block:'nearest'})}else if($('dialog').open){$('error').hidden=false;$('error').textContent=e.message}else{msg=e.message;render(false)}
@@ -2402,7 +2431,7 @@ function handle(action,id=''){
  if(action==='entry'){
   const [center,orderId]=id.split(':')
   const working=centers.includes(+center)&&find(S.sections[center].orders,orderId)
-  if(!city()&&working?.t&&clientAllowed(working.c)&&(+center===b||globalView()||role===2))return openFundDrawer('入池流水详情',entryDetail(working,+center))
+  if(!city()&&working?.t&&clientAllowed(working.c)&&(+center===b||globalView()))return openFundDrawer('入池流水详情',entryDetail(working,+center))
   return
  }
  if(action==='pane'){
@@ -2479,7 +2508,7 @@ document.addEventListener('change',e=>{if(e.target.id==='accountPicker'){
   fundMemory.clear();render(false);$('overviewGroup').focus({preventScroll:true})
  }
  if(['sector','role','territory'].includes(e.target.id)){
-  if(e.target.id==='role')role=+e.target.value
+  if(e.target.id==='role'&&Object.hasOwn(roles,e.target.value))role=+e.target.value
   if(e.target.id==='sector')b=+e.target.value
   if(e.target.id==='territory')territory=role===3?(+e.target.value===6?7:4):+e.target.value
   nav(e.target.id==='role'&&fundPage(page)?(role===0?10:6):page===4?3:page===13?2:page)

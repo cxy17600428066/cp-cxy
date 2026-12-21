@@ -315,12 +315,13 @@
 
   function makeActivityRow(row) {
     const totals = summarize([row]);
+    const showDetail = () => openDetail(row, totals);
     const tr = document.createElement('tr');
     const activity = element('td', '', 'report-activity');
     const button = element('button', row.name, 'report-link');
     button.type = 'button';
     button.setAttribute('aria-label', '查看详情 ' + row.name + ' ' + row.id);
-    button.addEventListener('click', () => openDetail(row, totals));
+    button.addEventListener('click', showDetail);
     activity.append(button, element('span', row.id + ' · ' + row.type, 'report-secondary'));
     const status = document.createElement('td');
     const badge = element('span', states[row.state], 'report-state');
@@ -328,6 +329,13 @@
     status.append(badge);
     tr.append(activity, status, element('td', periodLabel(row), 'report-period'));
     appendMetrics(tr, totals);
+    const operation = element('td', '', 'report-operation');
+    const detail = element('button', '详情', 'report-link');
+    detail.type = 'button';
+    detail.setAttribute('aria-label', '详情 ' + row.name + ' ' + row.id);
+    detail.addEventListener('click', showDetail);
+    operation.append(detail);
+    tr.append(operation);
     return tr;
   }
 
@@ -567,8 +575,13 @@
     const columns = byId('columns');
     const firstNumeric = isDetail ? 3 : customerFields.length + 1;
     columns.closest('table').classList.toggle('report-customer-table', !isDetail);
-    columns.replaceChildren(...labels.map((label, index) =>
-      makeHeading(label, index >= firstNumeric, isDetail ? null : sortable[label])));
+    const headings = labels.map((label, index) => makeHeading(label, index >= firstNumeric, isDetail ? null : sortable[label]));
+    if (isDetail) {
+      const operation = makeHeading('操作', false);
+      operation.className = 'report-operation';
+      headings.push(operation);
+    }
+    columns.replaceChildren(...headings);
     updateSort();
     render();
   }

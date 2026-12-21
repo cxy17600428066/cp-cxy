@@ -92,20 +92,21 @@ function persist(submit){try{load();if(!ids.length)throw Error(&#x27;请选择�
       <label data-customer-filter>销售板块<select name="salesSector"><option value="">全部板块</option></select></label>
       <label data-customer-filter>销售区域<select name="salesRegion"><option value="">全部销售区域</option></select></label>
       <label data-customer-filter>负责区域<select name="responsibleRegion"><option value="">全部负责区域</option></select></label>
-      <label class="report-search"><span id="report-search-label">客户</span><input name="keyword" type="search" placeholder="输入客户名称"></label>
+      <label class="report-search" data-customer-filter>客户<input name="keyword" type="search" placeholder="输入客户名称"></label>
       <label data-activity-filter hidden>活动类型<select name="type"><option value="">全部类型</option></select></label>
       <label data-activity-filter hidden>上账状态<select name="state"><option value="">全部状态</option></select></label>
       <div class="report-toolbar-footer">
-        <div class="report-date-filter" data-customer-filter>
+        <div class="report-date-filter" role="group" aria-labelledby="report-date-label">
+          <span id="report-date-label">上账时间</span>
           <div class="report-date-fields">
-            <label>上账期间起始日<input name="periodStart" type="date" aria-describedby="report-date-hint report-date-error"></label>
-            <label>上账期间结束日<input name="periodEnd" type="date" aria-describedby="report-date-hint report-date-error"></label>
+            <input name="periodStart" type="date" aria-label="上账时间起始日" aria-describedby="report-date-hint report-date-error">
+            <input name="periodEnd" type="date" aria-label="上账时间结束日" aria-describedby="report-date-hint report-date-error">
           </div>
-          <p id="report-date-hint" class="report-muted">统计完整落在所选日期范围内的上账期间。</p>
-          <p id="report-date-error" class="report-date-error" role="alert" hidden>结束日应晚于或等于起始日。</p>
         </div>
         <div class="report-actions"><button class="report-primary" type="submit">查询</button><button type="reset">重置</button></div>
       </div>
+      <p id="report-date-hint" class="report-muted report-date-feedback">统计完整落在所选日期范围内的上账期间。</p>
+      <p id="report-date-error" class="report-date-error report-date-feedback" role="alert" hidden>结束日应晚于或等于起始日。</p>
     </form>
     <div class="report-list-heading">
       <div><h2 id="report-list-title">客户汇总</h2><span id="report-count" class="report-muted" role="status"></span></div>

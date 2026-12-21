@@ -173,6 +173,7 @@
   let customer = null;
   let summaryFilter = { keyword: '', start: '', end: '', dimensions: [] };
   let detailPeriod = { start: '', end: '' };
+  let detailFilter = { type: '', state: '', start: '', end: '' };
   let sortKey = 'posted';
   let sortDescending = true;
 
@@ -396,9 +397,10 @@
 
     let rows;
     if (isDetail) {
-      const key = keyword.value.trim().toLocaleLowerCase('zh-CN');
-      const selected = scoped.filter(row => (!type.value || row.type === type.value) && (!state.value || row.state === state.value) &&
-        [row.id, row.name].some(value => value.toLocaleLowerCase('zh-CN').includes(key)));
+      const matchingActivities = scoped.filter(row =>
+        (!detailFilter.type || row.type === detailFilter.type) &&
+        (!detailFilter.state || row.state === detailFilter.state));
+      const selected = restrictPeriods(matchingActivities, detailFilter);
       byId('count').textContent = '显示 ' + selected.length + ' / ' + scoped.length + ' 张申请单';
       rows = selected.map(makeActivityRow);
     } else {
@@ -429,7 +431,7 @@
       reset.type = 'button';
       reset.addEventListener('click', () => {
         resetFilters();
-        keyword.focus();
+        (isDetail ? type : keyword).focus();
       });
       cell.append(reset);
     }
@@ -500,8 +502,7 @@
     if (source) source.value = params.get('source') === 'local' ? 'local' : 'sample';
     if (customer !== nextCustomer) {
       keyword.value = nextCustomer === null ? summaryFilter.keyword : '';
-      type.value = '';
-      state.value = '';
+      clearDetailFilters();
       customer = nextCustomer;
       if (dialog.open) dialog.close();
       byId('rows').closest('.report-scroll').scrollLeft = 0;
@@ -522,16 +523,19 @@
       byId('source-note').textContent = source ? '演示数据 · 金额单位为人民币元' : '金额单位为人民币元';
     }
     const isDetail = customer !== null;
-    const hasPeriods = records.some(row => row.postings.length);
+    const activities = isDetail ? restrictPeriods(records.filter(row => row.customer === customer), dates) : [];
+    const hasPeriods = (isDetail ? activities : records).some(row => row.postings.length);
     periodStart.disabled = periodEnd.disabled = !hasPeriods;
-    byId('date-hint').textContent = hasPeriods ? '统计完整落在所选日期范围内的上账期间。' : '当前数据来源暂无上账期间。';
-    if (isDetail) detailPeriod = dates;
-    else {
+    byId('date-hint').textContent = hasPeriods ? '统计完整落在所选日期范围内的上账期间。' : '当前范围暂无上账期间。';
+    if (isDetail) {
+      detailPeriod = dates;
+      periodStart.value = detailFilter.start;
+      periodEnd.value = detailFilter.end;
+    } else {
       summaryFilter.start = periodStart.value = hasPeriods ? dates.start : '';
       summaryFilter.end = periodEnd.value = hasPeriods ? dates.end : '';
     }
     setDateError(false);
-    const activities = isDetail ? records.filter(row => row.customer === customer) : [];
     for (const { field, all, select } of customerFilters) {
       const values = [...new Set([...profiles.keys()].map(name => profileValue(name, field)))];
       setOptions(select, values.map(value => [value, value]), all);
@@ -542,11 +546,10 @@
     byId('breadcrumb').hidden = !isDetail;
     byId('breadcrumb').querySelector('a').href = reportHash(isDetail ? detailPeriod : summaryFilter);
     byId('title').textContent = isDetail ? customer : '客户活动汇总';
-    byId('description').textContent = isDetail ? '上方指标按当前范围内该客户的活动汇总。' : '点击客户名称，查看活动费用、进货额、退款额和上账记录。';
+    byId('description').textContent = isDetail ? '上方指标按客户汇总的范围统计，下方筛选用于查看活动明细。' : '点击客户名称，查看活动费用、进货额、退款额和上账记录。';
     byId('metrics').setAttribute('aria-label', isDetail ? '客户活动汇总' : '客户汇总指标');
     byId('list-title').textContent = isDetail ? '活动明细' : '客户汇总';
-    byId('search-label').textContent = isDetail ? '活动' : '客户';
-    keyword.placeholder = isDetail ? '输入活动名称或申请单号' : '输入客户名称';
+    byId('date-label').textContent = isDetail ? '上账时间' : '上账期间';
     filters.dataset.view = isDetail ? 'detail' : 'summary';
     if (!isDetail) {
       for (const { field, select } of customerFilters) select.value = summaryFilter.dimensions.find(([key]) => key === field)?.[1] || '';
@@ -570,26 +573,35 @@
     setDateError(false);
   }
 
+  function clearDetailFilters() {
+    detailFilter = { type: '', state: '', start: '', end: '' };
+    type.value = state.value = '';
+  }
+
   function resetFilters() {
-    keyword.value = type.value = state.value = '';
+    keyword.value = '';
+    periodStart.value = periodEnd.value = '';
+    setDateError(false);
     if (customer === null) {
       clearSummaryFilters();
       history.replaceState(null, '', reportHash(summaryFilter));
+    } else {
+      clearDetailFilters();
     }
     render();
   }
 
   filters.addEventListener('submit', event => {
     event.preventDefault();
+    const start = periodStart.value;
+    const end = periodEnd.value;
+    if (start && end && start > end) {
+      setDateError(true);
+      periodEnd.focus();
+      return;
+    }
+    setDateError(false);
     if (customer === null) {
-      const start = periodStart.value;
-      const end = periodEnd.value;
-      if (start && end && start > end) {
-        setDateError(true);
-        periodEnd.focus();
-        return;
-      }
-      setDateError(false);
       summaryFilter = {
         keyword: keyword.value.trim(),
         start,
@@ -597,6 +609,8 @@
         dimensions: customerFilters.filter(({ select }) => select.value).map(({ field, select }) => [field, select.value])
       };
       history.replaceState(null, '', reportHash(summaryFilter));
+    } else {
+      detailFilter = { type: type.value, state: state.value, start, end };
     }
     render();
   });
@@ -607,7 +621,7 @@
   for (const input of [periodStart, periodEnd]) input.addEventListener('change', () => setDateError(false));
   source?.addEventListener('change', () => {
     clearSummaryFilters();
-    keyword.value = type.value = state.value = '';
+    keyword.value = '';
     history.replaceState(null, '', reportHash(summaryFilter));
     refresh();
   });

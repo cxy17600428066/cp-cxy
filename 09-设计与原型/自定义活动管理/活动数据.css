@@ -76,6 +76,7 @@
   border-radius: 8px;
 }
 .report-toolbar { justify-content: flex-start; gap: 12px 16px; padding: 16px; border-bottom: 1px solid var(--line); }
+.report-toolbar[data-view="detail"] { align-items: flex-start; }
 .report-toolbar label { display: grid; gap: 4px; min-width: 0; }
 .report-toolbar [hidden] { display: none; }
 .report-toolbar .report-search { flex: 1 1 200px; }
@@ -88,6 +89,7 @@
 .report-date-fields input { min-width: 0; }
 #activity-data input:disabled { background: #f4f7fb; color: var(--muted); }
 .report-date-error { color: #9e3030; font-size: 13px; }
+.report-date-feedback { flex-basis: 100%; }
 .report-actions { display: flex; gap: 8px; align-self: end; }
 .report-list-heading { padding: 16px; }
 .report-list-heading > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
@@ -176,7 +178,7 @@
   .report-metric { padding: 12px; }
   .report-metric dd { font-size: 20px; }
   .report-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .report-toolbar .report-search, .report-toolbar-footer { grid-column: 1 / -1; }
+  .report-toolbar .report-search, .report-toolbar-footer, .report-date-feedback { grid-column: 1 / -1; }
   .report-toolbar-footer { display: grid; }
   .report-toolbar select { min-width: 0; width: 100%; }
   #activity-data dialog { padding: 16px; }
